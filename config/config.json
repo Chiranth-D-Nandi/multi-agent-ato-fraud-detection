@@ -1,0 +1,63 @@
+{
+  "login_fail_window_min": 10,
+  "login_fail_threshold": 5,
+  "device_fanout_days": 7,
+  "device_fanout_accounts": 3,
+  "device_reset_window_min": 30,
+  "reset_window_min": 60,
+  "support_keyword_window_min": 20,
+  "small_txn_window_min": 30,
+  "small_txn_threshold": 3,
+  "geo_window_min": 60,
+  "composite_channels_step_up": 2,
+  "composite_channels_block": 3,
+  "composite_window_min": 60,
+  "pattern_keyword_overlap": 0.4,
+  "gate_ts_window_min": 15,
+  "low_relevance_threshold": 0.15,
+  "approval_ttl_min": 15,
+  "checkpoint_every": 50,
+  "support_keywords": [
+    "reset",
+    "password",
+    "new phone",
+    "can't log in",
+    "locked out",
+    "email changed"
+  ],
+  "world": {
+    "t0": "2026-11-07T00:00:00Z",
+    "duration_hours": 72,
+    "num_accounts": 240,
+    "num_devices": 400,
+    "target_events": 2000,
+    "dfarm_device_id": "dev_0042",
+    "geos": [
+      "NL-AMS",
+      "US-NYC",
+      "US-SFO",
+      "GB-LON",
+      "IN-BLR",
+      "DE-BER",
+      "SG-SIN",
+      "BR-SP",
+      "JP-TYO",
+      "NG-LOS",
+      "AE-DXB",
+      "CA-TOR"
+    ],
+    "reserved_ip_prefixes": [
+      "10.10.",
+      "192.168.",
+      "198.51.100.",
+      "203.0.113."
+    ]
+  },
+  "quota_limits_lower_bound": {
+    "datapacks": 5,
+    "memory_add": 10000,
+    "memory_search": 1000,
+    "storage_mb": 50,
+    "conversation_add": 1000
+  }
+}

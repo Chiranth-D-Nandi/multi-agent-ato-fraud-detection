@@ -1,0 +1,7 @@
+{
+  "_comment": "All rate fields are null by default; cost_usd is reported as n/a until real rates are configured.",
+  "currency": "USD",
+  "rate_in_per_1m_tokens": null,
+  "rate_out_per_1m_tokens": null,
+  "rate_cache_read_per_1m_tokens": null
+}
