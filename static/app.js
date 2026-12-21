@@ -1,0 +1,446 @@
+(function () {
+  "use strict";
+
+  const state = {
+    replay: null,
+    summary: null,
+    currentScenarioId: "S1",
+    stepIdx: 0,
+    playTimer: null,
+    subtab: "signals",
+    shortMode: false,
+  };
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => {
+        if (k === "className") node.className = v;
+        else if (k === "textContent") node.textContent = v;
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+        else node.setAttribute(k, String(v));
+      });
+    }
+    (children || []).forEach((c) => {
+      if (typeof c === "string") node.appendChild(document.createTextNode(c));
+      else if (c) node.appendChild(c);
+    });
+    return node;
+  }
+
+  function openDrawer(title, payload) {
+    const drawer = document.getElementById("evidence-drawer");
+    document.getElementById("drawer-title").textContent = title;
+    document.getElementById("drawer-body").textContent =
+      typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+    drawer.classList.remove("hidden");
+  }
+
+  function closeDrawer() {
+    document.getElementById("evidence-drawer").classList.add("hidden");
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.remove("hidden");
+  }
+
+  function badgeClass(val) {
+    const up = String(val || "").toUpperCase();
+    if (up === "ALLOW" || up === "PASS") return "badge badge-ALLOW";
+    if (up === "STEP_UP") return "badge badge-STEP_UP";
+    if (up === "BLOCK" || up === "DENY" || up === "FAIL") return "badge badge-BLOCK";
+    return "badge badge-NEUTRAL";
+  }
+
+  function renderCard(card) {
+    const allClaims = card.claims || [];
+    const shownClaims = state.shortMode ? allClaims.slice(0, 2) : allClaims;
+    const claimsEl = el("ul", { className: "claims-list" }, shownClaims.map((c) => el("li", { textContent: c })));
+
+    const chips = [];
+    (card.evidence_event_ids || []).forEach((eid) => {
+      chips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: `event:${eid}`,
+          onClick: () => openDrawer(`Event ${eid}`, { event_id: eid, source: "synthetic stream", scenario_event: findEvent(eid) }),
+        })
+      );
+    });
+    (card.sql_checks || []).forEach((sq) => {
+      chips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: `sql:${sq.query}`,
+          onClick: () => openDrawer(`SQL ${sq.query}`, sq),
+        })
+      );
+    });
+    (card.memory_ids || []).slice(0, 3).forEach((mid) => {
+      chips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: `memory:${mid}`,
+          onClick: () => openDrawer(`Memory ${mid}`, { memory_id: mid, datapack: "signals" }),
+        })
+      );
+    });
+    if (card.artifact_id) {
+      chips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: `artifact:${card.artifact_id}`,
+          onClick: () => openDrawer(`Artifact ${card.artifact_id}`, card),
+        })
+      );
+    }
+
+    return el("article", { className: "trace-card" }, [
+      el("div", { className: "card-head" }, [
+        el("span", { className: "card-id", textContent: card.decision_id }),
+        el("span", { className: badgeClass(card.action), textContent: String(card.action || "ALLOW").toUpperCase() }),
+      ]),
+      el("p", { textContent: card.summary || card.primary_reason || "" }),
+      claimsEl,
+      el("div", { className: "chips" }, chips),
+    ]);
+  }
+
+  function findEvent(eid) {
+    if (!state.replay) return null;
+    for (const s of state.replay.scenarios || []) {
+      const hit = (s.events || []).find((e) => e.event_id === eid);
+      if (hit) return hit;
+    }
+    return { event_id: eid, note: "Referenced from stream" };
+  }
+
+  function getActiveScenario() {
+    if (!state.replay) return null;
+    return (state.replay.scenarios || []).find((s) => s.id === state.currentScenarioId) || state.replay.scenarios[0];
+  }
+
+  function renderReplay() {
+    const scenario = getActiveScenario();
+    if (!scenario) return;
+
+    const statusGrid = document.getElementById("scenario-status");
+    statusGrid.innerHTML = "";
+    statusGrid.appendChild(
+      el("div", { className: "stat-card" }, [
+        el("div", { className: "label", textContent: "Scenario" }),
+        el("div", { className: "value", textContent: `${scenario.id} — ${scenario.name}` }),
+      ])
+    );
+    statusGrid.appendChild(
+      el("div", { className: "stat-card" }, [
+        el("div", { className: "label", textContent: "Outcome" }),
+        el("div", { className: "value" }, [
+          el("span", { className: badgeClass(scenario.passed ? "PASS" : "FAIL"), textContent: scenario.passed ? "PASS" : "FAIL" }),
+        ]),
+      ])
+    );
+    const passedCount = Object.values(scenario.assertions || {}).filter(Boolean).length;
+    const totalCount = Object.keys(scenario.assertions || {}).length;
+    statusGrid.appendChild(
+      el("div", { className: "stat-card" }, [
+        el("div", { className: "label", textContent: "Assertions" }),
+        el("div", { className: "value", textContent: `${passedCount} / ${totalCount} passed` }),
+      ])
+    );
+
+    const tl = document.getElementById("timeline-list");
+    tl.innerHTML = "";
+    const evs = scenario.events || [];
+    if (evs.length === 0) {
+      tl.appendChild(el("li", { textContent: "Governance scenario — see decision cards and assertions on the right." }));
+    } else {
+      evs.forEach((ev, idx) => {
+        const label = ev.event_type
+          ? `#${ev.seq || idx + 1} · ${ev.channel || "gov"} · ${ev.event_type} · ${ev.account_id || ""}`
+          : `${ev.id || idx + 1} · ${ev.kind || "poison"} · expected=${ev.expected_reason || ""}`;
+        tl.appendChild(
+          el("li", {
+            className: idx === state.stepIdx ? "current" : "",
+            textContent: label,
+          })
+        );
+      });
+    }
+
+    const cardsWrap = document.getElementById("replay-cards");
+    cardsWrap.innerHTML = "";
+    (scenario.cards || []).slice(0, 12).forEach((c) => cardsWrap.appendChild(renderCard(c)));
+    if ((scenario.cards || []).length === 0) {
+      cardsWrap.appendChild(el("p", { textContent: "Metrics: " + JSON.stringify(scenario.metrics || {}) }));
+    }
+  }
+
+  function renderTraces() {
+    const wrap = document.getElementById("traces-list");
+    wrap.innerHTML = "";
+    if (!state.replay) return;
+    const cards = [];
+    (state.replay.scenarios || []).forEach((s) => {
+      (s.cards || []).forEach((c) => cards.push(c));
+    });
+    cards.slice(0, 30).forEach((c) => wrap.appendChild(renderCard(c)));
+  }
+
+  function renderMemory() {
+    const wrap = document.getElementById("memory-content");
+    wrap.innerHTML = "";
+    if (!state.replay) return;
+
+    if (state.subtab === "signals") {
+      const sigs = state.replay.signals || [];
+      const rows = sigs.slice(0, 30).map((s) =>
+        el("tr", {}, [
+          el("td", { textContent: s.signal_id }),
+          el("td", { textContent: s.kind }),
+          el("td", { textContent: s.agent }),
+          el("td", { textContent: s.text }),
+        ])
+      );
+      wrap.appendChild(
+        el("div", { className: "table-wrap" }, [
+          el("table", {}, [
+            el("thead", {}, [el("tr", {}, ["Signal ID", "Kind", "Agent", "Text"].map((h) => el("th", { scope: "col", textContent: h })))]),
+            el("tbody", {}, rows),
+          ]),
+        ])
+      );
+    } else if (state.subtab === "patterns") {
+      const pats = state.replay.patterns || [];
+      const rows = pats.map((p) =>
+        el("tr", {}, [
+          el("td", { textContent: p.pattern_id }),
+          el("td", { textContent: p.superseded_by ? `superseded by ${p.superseded_by}` : "live" }),
+          el("td", { textContent: p.valid_from }),
+          el("td", { textContent: p.text }),
+        ])
+      );
+      wrap.appendChild(
+        el("div", { className: "table-wrap" }, [
+          el("table", {}, [
+            el("thead", {}, [el("tr", {}, ["Pattern ID", "Status", "Valid From", "Header + Body"].map((h) => el("th", { scope: "col", textContent: h })))]),
+            el("tbody", {}, rows),
+          ]),
+        ])
+      );
+    } else {
+      const tmbs = state.replay.tombstones || [];
+      const rows = tmbs.map((t) =>
+        el("tr", {}, [
+          el("td", { textContent: t.tombstone_id }),
+          el("td", {}, [el("span", { className: "badge badge-STEP_UP", textContent: t.reason_code })]),
+          el("td", { textContent: t.reason_detail || "" }),
+          el("td", {}, [
+            el("button", {
+              type: "button",
+              textContent: "Restore",
+              onClick: async () => {
+                if (location.port === "8000") {
+                  try {
+                    const res = await fetch(`/api/tombstones/${encodeURIComponent(t.tombstone_id)}/restore`, { method: "POST" });
+                    if (res.ok) {
+                      const data = await res.json();
+                      showToast(`Restore re-gate result for ${t.tombstone_id}: restored=${data.restored} reason=${data.reason}`);
+                      return;
+                    }
+                  } catch (_) {
+                    /* fall back to preview toast */
+                  }
+                }
+                showToast(`Replay preview: restoring ${t.tombstone_id} re-runs all EGAP checks (reason=${t.reason_code}).`);
+              },
+            }),
+          ]),
+        ])
+      );
+      wrap.appendChild(
+        el("div", { className: "table-wrap" }, [
+          el("table", {}, [
+            el("thead", {}, [el("tr", {}, ["Tombstone ID", "Reason", "Detail", "Action"].map((h) => el("th", { scope: "col", textContent: h })))]),
+            el("tbody", {}, rows),
+          ]),
+        ])
+      );
+    }
+  }
+
+  function renderBenchmark() {
+    const tbody = document.querySelector("#benchmark-table tbody");
+    const metaEl = document.getElementById("benchmark-meta");
+    const chartEl = document.getElementById("benchmark-chart");
+    tbody.innerHTML = "";
+    chartEl.innerHTML = "";
+    if (!state.summary) {
+      metaEl.textContent = "Benchmark summary not available yet.";
+      return;
+    }
+    const s = state.summary;
+    metaEl.textContent = `${s.seeds_mode} sweep · ${s.n_seeds} seeds × ${s.arms.length} arms · cost=${s.cost_status}`;
+    const pa = s.per_arm || {};
+    const rows = [
+      ["stopped_before_payout", "stopped_before_payout (of 12)"],
+      ["dollar_protected", "dollar_protected ($)"],
+      ["false_alerts", "false_alerts"],
+      ["false_blocks", "false_blocks"],
+      ["lead_steps_median", "lead_steps_median"],
+      ["trace_coverage_pct", "trace_coverage_pct (%)"],
+    ];
+    rows.forEach(([key, label]) => {
+      const a = pa.A ? pa.A.metrics[key].mean.toFixed(2) : "n/a";
+      const b = pa.B ? pa.B.metrics[key].mean.toFixed(2) : "n/a";
+      const cObj = pa.C ? pa.C.metrics[key] : null;
+      const c = cObj ? `${cObj.mean.toFixed(2)} [${cObj.ci_low.toFixed(2)}, ${cObj.ci_high.toFixed(2)}]` : "n/a";
+      tbody.appendChild(
+        el("tr", {}, [
+          el("td", { textContent: label }),
+          el("td", { textContent: a }),
+          el("td", { textContent: b }),
+          el("td", { textContent: c }),
+        ])
+      );
+    });
+
+    // Plain SVG bar chart (no chart library)
+    const arms = ["A", "B", "C"].filter((x) => pa[x]);
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 600 180");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Mean ATOs stopped before payout per arm");
+    const maxVal = 12;
+    arms.forEach((arm, idx) => {
+      const val = pa[arm].metrics.stopped_before_payout.mean;
+      const barW = Math.max(4, Math.round((val / maxVal) * 380));
+      const y = 25 + idx * 50;
+      const label = document.createElementNS(svgNS, "text");
+      label.setAttribute("x", "10");
+      label.setAttribute("y", String(y + 20));
+      label.setAttribute("fill", "#f1f5f9");
+      label.setAttribute("font-size", "14");
+      label.textContent = `Arm ${arm}`;
+      svg.appendChild(label);
+
+      const rect = document.createElementNS(svgNS, "rect");
+      rect.setAttribute("x", "80");
+      rect.setAttribute("y", String(y));
+      rect.setAttribute("width", String(barW));
+      rect.setAttribute("height", "28");
+      rect.setAttribute("rx", "4");
+      rect.setAttribute("fill", arm === "C" ? "#22c55e" : arm === "B" ? "#f59e0b" : "#64748b");
+      svg.appendChild(rect);
+
+      const num = document.createElementNS(svgNS, "text");
+      num.setAttribute("x", String(90 + barW));
+      num.setAttribute("y", String(y + 20));
+      num.setAttribute("fill", "#cbd5e1");
+      num.setAttribute("font-size", "13");
+      num.textContent = `${val.toFixed(2)} / 12`;
+      svg.appendChild(num);
+    });
+    chartEl.appendChild(svg);
+  }
+
+  function switchTab(tabName) {
+    const valid = ["replay", "traces", "memory", "benchmark", "architecture"];
+    const target = valid.includes(tabName) ? tabName : "replay";
+    valid.forEach((t) => {
+      document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
+    });
+    document.querySelectorAll(".tab").forEach((a) => {
+      a.classList.toggle("active", a.getAttribute("data-tab") === target);
+    });
+  }
+
+  function wireEvents() {
+    window.addEventListener("hashchange", () => switchTab(location.hash.replace("#", "")));
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+    document.getElementById("toggle-60s").addEventListener("change", (e) => {
+      state.shortMode = e.target.checked;
+      renderTraces();
+    });
+    document.getElementById("scenario-select").addEventListener("change", (e) => {
+      state.currentScenarioId = e.target.value;
+      state.stepIdx = 0;
+      renderReplay();
+    });
+    document.getElementById("btn-step").addEventListener("click", () => {
+      const s = getActiveScenario();
+      if (!s || !s.events || s.events.length === 0) return;
+      state.stepIdx = (state.stepIdx + 1) % s.events.length;
+      renderReplay();
+    });
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        document.getElementById("btn-play").textContent = "Play";
+      }
+      state.stepIdx = 0;
+      renderReplay();
+    });
+    document.getElementById("btn-play").addEventListener("click", () => {
+      const btn = document.getElementById("btn-play");
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        btn.textContent = "Play";
+        return;
+      }
+      btn.textContent = "Pause";
+      state.playTimer = setInterval(() => {
+        const s = getActiveScenario();
+        if (!s || !s.events || s.events.length === 0) return;
+        state.stepIdx = (state.stepIdx + 1) % s.events.length;
+        renderReplay();
+      }, 650);
+    });
+    document.querySelectorAll(".subtab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.subtab = btn.getAttribute("data-subtab");
+        document.querySelectorAll(".subtab").forEach((b) => {
+          const isActive = b === btn;
+          b.classList.toggle("active", isActive);
+          b.setAttribute("aria-selected", String(isActive));
+        });
+        renderMemory();
+      });
+    });
+  }
+
+  async function init() {
+    wireEvents();
+    try {
+      const rResp = await fetch("./data/replay.json");
+      if (rResp.ok) state.replay = await rResp.json();
+    } catch (_) {}
+    try {
+      const sResp = await fetch("./data/benchmark/summary.json");
+      if (sResp.ok) state.summary = await sResp.json();
+    } catch (_) {}
+
+    const sel = document.getElementById("scenario-select");
+    if (state.replay && state.replay.scenarios) {
+      state.replay.scenarios.forEach((s) => {
+        sel.appendChild(el("option", { value: s.id, textContent: `${s.id}: ${s.name}` }));
+      });
+    }
+    renderReplay();
+    renderTraces();
+    renderMemory();
+    renderBenchmark();
+    switchTab(location.hash.replace("#", "") || "replay");
+  }
+
+  init();
+})();

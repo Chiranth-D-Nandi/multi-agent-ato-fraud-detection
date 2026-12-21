@@ -1,0 +1,159 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "seeds_mode": "quick",
+  "n_seeds": 10,
+  "seeds": [
+    7,
+    42,
+    1337,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107
+  ],
+  "arms": [
+    "A",
+    "B",
+    "C"
+  ],
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 20261222,
+  "cost_status": "n/a (no rates configured)",
+  "per_arm": {
+    "A": {
+      "n_seeds": 10,
+      "metrics": {
+        "stopped_before_payout": {
+          "mean": 12.0,
+          "std": 0.0,
+          "ci_low": 12.0,
+          "ci_high": 12.0
+        },
+        "dollar_protected": {
+          "mean": 142053.928,
+          "std": 12107.1145,
+          "ci_low": 134777.947,
+          "ci_high": 149940.76
+        },
+        "false_alerts": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_blocks": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "lead_steps_median": {
+          "mean": 64.05,
+          "std": 4.4014,
+          "ci_low": 61.25,
+          "ci_high": 66.65
+        },
+        "trace_coverage_pct": {
+          "mean": 100.0,
+          "std": 0.0,
+          "ci_low": 100.0,
+          "ci_high": 100.0
+        },
+        "cost_usd": "n/a (no rates configured)",
+        "tokens_in_mean": 0.0,
+        "tokens_out_mean": 0.0
+      }
+    },
+    "B": {
+      "n_seeds": 10,
+      "metrics": {
+        "stopped_before_payout": {
+          "mean": 12.0,
+          "std": 0.0,
+          "ci_low": 12.0,
+          "ci_high": 12.0
+        },
+        "dollar_protected": {
+          "mean": 142053.928,
+          "std": 12107.1145,
+          "ci_low": 134777.947,
+          "ci_high": 149940.76
+        },
+        "false_alerts": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_blocks": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "lead_steps_median": {
+          "mean": 49.5,
+          "std": 3.1305,
+          "ci_low": 47.55,
+          "ci_high": 51.45
+        },
+        "trace_coverage_pct": {
+          "mean": 100.0,
+          "std": 0.0,
+          "ci_low": 100.0,
+          "ci_high": 100.0
+        },
+        "cost_usd": "n/a (no rates configured)",
+        "tokens_in_mean": 0.0,
+        "tokens_out_mean": 0.0
+      }
+    },
+    "C": {
+      "n_seeds": 10,
+      "metrics": {
+        "stopped_before_payout": {
+          "mean": 12.0,
+          "std": 0.0,
+          "ci_low": 12.0,
+          "ci_high": 12.0
+        },
+        "dollar_protected": {
+          "mean": 142053.928,
+          "std": 12107.1145,
+          "ci_low": 134777.947,
+          "ci_high": 149940.76
+        },
+        "false_alerts": {
+          "mean": 9.0,
+          "std": 0.0,
+          "ci_low": 9.0,
+          "ci_high": 9.0
+        },
+        "false_blocks": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "lead_steps_median": {
+          "mean": 7.8,
+          "std": 0.6403,
+          "ci_low": 7.4,
+          "ci_high": 8.2
+        },
+        "trace_coverage_pct": {
+          "mean": 100.0,
+          "std": 0.0,
+          "ci_low": 100.0,
+          "ci_high": 100.0
+        },
+        "cost_usd": "n/a (no rates configured)",
+        "tokens_in_mean": 0.0,
+        "tokens_out_mean": 0.0
+      }
+    }
+  }
+}

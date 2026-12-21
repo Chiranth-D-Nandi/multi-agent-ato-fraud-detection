@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATO Watchtower — Control Room</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 2L4 6v6c0 5 3.4 9.5 8 10 4.6-.5 8-5 8-10V6l-8-4z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="12" cy="11" r="2.5" fill="currentColor"/>
+      </svg>
+      <div>
+        <h1>ATO Watchtower</h1>
+        <p class="subtitle">Multi-agent account takeover detection · Governed shared memory</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Control room sections">
+      <a href="#replay" class="tab" data-tab="replay">Replay</a>
+      <a href="#traces" class="tab" data-tab="traces">Traces</a>
+      <a href="#memory" class="tab" data-tab="memory">Memory &amp; Audit</a>
+      <a href="#benchmark" class="tab" data-tab="benchmark">Benchmark</a>
+      <a href="#architecture" class="tab" data-tab="architecture">Architecture</a>
+    </nav>
+  </header>
+
+  <div class="honesty-strip" role="note">
+    <strong>SYNTHETIC</strong> — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+  </div>
+
+  <main id="app" tabindex="-1">
+    <section id="tab-replay" class="panel" aria-labelledby="heading-replay">
+      <div class="panel-header">
+        <h2 id="heading-replay">Scenario Replay (S1–S6)</h2>
+        <div class="controls">
+          <label for="scenario-select" class="sr-only">Choose scenario</label>
+          <select id="scenario-select"></select>
+          <button id="btn-play" type="button">Play</button>
+          <button id="btn-step" type="button">Step</button>
+          <button id="btn-reset" type="button">Reset</button>
+        </div>
+      </div>
+      <div id="scenario-status" class="status-grid"></div>
+      <div class="split">
+        <div>
+          <h3>Event Timeline</h3>
+          <ol id="timeline-list" class="timeline" tabindex="0" aria-label="Scenario event timeline"></ol>
+        </div>
+        <div>
+          <h3>Decisions &amp; Trace Overlay</h3>
+          <div id="replay-cards" class="card-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-traces" class="panel hidden" aria-labelledby="heading-traces">
+      <div class="panel-header">
+        <h2 id="heading-traces">Decision Traces (2-minute judge test)</h2>
+        <label class="toggle-label">
+          <input type="checkbox" id="toggle-60s">
+          Show me the 60-second version
+        </label>
+      </div>
+      <div id="traces-list" class="card-list"></div>
+    </section>
+
+    <section id="tab-memory" class="panel hidden" aria-labelledby="heading-memory">
+      <div class="panel-header">
+        <h2 id="heading-memory">Memory &amp; Discard Audit</h2>
+        <div class="subtabs" role="tablist" aria-label="Memory layers">
+          <button type="button" role="tab" aria-selected="true" class="subtab active" data-subtab="signals">Signals</button>
+          <button type="button" role="tab" aria-selected="false" class="subtab" data-subtab="patterns">Patterns (BPV)</button>
+          <button type="button" role="tab" aria-selected="false" class="subtab" data-subtab="tombstones">Tombstones</button>
+        </div>
+      </div>
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+      <div id="memory-content"></div>
+    </section>
+
+    <section id="tab-benchmark" class="panel hidden" aria-labelledby="heading-benchmark">
+      <div class="panel-header">
+        <h2 id="heading-benchmark">Benchmark Explorer (3 Arms)</h2>
+        <a class="btn-link" href="./data/benchmark/results.csv" download>Download results.csv</a>
+      </div>
+      <div id="benchmark-meta" class="meta-line"></div>
+      <div class="table-wrap">
+        <table id="benchmark-table">
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">Arm A (Stateless)</th>
+              <th scope="col">Arm B (Vector-only)</th>
+              <th scope="col">Arm C (Full Watchtower, 95% CI)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h3>Stopped Before Payout (Comparison)</h3>
+      <div id="benchmark-chart" class="chart-box" aria-label="Comparison bar chart"></div>
+    </section>
+
+    <section id="tab-architecture" class="panel hidden" aria-labelledby="heading-architecture">
+      <div class="panel-header">
+        <h2 id="heading-architecture">Architecture &amp; Meko Primitives</h2>
+      </div>
+      <div class="arch-diagram">
+        <svg viewBox="0 0 820 220" role="img" aria-label="Five agents sharing signals and patterns datapacks through EGAP gate">
+          <rect x="10" y="20" width="140" height="40" rx="6" class="node"/>
+          <text x="80" y="45" text-anchor="middle" class="node-text">Login Agent (Q1)</text>
+          <rect x="10" y="70" width="140" height="40" rx="6" class="node"/>
+          <text x="80" y="95" text-anchor="middle" class="node-text">Device Agent (Q2/Q5)</text>
+          <rect x="10" y="120" width="140" height="40" rx="6" class="node"/>
+          <text x="80" y="145" text-anchor="middle" class="node-text">Support Agent (Q3)</text>
+          <rect x="10" y="170" width="140" height="40" rx="6" class="node"/>
+          <text x="80" y="195" text-anchor="middle" class="node-text">Txn Agent (Q4)</text>
+
+          <rect x="210" y="75" width="140" height="80" rx="8" class="node-accent"/>
+          <text x="280" y="110" text-anchor="middle" class="node-text">EGAP Gate</text>
+          <text x="280" y="130" text-anchor="middle" class="node-sub">7 checks + PII</text>
+
+          <rect x="410" y="30" width="160" height="70" rx="8" class="node-dp"/>
+          <text x="490" y="60" text-anchor="middle" class="node-text">signals datapack</text>
+          <text x="490" y="80" text-anchor="middle" class="node-sub">Layer-1 Signals</text>
+
+          <rect x="410" y="130" width="160" height="70" rx="8" class="node-dp"/>
+          <text x="490" y="160" text-anchor="middle" class="node-text">patterns datapack</text>
+          <text x="490" y="180" text-anchor="middle" class="node-sub">BPV + Revocation</text>
+
+          <rect x="630" y="75" width="170" height="80" rx="8" class="node-accent"/>
+          <text x="715" y="110" text-anchor="middle" class="node-text">Lead Investigator</text>
+          <text x="715" y="130" text-anchor="middle" class="node-sub">Q6 + Trace Cards</text>
+
+          <line x1="150" y1="40" x2="210" y2="100" class="edge"/>
+          <line x1="150" y1="90" x2="210" y2="110" class="edge"/>
+          <line x1="150" y1="140" x2="210" y2="120" class="edge"/>
+          <line x1="150" y1="190" x2="210" y2="135" class="edge"/>
+          <line x1="350" y1="100" x2="410" y2="65" class="edge"/>
+          <line x1="570" y1="65" x2="630" y2="100" class="edge"/>
+          <line x1="570" y1="165" x2="630" y2="130" class="edge"/>
+        </svg>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Meko Primitive</th>
+              <th scope="col">How ATO Watchtower Uses It</th>
+              <th scope="col">Module</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Collective Memory</td><td>EGAP-verified signals shared across all 4 channel agents</td><td><code>egap.py</code></td></tr>
+            <tr><td>Hybrid Retrieval</td><td>BM25 FTS5 + deterministic BoW cosine + SQL Q6 liveness filter</td><td><code>local_meko.py</code>, <code>bpv.py</code></td></tr>
+            <tr><td>Knowledge Base</td><td>Markdown playbooks only (.pdf/.json/.xml rejected)</td><td><code>docs/playbooks/*.md</code></td></tr>
+            <tr><td>Decision Traces</td><td>Plain-language trace cards with clickable evidence drawer</td><td><code>pipeline.py</code>, <code>static/app.js</code></td></tr>
+            <tr><td>Separate Datapacks</td><td><code>signals</code> vs <code>patterns</code>; role-scoped access</td><td><code>access.py</code></td></tr>
+            <tr><td>Conversations (L0)</td><td>Immutable case log with read-after-write check</td><td><code>pipeline.py</code></td></tr>
+            <tr><td>Postgres-in-Context</td><td>Q1–Q6 velocity windows, entity joins, BPV, lineage</td><td><code>sql/schema.sql</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="limits-box">
+        <h3>Honest Limits &amp; Platform Notes</h3>
+        <ul>
+          <li>All events are 100% synthetic (no real PII); metrics are policy points on seeded streams.</li>
+          <li>Meko has no separate decision-log API: SQL <code>lineage</code> is the canonical audit log.</li>
+          <li>Learnings promotion is one-way: supersession is modeled via BPV SQL + text header.</li>
+          <li>Access scoping is datapack-level because conversations are shared within a datapack.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <aside id="evidence-drawer" class="drawer hidden" aria-label="Evidence details">
+    <div class="drawer-header">
+      <h3 id="drawer-title">Evidence</h3>
+      <button id="drawer-close" type="button" aria-label="Close evidence drawer">Close</button>
+    </div>
+    <pre id="drawer-body"></pre>
+  </aside>
+
+  <script src="./app.js"></script>
+</body>
+</html>

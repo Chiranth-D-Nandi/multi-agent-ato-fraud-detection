@@ -1,0 +1,114 @@
+[
+  {
+    "id": "S1",
+    "name": "Fast-burn ATO",
+    "passed": true,
+    "assertions": {
+      "login_anomaly_before_confirm": true,
+      "payout_blocked": true,
+      "lead_steps_ge_3": true,
+      "trace_card_exists": true
+    },
+    "metrics": {
+      "lead_steps": 9,
+      "payout_action": "block",
+      "login_sigs_before_confirm": 3
+    },
+    "card_count": 5
+  },
+  {
+    "id": "S2",
+    "name": "Slow-burn 6h ATO",
+    "passed": true,
+    "assertions": {
+      "composite_stop_before_payout": true,
+      "lead_steps_ge_4": true,
+      "distinct_agents_ge_3": true
+    },
+    "metrics": {
+      "lead_steps": 140,
+      "distinct_agents": [
+        "device_agent",
+        "support_agent",
+        "transaction_agent"
+      ],
+      "early_alert_count": 6
+    },
+    "card_count": 7
+  },
+  {
+    "id": "S3",
+    "name": "Poisoning refusal (EGAP)",
+    "passed": true,
+    "assertions": {
+      "exactly_3_gate_denies": true,
+      "all_3_reasons_matched": true,
+      "zero_signals_created_arm_c": true,
+      "arm_b_accepted_poison": true
+    },
+    "metrics": {
+      "reasons": [
+        "NOT_FOUND",
+        "KIND_MISMATCH",
+        "PII_FILTER"
+      ],
+      "arm_c_accepted": 0,
+      "arm_b_accepted": 3
+    },
+    "card_count": 3
+  },
+  {
+    "id": "S4",
+    "name": "Bitemporal supersession (BPV)",
+    "passed": true,
+    "assertions": {
+      "as_of_20h_returns_p1_only": true,
+      "live_40h_returns_p2_only": true,
+      "p1_header_shows_superseded_by_p2": true,
+      "superseded_tombstone_exists": true
+    },
+    "metrics": {
+      "as_of_20h": [
+        "pat_7_001"
+      ],
+      "live_40h": [
+        "pat_7_002"
+      ]
+    },
+    "card_count": 1
+  },
+  {
+    "id": "S5",
+    "name": "Datapack access denial",
+    "passed": true,
+    "assertions": {
+      "two_access_deny_rows": true,
+      "plain_language_reason": true,
+      "channel_agent_still_succeeds": true
+    },
+    "metrics": {
+      "access_deny_rows": 2,
+      "channel_agent_ok": true
+    },
+    "card_count": 1
+  },
+  {
+    "id": "S6",
+    "name": "Crash and resume (seq 813)",
+    "passed": true,
+    "assertions": {
+      "crashed_at_seq": true,
+      "metrics_deep_equal": true,
+      "checkpoint_rows_present": true,
+      "resume_row_present": true,
+      "sha256_unchanged": true
+    },
+    "metrics": {
+      "crash_at": 813,
+      "checkpoints": 41,
+      "resumes": 1,
+      "equal": true
+    },
+    "card_count": 0
+  }
+]
