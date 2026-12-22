@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import math
 from datetime import UTC, datetime
-from pathlib import Path
 
 from watchtower.config import REPO_ROOT
 from watchtower.generator.events import generate, load_jsonl
