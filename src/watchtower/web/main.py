@@ -167,6 +167,51 @@ def get_benchmark_summary() -> JSONResponse:
     return JSONResponse(json.loads(summary_path.read_text(encoding="utf-8")))
 
 
+@app.get("/api/sessions/summary.json")
+def get_sessions_summary() -> JSONResponse:
+    p = OUT_DIR / "sessions" / "summary_sessions.json"
+    if not p.exists():
+        p = DIST_DIR / "data" / "benchmark" / "sessions_summary.json"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Sessions summary not generated yet")
+    return JSONResponse(json.loads(p.read_text(encoding="utf-8")))
+
+
+@app.get("/api/learning")
+def list_learning_events(limit: int = Query(default=200, ge=1, le=1000)) -> list[dict[str, Any]]:
+    p = OUT_DIR / "sessions" / "learning_events.jsonl"
+    if not p.exists():
+        return []
+    rows = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return rows[:limit]
+
+
+@app.post("/api/feedback")
+def submit_feedback(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.feedback import FeedbackError, FeedbackStore
+
+    db_path = REPO_ROOT / "data" / "scenarios" / "s1" / "s1.db"
+    if not db_path.exists():
+        raise HTTPException(status_code=404, detail="No active case DB found")
+    db = Database(load_settings({"db_backend": "sqlite", "sqlite_db_path": db_path}))
+    lineage = LineageWriter(db)
+    fb = FeedbackStore(db, lineage)
+    try:
+        row = fb.ingest_one(
+            payload,
+            seed=int(payload.get("seed", 7)),
+            session_k=payload.get("session_k"),
+            source="analyst",
+            actor=str(payload.get("actor", "analyst_ui")),
+            trace_id="trc_api_feedback",
+        )
+        return {"ok": True, "feedback_id": row.feedback_id, "outcome": row.outcome}
+    except FeedbackError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        db.close()
+
+
 # Keep static assets mounted cleanly without shadowing /api routes
 if (STATIC_DIR).exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

@@ -26,6 +26,11 @@ VALID_ACTIONS = frozenset(
         "resume",
         "trace_emit",
         "artifact_put",
+        "feedback_ingest",
+        "candidate_propose",
+        "candidate_approve",
+        "candidate_reject",
+        "drift_alert",
     }
 )
 

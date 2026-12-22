@@ -4,6 +4,8 @@
   const state = {
     replay: null,
     summary: null,
+    sessionsSummary: null,
+    learning: null,
     currentScenarioId: "S1",
     stepIdx: 0,
     playTimer: null,
@@ -351,8 +353,64 @@
     chartEl.appendChild(svg);
   }
 
+  function renderLearning() {
+    const sumEl = document.getElementById("learning-summary");
+    const tbody = document.querySelector("#learning-table tbody");
+    if (!sumEl || !tbody) return;
+    sumEl.innerHTML = "";
+    tbody.innerHTML = "";
+    if (state.sessionsSummary && state.sessionsSummary.totals) {
+      const t = state.sessionsSummary.totals;
+      [
+        ["Patterns Promoted (Arm C)", t.patterns_promoted_arm_c],
+        ["Cross-Agent Reuse Citations", t.reuse_citations_arm_c],
+        ["Drift Alerts (PSI/KS)", t.drift_alerts_arm_c],
+        ["Memory Staleness Alerts", t.staleness_alerts_arm_c],
+      ].forEach(([lbl, val]) => {
+        sumEl.appendChild(
+          el("div", { className: "stat-card" }, [
+            el("div", { className: "label", textContent: lbl }),
+            el("div", { className: "value", textContent: String(val) }),
+          ])
+        );
+      });
+    }
+    (state.learning || []).slice(0, 60).forEach((ev) => {
+      const actor = ev.proposed_by || ev.feature || ev.outcome || ev.pattern_id || "";
+      const detail = ev.message || ev.pattern_id || ev.candidate_id || ev.feedback_id || ev.notes || "";
+      tbody.appendChild(
+        el("tr", {}, [
+          el("td", { textContent: `S${ev.session_k}` }),
+          el("td", { textContent: ev.type }),
+          el("td", { textContent: String(actor) }),
+          el("td", { textContent: String(detail) }),
+        ])
+      );
+    });
+  }
+
+  function renderSessionsGain() {
+    const tbody = document.querySelector("#sessions-gain-table tbody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    if (!state.sessionsSummary || !state.sessionsSummary.adaptive_gain) return;
+    ["A", "B", "C"].forEach((arm) => {
+      const g = state.sessionsSummary.adaptive_gain[arm];
+      if (!g) return;
+      tbody.appendChild(
+        el("tr", {}, [
+          el("td", { textContent: `Arm ${arm}` }),
+          el("td", { textContent: g.f1_sessions_1_2.toFixed(4) }),
+          el("td", { textContent: g.f1_sessions_4_6.toFixed(4) }),
+          el("td", { textContent: `${g.f1_adaptive_gain >= 0 ? "+" : ""}${g.f1_adaptive_gain.toFixed(4)}` }),
+          el("td", { textContent: g.v2_intercepted_before_confirm_mean.toFixed(2) }),
+        ])
+      );
+    });
+  }
+
   function switchTab(tabName) {
-    const valid = ["replay", "traces", "memory", "benchmark", "architecture"];
+    const valid = ["replay", "traces", "memory", "learning", "benchmark", "architecture"];
     const target = valid.includes(tabName) ? tabName : "replay";
     valid.forEach((t) => {
       document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
@@ -428,6 +486,14 @@
       const sResp = await fetch("./data/benchmark/summary.json");
       if (sResp.ok) state.summary = await sResp.json();
     } catch (_) {}
+    try {
+      const ssResp = await fetch("./data/benchmark/sessions_summary.json");
+      if (ssResp.ok) state.sessionsSummary = await ssResp.json();
+    } catch (_) {}
+    try {
+      const lResp = await fetch("./data/learning.json");
+      if (lResp.ok) state.learning = await lResp.json();
+    } catch (_) {}
 
     const sel = document.getElementById("scenario-select");
     if (state.replay && state.replay.scenarios) {
@@ -438,7 +504,9 @@
     renderReplay();
     renderTraces();
     renderMemory();
+    renderLearning();
     renderBenchmark();
+    renderSessionsGain();
     switchTab(location.hash.replace("#", "") || "replay");
   }
 

@@ -41,3 +41,16 @@ Each walkthrough is structured so a judge who has never seen the system can expl
   2. `sql:q6_patterns_current` — returns `pat_7_002` for `ts = t0+40h`.
   3. `memory:pat_7_001` — header updated with `[superseded_by=pat_7_002]`.
   4. `tombstone:tmb_*` — `SUPERSEDED` tombstone recorded with full original text.
+
+---
+
+## Walkthrough 4 — How the System Got Better (Session 2 Missed → Session 3–4 Intercepted)
+
+- **Situation:** Patient sub-threshold V2 attacks avoid failed-login bursts, new devices, and geo jumps, leaving only a single `SUPPORT_RISK` signal. Without learning (Arm B), they pass undetected before `password_reset_confirm`.
+- **Decision:** `BLOCK` before `password_reset_confirm` in Arm C sessions 3–4.
+- **Plain-language why:** *"We BLOCKED the V2 takeover early because a governed pattern learned from Session 1's confirmed V1 fraud matched the active `SUPPORT_RISK` signal — revoking that pattern reverts interception back to 0 (ablation R3)."*
+- **Evidence chips:**
+  1. `feedback:fb_7_00001` — strong `confirmed_fraud` feedback on Session 1's V1 attack.
+  2. `candidate:lc_7_00001` — `NEW_PATTERN` candidate proposed by `login_agent` with multi-channel evidence (`login`, `device`, `support`).
+  3. `pattern:pat_7_001` — promoted into `patterns` datapack after approval binding.
+  4. `sql:q6_patterns_current` — recalled live in Sessions 3–4 to block V2 before confirm.

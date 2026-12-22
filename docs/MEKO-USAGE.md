@@ -2,13 +2,13 @@
 
 | Primitive | Tool / Method Called | Implementation File | Test Proving It | Screenshot |
 |---|---|---|---|---|
-| **Collective Memory** | `memory_add`, `memory_search` | `src/watchtower/egap.py`, `src/watchtower/adapters/local_meko.py` | `tests/test_smoke_adapter.py`, `tests/test_egap.py` | *TBD (capture from Control Room)* |
-| **Hybrid Retrieval** | `memory_search(hybrid=True)` (BM25 + hashed BoW cosine + Q6 SQL authority) | `src/watchtower/adapters/local_meko.py`, `src/watchtower/bpv.py` | `tests/test_regression_548.py` | *TBD* |
-| **Knowledge Base** | `kb_add_doc` (Markdown only), `kb_search` | `docs/playbooks/*.md`, `src/watchtower/adapters/local_meko.py` | `tests/test_smoke_adapter.py::test_kb_rejects_non_markdown` | *TBD* |
-| **Decision Traces** | `trace_emit`, `artifact_put` + SQL `lineage` | `src/watchtower/pipeline.py`, `src/watchtower/lineage.py` | `tests/test_scenarios.py` | *TBD* |
-| **Separate Datapacks** | `datapack_create("signals")`, `datapack_create("patterns")`, `check_access` | `src/watchtower/access.py` | `tests/test_access.py` | *TBD* |
-| **Conversations (Layer-0)** | `conversation_create`, `conversation_add_message`, `conversation_get` (RAW check) | `src/watchtower/pipeline.py` | `tests/test_smoke_adapter.py::test_local_adapter_round_trip` | *TBD* |
-| **Postgres-in-Context** | Named velocity & bitemporal queries `Q1`–`Q6` | `sql/schema.sql`, `sql/queries/*.sql`, `src/watchtower/db.py` | `tests/test_schema.py`, `tests/test_bpv.py` | *TBD* |
+| **Collective Memory** | `memory_add`, `memory_search` | `src/watchtower/egap.py`, `src/watchtower/adapters/local_meko.py` | `tests/test_smoke_adapter.py`, `tests/test_egap.py` | [memory.png](screenshots/memory.png) |
+| **Hybrid Retrieval** | `memory_search(hybrid=True)` (BM25 + hashed BoW cosine + Q6 SQL authority) | `src/watchtower/adapters/local_meko.py`, `src/watchtower/bpv.py` | `tests/test_regression_548.py` | [learning.png](screenshots/learning.png) |
+| **Knowledge Base** | `kb_add_doc` (Markdown only), `kb_search` | `docs/playbooks/*.md`, `src/watchtower/adapters/local_meko.py` | `tests/test_smoke_adapter.py::test_kb_rejects_non_markdown` | [architecture.png](screenshots/architecture.png) |
+| **Decision Traces** | `trace_emit`, `artifact_put` + SQL `lineage` | `src/watchtower/pipeline.py`, `src/watchtower/lineage.py` | `tests/test_scenarios.py` | [traces.png](screenshots/traces.png) |
+| **Separate Datapacks** | `datapack_create("signals")`, `datapack_create("patterns")`, `check_access` | `src/watchtower/access.py` | `tests/test_access.py` | [architecture.png](screenshots/architecture.png) |
+| **Conversations (Layer-0)** | `conversation_create`, `conversation_add_message`, `conversation_get` (RAW check) | `src/watchtower/pipeline.py` | `tests/test_smoke_adapter.py::test_local_adapter_round_trip` | [replay.png](screenshots/replay.png) |
+| **Postgres-in-Context** | Named velocity & bitemporal queries `Q1`–`Q7` | `sql/schema.sql`, `sql/queries/*.sql`, `src/watchtower/db.py` | `tests/test_schema.py`, `tests/test_bpv.py` | [benchmark.png](screenshots/benchmark.png) |
 
 ## Platform Semantics & Workarounds
 - **Issue #548 (stale/keyword-only index on promoted memories):** Defense-in-depth `bpv.filter_search_hits` cross-checks both `[P:...]` text header and SQL Q6.

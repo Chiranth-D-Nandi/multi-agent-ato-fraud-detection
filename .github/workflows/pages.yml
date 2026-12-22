@@ -24,7 +24,6 @@ jobs:
       - run: |
           pip install -r requirements.txt
           pip install --no-build-isolation -e .
-          python -m watchtower.harness.report --quick --out out/
           python -m watchtower.replay.build --seed 7
       - uses: actions/upload-pages-artifact@v3
         with:

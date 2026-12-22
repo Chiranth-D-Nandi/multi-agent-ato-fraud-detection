@@ -10,11 +10,14 @@ from watchtower.db import parse_iso
 from watchtower.ids import decision_id, trace_id
 
 WORD_RE = re.compile(r"[a-z0-9_]+")
+META_TAG_RE = re.compile(r"\[(?:P|valid_from|valid_to|superseded_by|evt)[:=][^\]]+\]")
 
 
 def _keyword_overlap(a: str, b: str) -> float:
-    sa = {w for w in WORD_RE.findall(a.lower()) if len(w) > 2}
-    sb = {w for w in WORD_RE.findall(b.lower()) if len(w) > 2}
+    clean_a = META_TAG_RE.sub(" ", a)
+    clean_b = META_TAG_RE.sub(" ", b)
+    sa = {w for w in WORD_RE.findall(clean_a.lower()) if len(w) > 2}
+    sb = {w for w in WORD_RE.findall(clean_b.lower()) if len(w) > 2}
     if not sa or not sb:
         return 0.0
     return len(sa & sb) / min(len(sa), len(sb))
@@ -162,10 +165,18 @@ class LeadInvestigator:
 
         n_agents = len(agents_seen)
         # Composite adjudication
-        if (n_agents >= block_n) or (matched_patterns and n_agents >= step_up_n):
+        if (
+            (n_agents >= block_n)
+            or (matched_patterns and n_agents >= step_up_n)
+            or (
+                matched_patterns
+                and n_agents >= 1
+                and event["event_type"] in ("payout_attempt", "password_reset_confirm", "password_reset_request")
+            )
+        ):
             action = "block"
             if matched_patterns:
-                reason = f"composite signals from {n_agents} agents matched live pattern {matched_patterns[0]}"
+                reason = f"composite signals from {n_agents} agent(s) matched live pattern {matched_patterns[0]}"
             else:
                 reason = f"composite risk across {n_agents} distinct agents ({', '.join(a.replace('_agent','') for a in agents_seen)})"
         elif n_agents >= step_up_n and event["event_type"] == "payout_attempt":

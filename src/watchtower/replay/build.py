@@ -105,6 +105,21 @@ def build_replay(
     if csv_src.exists():
         shutil.copyfile(csv_src, dist / "data" / "benchmark" / "results.csv")
 
+    # Copy sessionized adaptive benchmark outputs if present (Phase 2)
+    sess_sum_src = out / "sessions" / "summary_sessions.json"
+    if sess_sum_src.exists():
+        shutil.copyfile(sess_sum_src, dist / "data" / "benchmark" / "sessions_summary.json")
+    le_src = out / "sessions" / "learning_events.jsonl"
+    if le_src.exists():
+        learning_rows = [
+            json.loads(line)
+            for line in le_src.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        (dist / "data" / "learning.json").write_text(
+            json.dumps(learning_rows[:250], default=str), encoding="utf-8"
+        )
+
     build_meta = {
         "seed": seed,
         "events_sha256": meta.sha256,

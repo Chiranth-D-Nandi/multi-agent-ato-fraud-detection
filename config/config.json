@@ -17,6 +17,16 @@
   "low_relevance_threshold": 0.15,
   "approval_ttl_min": 15,
   "checkpoint_every": 50,
+  "feedback_trigger_min_strong": 1,
+  "fp_trigger_count": 2,
+  "drift_window_events": 250,
+  "psi_threshold": 0.2,
+  "ks_stat_threshold": 0.25,
+  "v3_new_keywords": [
+    "recovery code",
+    "authenticator",
+    "backup email"
+  ],
   "support_keywords": [
     "reset",
     "password",

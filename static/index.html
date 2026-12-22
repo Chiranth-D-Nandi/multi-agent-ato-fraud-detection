@@ -22,6 +22,7 @@
       <a href="#replay" class="tab" data-tab="replay">Replay</a>
       <a href="#traces" class="tab" data-tab="traces">Traces</a>
       <a href="#memory" class="tab" data-tab="memory">Memory &amp; Audit</a>
+      <a href="#learning" class="tab" data-tab="learning">Learning</a>
       <a href="#benchmark" class="tab" data-tab="benchmark">Benchmark</a>
       <a href="#architecture" class="tab" data-tab="architecture">Architecture</a>
     </nav>
@@ -80,6 +81,27 @@
       <div id="memory-content"></div>
     </section>
 
+    <section id="tab-learning" class="panel hidden" aria-labelledby="heading-learning">
+      <div class="panel-header">
+        <h2 id="heading-learning">Learning Loop Lifecycle</h2>
+      </div>
+      <p class="meta-line">Feedback &rarr; Candidate &rarr; Gate &rarr; Approved Pattern &rarr; Reuse &amp; Drift across Sessions 1–6</p>
+      <div id="learning-summary" class="status-grid"></div>
+      <div class="table-wrap">
+        <table id="learning-table">
+          <thead>
+            <tr>
+              <th scope="col">Session</th>
+              <th scope="col">Event</th>
+              <th scope="col">Actor / Feature</th>
+              <th scope="col">Detail</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
     <section id="tab-benchmark" class="panel hidden" aria-labelledby="heading-benchmark">
       <div class="panel-header">
         <h2 id="heading-benchmark">Benchmark Explorer (3 Arms)</h2>
@@ -101,6 +123,21 @@
       </div>
       <h3>Stopped Before Payout (Comparison)</h3>
       <div id="benchmark-chart" class="chart-box" aria-label="Comparison bar chart"></div>
+      <h3>Sessions Adaptive Gain (Sessions 1–2 vs 4–6)</h3>
+      <div class="table-wrap">
+        <table id="sessions-gain-table">
+          <thead>
+            <tr>
+              <th scope="col">Arm</th>
+              <th scope="col">F1 (S1–S2)</th>
+              <th scope="col">F1 (S4–S6)</th>
+              <th scope="col">Adaptive Gain</th>
+              <th scope="col">V2 Intercepted Before Confirm</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="tab-architecture" class="panel hidden" aria-labelledby="heading-architecture">

@@ -16,6 +16,7 @@ test('replay loads 6 scenarios and blocks external requests', async ({ page }) =
   });
 
   await page.goto('/');
+  await page.waitForSelector('#scenario-select option', { state: 'attached' });
   const options = await page.locator('#scenario-select option').count();
   expect(options).toBe(6);
 

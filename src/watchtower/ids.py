@@ -54,6 +54,14 @@ def approval_id(n: int) -> str:
     return f"apr_{n:05d}"
 
 
+def feedback_id(seed: int, n: int) -> str:
+    return f"fb_{seed}_{n:05d}"
+
+
+def candidate_id(seed: int, n: int) -> str:
+    return f"lc_{seed}_{n:05d}"
+
+
 def memory_id_from_seed(seed_text: str) -> str:
     digest = hashlib.sha256(seed_text.encode("utf-8")).hexdigest()[:8]
     return f"mem_{digest}"

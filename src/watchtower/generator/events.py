@@ -626,7 +626,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate synthetic ATO event stream")
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--out", type=str, default="data")
+    parser.add_argument("--sessions", action="store_true", help="Generate 6 sessionized 12h streams")
     args = parser.parse_args(argv)
+    if args.sessions:
+        from watchtower.generator.sessions import generate_sessions
+
+        smeta = generate_sessions(args.seed, args.out)
+        print(json.dumps({"seed": smeta.seed, "total_events": smeta.total_events, "sessions": 6, "meta_path": smeta.meta_path}))
+        return 0
     meta = generate(args.seed, args.out)
     print(json.dumps({"seed": meta.seed, "n_events": meta.n_events, "sha256": meta.sha256}))
     return 0

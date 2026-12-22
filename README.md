@@ -29,6 +29,9 @@ Zero external credentials required: defaults run offline with `MEKO_MODE=local` 
 - [Trace Walkthroughs (2-minute judge test)](docs/TRACE-WALKTHROUGHS.md)
 - [Honesty & Platform Limits](docs/HONESTY.md)
 - [Playbooks](docs/playbooks/ato-playbook.md)
+- [Learning Loop (Feedback, Gate, Reuse & Drift)](docs/LEARNING_LOOP.md)
+- [Temporal Evaluation (Sessionized Benchmark)](docs/TEMPORAL_EVALUATION.md)
+- [Demo Script & Nine-Question Board](docs/DEMO_SCRIPT.md)
 
 ## License
 Apache-2.0 — see [LICENSE](LICENSE).

@@ -10,9 +10,12 @@ out/*
 !out/raw/
 out/raw/*
 !out/raw/results.csv
+!out/raw/decisions.csv
 !out/summary.json
 !out/summary.md
 !out/scenarios.json
+!out/sessions/
+!out/sessions/*
 dist/
 e2e/node_modules/
 e2e/test-results/

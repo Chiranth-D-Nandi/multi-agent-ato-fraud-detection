@@ -93,7 +93,8 @@ CREATE TABLE IF NOT EXISTS lineage (
   action       TEXT NOT NULL CHECK (action IN (
                  'memory_add','memory_search','kb_search','sql_query','gate_allow',
                  'gate_deny','promote','supersede','revoke','restore','access_deny',
-                 'approve','approve_deny','checkpoint','resume','trace_emit','artifact_put')),
+                 'approve','approve_deny','checkpoint','resume','trace_emit','artifact_put',
+                 'feedback_ingest','candidate_propose','candidate_approve','candidate_reject','drift_alert')),
   ref_type     TEXT,
   ref_id       TEXT,
   detail       TEXT NOT NULL DEFAULT '{}',
@@ -141,6 +142,41 @@ CREATE TABLE IF NOT EXISTS approvals (
   decided_at   TEXT,
   decider      TEXT
 );
+
+CREATE TABLE IF NOT EXISTS feedback (
+  feedback_id   TEXT PRIMARY KEY,
+  decision_id   TEXT,
+  event_id      TEXT,
+  account_id    TEXT,
+  outcome       TEXT NOT NULL CHECK (outcome IN
+                  ('confirmed_fraud','confirmed_benign','step_up_success','step_up_fail','unverified')),
+  strength      TEXT NOT NULL CHECK (strength IN ('strong','weak')),
+  source        TEXT NOT NULL CHECK (source IN ('ground_truth','analyst','subsequent_events')),
+  session_k     INTEGER,
+  ts            TEXT NOT NULL,
+  actor         TEXT NOT NULL,
+  notes         TEXT,
+  created_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_dec ON feedback (decision_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_session ON feedback (session_k);
+
+CREATE TABLE IF NOT EXISTS learning_candidates (
+  candidate_id       TEXT PRIMARY KEY,
+  proposed_by        TEXT NOT NULL,
+  kind               TEXT NOT NULL CHECK (kind IN ('NEW_PATTERN','PATTERN_REFINEMENT','KEYWORD_EXTEND')),
+  text               TEXT NOT NULL,
+  evidence_event_ids TEXT NOT NULL,
+  feedback_ids       TEXT NOT NULL,
+  status             TEXT NOT NULL CHECK (status IN ('pending','approved','rejected')),
+  gate_reason        TEXT,
+  approval_id        TEXT,
+  pattern_id         TEXT,
+  session_k          INTEGER,
+  created_at         TEXT NOT NULL,
+  decided_at         TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_lc_status ON learning_candidates (status, session_k);
 """
 
 
@@ -230,6 +266,8 @@ class Database:
 
     def reset_tables(self) -> None:
         tables = [
+            "learning_candidates",
+            "feedback",
             "revocations",
             "approvals",
             "tombstones",
@@ -661,6 +699,8 @@ class Database:
             "tombstones",
             "checkpoints",
             "approvals",
+            "feedback",
+            "learning_candidates",
         }
         if table not in allowed:
             raise ValueError(f"Invalid table: {table!r}")
