@@ -475,3 +475,27 @@ class LocalMekoAdapter(MekoAdapter):
             dp_name = row["value"] if row else datapack_id.removeprefix("dp_")
             self._dp_names[datapack_id] = dp_name
         return check_role_access(role, dp_name, op)
+
+    def _sl_unavailable(self) -> dict[str, Any]:
+        return {
+            "available": False,
+            "reason": "self-learning is a Meko Cloud feature; run scripts/selflearning_smoke.py with MEKO_MODE=cloud",
+        }
+
+    def selflearning_status(self, datapack_id: str) -> dict[str, Any]:
+        self._record_quota("selflearning_status", datapack_id)
+        return self._sl_unavailable()
+
+    def selflearning_query_log(self, datapack_id: str, *, limit: int = 20) -> list[dict[str, Any]]:
+        self._record_quota("selflearning_query_log", datapack_id)
+        return [self._sl_unavailable()]
+
+    def selflearning_shortfalls(self, datapack_id: str) -> list[dict[str, Any]]:
+        self._record_quota("selflearning_shortfalls", datapack_id)
+        return [self._sl_unavailable()]
+
+    def selflearning_verify(
+        self, datapack_id: str, *, prompt: str, expected: str | None = None
+    ) -> dict[str, Any]:
+        self._record_quota("selflearning_verify", datapack_id)
+        return self._sl_unavailable()

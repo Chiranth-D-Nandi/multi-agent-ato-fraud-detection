@@ -54,3 +54,15 @@ Each walkthrough is structured so a judge who has never seen the system can expl
   2. `candidate:lc_7_00001` — `NEW_PATTERN` candidate proposed by `login_agent` with multi-channel evidence (`login`, `device`, `support`).
   3. `pattern:pat_7_001` — promoted into `patterns` datapack after approval binding.
   4. `sql:q6_patterns_current` — recalled live in Sessions 3–4 to block V2 before confirm.
+
+---
+
+## Walkthrough 5 — When Memory Has Nothing to Say (`NO MEMORY HIT`)
+
+- **Situation:** A routine event arrives on a fresh account with no prior correlated signals in `signals` and no matching live patterns in `patterns`.
+- **Decision:** `ALLOW` with neutral `NO MEMORY HIT` chip.
+- **Plain-language why:** *"NO MEMORY HIT — We ALLOW because no composite multi-channel takeover pattern detected. Memory shortfall: no shared signals or live patterns relevant here — decision rests on per-channel SQL checks or single-event rules."*
+- **Evidence chips:**
+  1. `NO MEMORY HIT` badge — neutral (not error-red), communicating an honest empty recall.
+  2. `lineage:memory_search` — records `{"hits": 0, "shortfall": true, "scope": "signals+patterns"}`.
+  3. `event:evt_*` — raw event JSON.

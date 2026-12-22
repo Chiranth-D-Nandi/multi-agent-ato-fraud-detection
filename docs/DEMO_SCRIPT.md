@@ -17,7 +17,7 @@
 
 ## 8-Act Demo Flow
 1. **Act 1 — Ignorant baseline (R1):** Run `pytest -q tests/test_sessions.py::test_v2_base_undetectable` — un-adapted Arm C misses patient sub-threshold V2 attacks before confirm.
-2. **Act 2 — V1 Attack (S1):** Open Control Room `#replay` → S1: fast-burn ATO blocked before payout across login, device, support, and transaction channels.
+2. **Act 2 — V1 Attack (S1) + SQL Fraud Ring:** Open Control Room `#replay` → S1: fast-burn ATO blocked before payout across login, device, support, and transaction channels; click a `ring:dev_0042` chip to inspect the 5 linked accounts in 7 days (explainable SQL `GROUP BY/HAVING`, not graph-ML).
 3. **Act 3 — Feedback → Candidate → Approved Pattern:** Open `#learning`: inspect `feedback_ingest` → `candidate_propose` → `candidate_approve` (`pat_7_001`) with evidence citations and approval binding.
 4. **Act 4 — Cross-Agent Reuse (S7):** Run `pytest -q tests/test_adaptive_improvement.py::test_s7_and_s8_scenarios` — pattern learned from V1 intercepts V2 attacks before confirm in sessions 3–4 while un-adapted Arm B intercepts 0.
 5. **Act 5 — Attacker Shifts (Drift Alert):** Open `#benchmark` → **Sessions**: drift marker highlights session 2→3 transition (PSI/KS on `support_contact_share`).

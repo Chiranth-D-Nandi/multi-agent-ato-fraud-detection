@@ -120,6 +120,23 @@ def build_replay(
             json.dumps(learning_rows[:250], default=str), encoding="utf-8"
         )
 
+    # Copy Meko self-learning cloud smoke output if present (Feature A);
+    # otherwise emit an honest local-unavailable JSON so the UI never 404s.
+    sl_src = out / "selflearning" / "smoke.json"
+    if sl_src.exists():
+        shutil.copyfile(sl_src, dist / "data" / "selflearning.json")
+    else:
+        (dist / "data" / "selflearning.json").write_text(
+            json.dumps(
+                {
+                    "status": "unavailable",
+                    "reason": "self-learning is a Meko Cloud feature; run scripts/selflearning_smoke.py with MEKO_MODE=cloud",
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
     build_meta = {
         "seed": seed,
         "events_sha256": meta.sha256,

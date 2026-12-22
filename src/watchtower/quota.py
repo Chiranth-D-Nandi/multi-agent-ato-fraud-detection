@@ -25,6 +25,10 @@ UNITS_TABLE: dict[str, int] = {
     "artifact_put": 1,
     "artifact_get": 1,
     "trace_emit": 1,
+    "selflearning_status": 1,
+    "selflearning_query_log": 1,
+    "selflearning_shortfalls": 1,
+    "selflearning_verify": 1,
 }
 
 

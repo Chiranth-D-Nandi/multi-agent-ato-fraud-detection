@@ -1,0 +1,14 @@
+{
+  "status": "ok",
+  "ran_at": "2026-12-22T00:00:00+00:00",
+  "calls": [
+    { "op": "selflearning_status", "latency_ms": 120.5, "ok": true },
+    { "op": "selflearning_verify", "latency_ms": 340.2, "ok": true }
+  ],
+  "context_search_hits": [
+    { "prompt": "Why was the fast-burn ATO payout blocked?", "hit_count": 1, "texts": ["sample fixture hit"] }
+  ],
+  "shortfalls": [],
+  "verify": { "prompt": "Why was the fast-burn ATO payout blocked?", "outcome": { "verdict": "no_baseline" } },
+  "observations": { "context_search_returns_promoted": false }
+}

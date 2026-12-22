@@ -255,3 +255,22 @@ class CloudMekoAdapter(MekoAdapter):
     def check_access(self, datapack_id: str, role: str, op: str) -> bool:
         dp_name = self._dp_names.get(datapack_id, datapack_id)
         return check_role_access(role, dp_name, op)
+
+    def selflearning_status(self, datapack_id: str) -> dict[str, Any]:
+        return dict(self._call_tool("selflearning_status", datapack_id, {}))
+
+    def selflearning_query_log(self, datapack_id: str, *, limit: int = 20) -> list[dict[str, Any]]:
+        res = self._call_tool("selflearning_query_log", datapack_id, {"limit": limit})
+        return list(res.get("entries", res if isinstance(res, list) else []))
+
+    def selflearning_shortfalls(self, datapack_id: str) -> list[dict[str, Any]]:
+        res = self._call_tool("selflearning_shortfalls", datapack_id, {})
+        return list(res.get("shortfalls", res if isinstance(res, list) else []))
+
+    def selflearning_verify(
+        self, datapack_id: str, *, prompt: str, expected: str | None = None
+    ) -> dict[str, Any]:
+        args: dict[str, Any] = {"prompt": prompt}
+        if expected is not None:
+            args["expected"] = expected
+        return dict(self._call_tool("selflearning_verify", datapack_id, args))

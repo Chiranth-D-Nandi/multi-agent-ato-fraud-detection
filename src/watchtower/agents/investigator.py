@@ -200,6 +200,63 @@ class LeadInvestigator:
         if matched_patterns:
             claims.append(f"Matched live pattern(s): {', '.join(matched_patterns)}.")
 
+        # Feature B: SQL fraud-ring linkage (evidence only; cached per 250-event bucket)
+        bucket = seq // 250
+        if bucket not in ctx.ring_cache:
+            from watchtower.rings import find_rings
+
+            all_rings = find_rings(ctx.db, ts=ts, min_accounts=3)
+            ctx.ring_cache[bucket] = all_rings
+            ctx.lineage.log(
+                trace_id=trc_id,
+                decision_id=dec_id,
+                actor=self.name,
+                action="sql_query",
+                ref_type="sql",
+                ref_id="q8_device_ring",
+                detail={"query": "q8", "bucket": bucket, "rows": len(all_rings)},
+            )
+        matching_rings = [
+            r
+            for r in ctx.ring_cache[bucket]
+            if aid in r.members or (did and r.key == did) or (event.get("ip") and r.key == event.get("ip"))
+        ]
+        ring_ids = [r.ring_id for r in matching_rings]
+        rings_payload = [
+            {
+                "ring_id": r.ring_id,
+                "kind": r.kind,
+                "key": r.key,
+                "accounts": r.accounts,
+                "members": r.members,
+                "first_seen": r.first_seen,
+                "last_seen": r.last_seen,
+                "sql_query": r.sql_query,
+            }
+            for r in matching_rings
+        ]
+        for r in matching_rings:
+            claims.append(f"ring:{r.key} ({r.accounts} accounts)")
+
+        # Feature C: Honest memory shortfall outcome (Arm C only)
+        memory_shortfall = (len(recent_sigs) == 0) and (len(matched_patterns) == 0)
+        if memory_shortfall:
+            claims.append(
+                "Memory shortfall: no shared signals or live patterns relevant here — "
+                "decision rests on per-channel SQL checks or single-event rules."
+            )
+            summary = f"NO MEMORY HIT — We {action.upper()} because {reason}."
+            ctx.lineage.log(
+                trace_id=trc_id,
+                decision_id=dec_id,
+                actor=self.name,
+                action="memory_search",
+                outcome="ok",
+                ref_type="datapack",
+                ref_id=ctx.signals_dp_id,
+                detail={"hits": 0, "shortfall": True, "scope": "signals+patterns"},
+            )
+
         sql_checks = [c for c in ctx.sql_cache if c["event_id"] == event["event_id"]]
         return Decision(
             decision_id=dec_id,
@@ -216,4 +273,7 @@ class LeadInvestigator:
             matched_pattern_ids=matched_patterns,
             summary=summary,
             claims=claims,
+            ring_ids=ring_ids,
+            rings=rings_payload,
+            memory_shortfall=memory_shortfall,
         )

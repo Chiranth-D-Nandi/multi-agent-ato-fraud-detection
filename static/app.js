@@ -102,11 +102,34 @@
         })
       );
     }
+    (card.rings || []).forEach((rg) => {
+      chips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: `ring:${rg.key} (${rg.accounts})`,
+          onClick: () => openDrawer(`Fraud Ring ${rg.ring_id}`, rg),
+        })
+      );
+    });
+
+    const headBadges = [
+      el("span", { className: badgeClass(card.action), textContent: String(card.action || "ALLOW").toUpperCase() }),
+    ];
+    if (card.memory_shortfall) {
+      headBadges.push(
+        el("span", {
+          className: "badge badge-NEUTRAL",
+          title: "No shared signals or live patterns matched this event",
+          textContent: "NO MEMORY HIT",
+        })
+      );
+    }
 
     return el("article", { className: "trace-card" }, [
       el("div", { className: "card-head" }, [
         el("span", { className: "card-id", textContent: card.decision_id }),
-        el("span", { className: badgeClass(card.action), textContent: String(card.action || "ALLOW").toUpperCase() }),
+        el("span", {}, headBadges),
       ]),
       el("p", { textContent: card.summary || card.primary_reason || "" }),
       claimsEl,
@@ -353,6 +376,18 @@
     chartEl.appendChild(svg);
   }
 
+  function renderSelfLearning() {
+    const body = document.getElementById("selflearning-body");
+    if (!body) return;
+    if (state.selflearning && state.selflearning.status === "ok") {
+      const obs = state.selflearning.observations || {};
+      const v = (state.selflearning.verify && state.selflearning.verify.outcome) || {};
+      body.textContent = `Cloud smoke OK · context_search_returns_promoted=${obs.context_search_returns_promoted} · verify=${JSON.stringify(v)}`;
+    } else {
+      body.textContent = "Unavailable in local offline mode (Meko Cloud feature). Run: python -m scripts.selflearning_smoke with MEKO_MODE=cloud and MEKO_API_KEY set.";
+    }
+  }
+
   function renderLearning() {
     const sumEl = document.getElementById("learning-summary");
     const tbody = document.querySelector("#learning-table tbody");
@@ -494,6 +529,10 @@
       const lResp = await fetch("./data/learning.json");
       if (lResp.ok) state.learning = await lResp.json();
     } catch (_) {}
+    try {
+      const slResp = await fetch("./data/selflearning.json");
+      if (slResp.ok) state.selflearning = await slResp.json();
+    } catch (_) {}
 
     const sel = document.getElementById("scenario-select");
     if (state.replay && state.replay.scenarios) {
@@ -504,6 +543,7 @@
     renderReplay();
     renderTraces();
     renderMemory();
+    renderSelfLearning();
     renderLearning();
     renderBenchmark();
     renderSessionsGain();

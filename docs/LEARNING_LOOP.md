@@ -17,6 +17,7 @@
 ## Drift Taxonomy Honesty Note
 - **Implemented:** *Data drift* (feature distribution shift via PSI/KS) and *memory staleness* (divergence of a pattern's origin session from the current session, or repeated FP feedback).
 - **Out of scope / proxy only:** *Concept drift* and *label drift* are only inferred via feedback proxies (since production ground-truth labels arrive delayed); *retrieval drift* is mitigated structurally by SQL Q6 liveness authority rather than embedding-space monitoring.
+- **Memory shortfall as a first-class outcome:** When an event matches zero shared signals and zero live patterns, Arm C logs `memory_search(hits=0, shortfall=true)` and displays a neutral `NO MEMORY HIT` badge (anti-cherry-picking: the system reports its own empty-handed moments).
 
 ## Architecture Flow
 ```svg

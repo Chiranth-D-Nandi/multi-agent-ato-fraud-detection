@@ -126,6 +126,21 @@ class MekoAdapter(ABC):
     @abstractmethod
     def check_access(self, datapack_id: str, role: str, op: str) -> bool: ...
 
+    # Meko self-learning (cloud-only; local returns honest unavailable shape)
+    @abstractmethod
+    def selflearning_status(self, datapack_id: str) -> dict[str, Any]: ...
+
+    @abstractmethod
+    def selflearning_query_log(self, datapack_id: str, *, limit: int = 20) -> list[dict[str, Any]]: ...
+
+    @abstractmethod
+    def selflearning_shortfalls(self, datapack_id: str) -> list[dict[str, Any]]: ...
+
+    @abstractmethod
+    def selflearning_verify(
+        self, datapack_id: str, *, prompt: str, expected: str | None = None
+    ) -> dict[str, Any]: ...
+
 
 class LLMAdapter(ABC):
     @abstractmethod

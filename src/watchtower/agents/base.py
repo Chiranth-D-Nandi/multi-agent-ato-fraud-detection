@@ -39,6 +39,9 @@ class Decision:
     matched_pattern_ids: list[str]
     summary: str
     claims: list[str] = field(default_factory=list)
+    ring_ids: list[str] = field(default_factory=list)
+    rings: list[dict[str, Any]] = field(default_factory=list)
+    memory_shortfall: bool = False
 
 
 @dataclass
@@ -57,6 +60,7 @@ class AgentContext:
     active_signals_by_account: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     active_signals_by_device: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     sql_cache: list[dict[str, Any]] = field(default_factory=list)
+    ring_cache: dict[int, list[Any]] = field(default_factory=dict)
 
 
 def format_signal_text(

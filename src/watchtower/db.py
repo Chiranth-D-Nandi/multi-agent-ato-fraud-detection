@@ -621,6 +621,84 @@ class Database:
             ).fetchall()
             return [dict(r) for r in rows]
 
+    def q8_device_ring(self, ts: str | datetime, *, min_accounts: int = 3, days: int = 7) -> list[dict[str, Any]]:
+        ts_dt = parse_iso(ts)
+        if self.backend == "postgres":
+            sql = load_query_sql("q8_device_ring")
+            with self.connect() as conn, conn.cursor() as cur:
+                cur.execute(sql, {"ts": ts_dt, "min_accounts": min_accounts})
+                return [dict(r) for r in cur.fetchall()]
+        lo = (ts_dt - timedelta(days=days)).astimezone(UTC).isoformat()
+        hi = ts_dt.astimezone(UTC).isoformat()
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT device_id,
+                       count(DISTINCT account_id) AS accounts,
+                       group_concat(DISTINCT account_id) AS members_csv,
+                       min(ts) AS first_seen,
+                       max(ts) AS last_seen
+                FROM events
+                WHERE device_id IS NOT NULL AND ts <= ? AND ts > ?
+                GROUP BY device_id
+                HAVING count(DISTINCT account_id) >= ?
+                ORDER BY accounts DESC, device_id ASC
+                """,
+                (hi, lo, min_accounts),
+            ).fetchall()
+            out = []
+            for r in rows:
+                members = sorted((r["members_csv"] or "").split(",")) if r["members_csv"] else []
+                out.append(
+                    {
+                        "device_id": r["device_id"],
+                        "accounts": int(r["accounts"]),
+                        "members": members,
+                        "first_seen": r["first_seen"],
+                        "last_seen": r["last_seen"],
+                    }
+                )
+            return out
+
+    def q8_ip_ring(self, ts: str | datetime, *, min_accounts: int = 3, hours: int = 24) -> list[dict[str, Any]]:
+        ts_dt = parse_iso(ts)
+        if self.backend == "postgres":
+            sql = load_query_sql("q8_ip_ring")
+            with self.connect() as conn, conn.cursor() as cur:
+                cur.execute(sql, {"ts": ts_dt, "min_accounts": min_accounts})
+                return [dict(r) for r in cur.fetchall()]
+        lo = (ts_dt - timedelta(hours=hours)).astimezone(UTC).isoformat()
+        hi = ts_dt.astimezone(UTC).isoformat()
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT ip,
+                       count(DISTINCT account_id) AS accounts,
+                       group_concat(DISTINCT account_id) AS members_csv,
+                       min(ts) AS first_seen,
+                       max(ts) AS last_seen
+                FROM events
+                WHERE ip IS NOT NULL AND ts <= ? AND ts > ?
+                GROUP BY ip
+                HAVING count(DISTINCT account_id) >= ?
+                ORDER BY accounts DESC, ip ASC
+                """,
+                (hi, lo, min_accounts),
+            ).fetchall()
+            out = []
+            for r in rows:
+                members = sorted((r["members_csv"] or "").split(",")) if r["members_csv"] else []
+                out.append(
+                    {
+                        "ip": r["ip"],
+                        "accounts": int(r["accounts"]),
+                        "members": members,
+                        "first_seen": r["first_seen"],
+                        "last_seen": r["last_seen"],
+                    }
+                )
+            return out
+
     # --- Signals ---
 
     def signal_hash_exists(self, text_hash: str) -> bool:
