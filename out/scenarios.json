@@ -110,5 +110,40 @@
       "equal": true
     },
     "card_count": 0
+  },
+  {
+    "id": "S7",
+    "name": "Cross-agent learning reuse",
+    "passed": true,
+    "assertions": {
+      "pattern_promoted": true,
+      "cross_agent_reuse_citations": true,
+      "v2_intercepted_before_confirm": true
+    },
+    "metrics": {
+      "patterns_promoted": 2,
+      "reuse_citations": 44,
+      "v2_intercepted_before_confirm": 6
+    },
+    "card_count": 1
+  },
+  {
+    "id": "S8",
+    "name": "Feedback correction (supersession)",
+    "passed": true,
+    "assertions": {
+      "two_benign_feedback_rows": true,
+      "old_pattern_removed_from_q6": true,
+      "new_pattern_live_in_q6": true,
+      "superseded_tombstone_exists": true
+    },
+    "metrics": {
+      "old_pattern": "pat_7_bad",
+      "new_pattern": "pat_7_001",
+      "live_after": [
+        "pat_7_001"
+      ]
+    },
+    "card_count": 1
   }
 ]

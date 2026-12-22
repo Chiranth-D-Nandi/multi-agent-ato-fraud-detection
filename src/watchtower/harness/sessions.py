@@ -319,11 +319,20 @@ def run_seed_sessions(
                         or dec_by_eid[payout_ev["event_id"]]["action"] == "block"
                     ):
                         intercepted_before_payout += 1
-                    # Rediscovery check: intercepted with no pattern citation while earlier pattern existed
-                    if not dec_by_eid[first_alert["event_id"]]["matched_pattern_ids"] and any(
-                        pm["session_k"] < sk for pm in promoted_pattern_meta.values()
-                    ):
-                        rediscoveries += 1
+                    # Rediscovery check (F4): intercepted without citing a pattern even though
+                    # an earlier promoted pattern overlapped the group's signal text >= threshold.
+                    if not dec_by_eid[first_alert["event_id"]]["matched_pattern_ids"]:
+                        from watchtower.agents.investigator import _keyword_overlap
+
+                        grp_blob = " ".join(
+                            f"{e['event_type']} {e.get('payload_text') or ''}" for e in grp_evs
+                        )
+                        ov_thresh = float(cfg["pattern_keyword_overlap"])
+                        if any(
+                            pm["session_k"] < sk and _keyword_overlap(grp_blob, pm["text"]) >= ov_thresh
+                            for pm in promoted_pattern_meta.values()
+                        ):
+                            rediscoveries += 1
 
             missed = max(0, attacks - intercepted_before_payout)
             recall = round(intercepted_before_payout / attacks, 4) if attacks else 0.0
@@ -379,12 +388,21 @@ def run_seed_sessions(
                         cite_evs = grp_evs[:3]
                     cite_ids = [e["event_id"] for e in cite_evs[:3]]
                     ev_tags = " ".join(f"[evt:{eid}]" for eid in cite_ids)
+                    # F2: Derive candidate text strictly from cited events' actual facts
+                    # (never inject hardcoded future attack keywords).
+                    support_ev = next((e for e in grp_evs if e["channel"] == "support"), cite_evs[-1])
+                    fact_words = " ".join(
+                        dict.fromkeys(
+                            tok
+                            for tok in f"{support_ev['event_type']} {support_ev.get('payload_text') or ''}".lower().split()
+                            if len(tok) > 2 and not tok.startswith("user_")
+                        )
+                    )
                     if variant == "V1":
-                        body = f"SUPPORT_RISK password reset confirm chain after anomaly {ev_tags}"
-                        proposer = "login_agent"
+                        body = f"SUPPORT_RISK password reset confirm chain {fact_words} {ev_tags}"
                     else:
-                        body = f"SUPPORT_RISK recovery code authenticator backup email reset chain {ev_tags}"
-                        proposer = "support_agent"
+                        body = f"SUPPORT_RISK {fact_words} {ev_tags}"
+                    proposer = f"{cite_evs[0]['channel']}_agent"
                     cand = learning.propose(
                         seed=seed,
                         proposed_by=proposer,
@@ -421,6 +439,7 @@ def run_seed_sessions(
                         origin_events_by_pat[pat_id] = (sk, list(events))
                         promoted_pattern_meta[pat_id] = {
                             "session_k": sk,
+                            "text": body,
                             "evidence_channels": sorted({ev_channel_by_id.get(eid, "login") for eid in cite_ids}),
                         }
                         learning_events.append(
@@ -545,12 +564,17 @@ def run_sessions_benchmark(
         f1_12 = statistics.mean([float(r["f1"]) for r in all_rows if r["arm"] == arm and int(r["session_k"]) in (1, 2)])
         f1_46 = statistics.mean([float(r["f1"]) for r in all_rows if r["arm"] == arm and int(r["session_k"]) in (4, 5, 6)])
         v2_ic = statistics.mean([float(r["intercepted_before_confirm"]) for r in all_rows if r["arm"] == arm and int(r["session_k"]) in (3, 4)])
+        v2_lead = statistics.mean([float(r["lead_steps_median"]) for r in all_rows if r["arm"] == arm and int(r["session_k"]) in (3, 4)])
         adaptive_gain[arm] = {
             "f1_sessions_1_2": round(float(f1_12), 4),
             "f1_sessions_4_6": round(float(f1_46), 4),
             "f1_adaptive_gain": round(float(f1_46 - f1_12), 4),
             "v2_intercepted_before_confirm_mean": round(float(v2_ic), 4),
+            "v2_lead_steps_mean": round(float(v2_lead), 2),
         }
+    b_lead = adaptive_gain.get("B", {}).get("v2_lead_steps_mean", 0.0)
+    for arm in arm_list:
+        adaptive_gain[arm]["v2_lead_delta_vs_b"] = round(adaptive_gain[arm]["v2_lead_steps_mean"] - b_lead, 2)
 
     summary = {
         "honesty_banner": HONESTY_BANNER,
@@ -592,17 +616,20 @@ def render_temporal_md(summary: dict[str, Any]) -> str:
         "",
         "## Adaptive Gain Headline (Sessions 1–2 vs 4–6 & V2 Interception)",
         "",
-        "| Arm | F1 (S1–S2) | F1 (S4–S6) | F1 Adaptive Gain | V2 Intercepted Before Confirm (mean/session) |",
-        "|---|---|---|---|---|",
+        "| Arm | V2 Lead-Steps (S3–S4) | Δ Lead vs Arm B | V2 Intercepted Before Confirm (mean/session) | F1 (S1–S2) | F1 (S4–S6) | F1 Adaptive Gain |",
+        "|---|---|---|---|---|---|---|",
     ]
     for arm in summary["arms"]:
         g = summary["adaptive_gain"][arm]
         lines.append(
-            f"| Arm {arm} | {g['f1_sessions_1_2']:.4f} | {g['f1_sessions_4_6']:.4f} | "
-            f"{g['f1_adaptive_gain']:+.4f} | {g['v2_intercepted_before_confirm_mean']:.2f} |"
+            f"| Arm {arm} | {g['v2_lead_steps_mean']:.2f} | {g['v2_lead_delta_vs_b']:+.2f} | "
+            f"{g['v2_intercepted_before_confirm_mean']:.2f} | {g['f1_sessions_1_2']:.4f} | "
+            f"{g['f1_sessions_4_6']:.4f} | {g['f1_adaptive_gain']:+.4f} |"
         )
     lines.extend(
         [
+            "",
+            "> **Note:** Arm A intercepts at confirm via an unconditional `step_up` (overblocks every legit reset); Arm C's V2 intercept is pattern-driven (ablation: R3 reverts to 0 when revoked). Background traffic in `generator/sessions.py` intentionally shifts from login-heavy (S1–S2) to support-heavy (S3–S6) so drift detectors can be evaluated on both stationary and shifted regimes.",
             "",
             "## Per-Session Arm C Results",
             "",
@@ -626,7 +653,7 @@ def render_temporal_md(summary: dict[str, Any]) -> str:
             "",
             f"- `patterns_promoted_arm_c`: **{t['patterns_promoted_arm_c']}**",
             f"- `reuse_citations_arm_c`: **{t['reuse_citations_arm_c']}**",
-            f"- `rediscoveries_arm_c`: **{t['rediscoveries_arm_c']}**",
+            f"- `rediscoveries_arm_c`: **{t['rediscoveries_arm_c']}** *(attacks intercepted without citing an overlapping earlier pattern; 0 means full pattern reuse when applicable)*",
             f"- `drift_alerts_arm_c`: **{t['drift_alerts_arm_c']}**",
             f"- `staleness_alerts_arm_c`: **{t['staleness_alerts_arm_c']}**",
             "",

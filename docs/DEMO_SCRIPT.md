@@ -22,7 +22,7 @@
 4. **Act 4 — Cross-Agent Reuse (S7):** Run `pytest -q tests/test_adaptive_improvement.py::test_s7_and_s8_scenarios` — pattern learned from V1 intercepts V2 attacks before confirm in sessions 3–4 while un-adapted Arm B intercepts 0.
 5. **Act 5 — Attacker Shifts (Drift Alert):** Open `#benchmark` → **Sessions**: drift marker highlights session 2→3 transition (PSI/KS on `support_contact_share`).
 6. **Act 6 — Feedback Refines / Supersedes (S8):** Two `confirmed_benign` feedbacks trigger `PATTERN_REFINEMENT` → `bpv.supersede` removes old pattern from live Q6 and leaves a `SUPERSEDED` tombstone.
-7. **Act 7 — Before vs After (Ablation R3):** Show `docs/TEMPORAL_EVALUATION.md` adaptive-gain table and `test_ablation_pattern_necessity_r3` reverting V2 interception to 0 when the learned pattern is revoked.
+7. **Act 7 — Before vs After (Lead-Steps + Ablation R3):** Show `docs/TEMPORAL_EVALUATION.md` adaptive-gain table (Arm C V2 lead-steps vs Arm B, plus Δ vs Arm B) and `test_ablation_pattern_necessity_r3` reverting V2 interception to 0 when the learned pattern is revoked.
 8. **Act 8 — Click-Through Lineage:** Open `#traces`, click `event:`, `sql:`, `memory:`, and `artifact:` chips, toggle **60-second version**.
 
 ## Offline Fallback Commands

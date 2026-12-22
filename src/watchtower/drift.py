@@ -96,7 +96,7 @@ def compute_session_summary(events: list[dict[str, Any]]) -> dict[str, float]:
     }
 
 
-def compute_psi(base: list[float], curr: list[float], *, bins: int = 10, eps: float = 1e-4) -> float:
+def compute_psi(base: list[float], curr: list[float], *, bins: int = 5, eps: float = 0.05) -> float:
     if not base or not curr:
         return 0.0
     sb = sorted(base)
@@ -117,7 +117,9 @@ def compute_psi(base: list[float], curr: list[float], *, bins: int = 10, eps: fl
                 idx += 1
             counts[idx] += 1
         total = max(1, len(vals))
-        return [(c / total) + eps for c in counts]
+        raw = [(c / total) + eps for c in counts]
+        s = sum(raw)
+        return [x / s for x in raw]
 
     p = bucketize(base)
     q = bucketize(curr)
@@ -170,12 +172,16 @@ class DriftMonitor:
         base = extract_feature_samples(prev_events)
         curr = extract_feature_samples(curr_events)
         alerts: list[DriftAlert] = []
+        base_sum = compute_session_summary(prev_events)
+        curr_sum = compute_session_summary(curr_events)
         for feat in FEATURES:
             psi = compute_psi(base[feat], curr[feat])
             ks = compute_ks(base[feat], curr[feat])
-            pm = round(sum(base[feat]) / len(base[feat]), 4)
-            cm = round(sum(curr[feat]) / len(curr[feat]), 4)
-            if psi >= self.psi_threshold or ks >= self.ks_threshold:
+            pm = base_sum[feat]
+            cm = curr_sum[feat]
+            # Require a meaningful whole-session shift (>= 0.10) alongside PSI/KS
+            # so finite-sample jitter in stationary sessions does not false-alert.
+            if abs(cm - pm) >= 0.10 and (psi >= self.psi_threshold or ks >= self.ks_threshold):
                 direction = "rose" if cm >= pm else "fell"
                 msg = (
                     f"Attack behavior shifted between session {prev_session_k} and {curr_session_k}: "
@@ -227,18 +233,23 @@ class DriftMonitor:
     ) -> DriftAlert | None:
         base = extract_feature_samples(origin_events)
         curr = extract_feature_samples(curr_events)
+        base_sum = compute_session_summary(origin_events)
+        curr_sum = compute_session_summary(curr_events)
         worst_feat = ""
         worst_psi = 0.0
         worst_ks = 0.0
+        worst_delta = 0.0
         for feat in FEATURES:
             psi = compute_psi(base[feat], curr[feat])
             ks = compute_ks(base[feat], curr[feat])
-            if psi > worst_psi:
+            delta = abs(curr_sum[feat] - base_sum[feat])
+            if delta >= 0.10 and psi > worst_psi:
                 worst_psi = psi
                 worst_ks = ks
                 worst_feat = feat
+                worst_delta = delta
 
-        if fp_count >= fp_trigger_count or worst_psi >= self.psi_threshold:
+        if fp_count >= fp_trigger_count or (worst_delta >= 0.10 and worst_psi >= self.psi_threshold):
             msg = (
                 f"Pattern {pattern_id} (from session {origin_session_k}) flagged stale in session {curr_session_k}: "
                 f"fp_count={fp_count}, max PSI={worst_psi:.3f} on {worst_feat}."

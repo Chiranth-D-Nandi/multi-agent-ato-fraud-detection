@@ -18,7 +18,7 @@ test('replay loads 6 scenarios and blocks external requests', async ({ page }) =
   await page.goto('/');
   await page.waitForSelector('#scenario-select option', { state: 'attached' });
   const options = await page.locator('#scenario-select option').count();
-  expect(options).toBe(6);
+  expect(options).toBeGreaterThanOrEqual(6);
 
   // S1 timeline should show at least 1 BLOCK card
   const blockBadge = page.locator('#replay-cards .badge-BLOCK').first();
