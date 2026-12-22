@@ -1,7 +1,7 @@
 {
   "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
-  "seeds_mode": "quick",
-  "n_seeds": 10,
+  "seeds_mode": "full",
+  "n_seeds": 50,
   "seeds": [
     7,
     42,
@@ -12,7 +12,47 @@
     104,
     105,
     106,
-    107
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147
   ],
   "arms": [
     "A",
@@ -784,14 +824,14 @@
             "ci_high": 12.0
           },
           "drift_alerts": {
-            "mean": 0.0,
+            "mean": 0.02,
             "ci_low": 0.0,
-            "ci_high": 0.0
+            "ci_high": 0.06
           },
           "staleness_alerts": {
-            "mean": 0.0,
+            "mean": 0.02,
             "ci_low": 0.0,
-            "ci_high": 0.0
+            "ci_high": 0.06
           }
         }
       },
@@ -894,9 +934,9 @@
             "ci_high": 12.0
           },
           "drift_alerts": {
-            "mean": 0.1,
+            "mean": 0.02,
             "ci_low": 0.0,
-            "ci_high": 0.3
+            "ci_high": 0.06
           },
           "staleness_alerts": {
             "mean": 1.0,
@@ -949,9 +989,9 @@
             "ci_high": 8.0
           },
           "drift_alerts": {
-            "mean": 0.0,
+            "mean": 0.02,
             "ci_low": 0.0,
-            "ci_high": 0.0
+            "ci_high": 0.06
           },
           "staleness_alerts": {
             "mean": 1.0,
@@ -1004,9 +1044,9 @@
             "ci_high": 0.0
           },
           "drift_alerts": {
-            "mean": 0.0,
+            "mean": 0.04,
             "ci_low": 0.0,
-            "ci_high": 0.0
+            "ci_high": 0.1
           },
           "staleness_alerts": {
             "mean": 1.0,
@@ -1023,15 +1063,15 @@
       "f1_sessions_4_6": 0.819,
       "f1_adaptive_gain": -0.0381,
       "v2_intercepted_before_confirm_mean": 3.0,
-      "v2_lead_steps_mean": 15.15,
-      "v2_lead_delta_vs_b": -7.6
+      "v2_lead_steps_mean": 15.74,
+      "v2_lead_delta_vs_b": -7.68
     },
     "B": {
       "f1_sessions_1_2": 1.0,
       "f1_sessions_4_6": 1.0,
       "f1_adaptive_gain": 0.0,
       "v2_intercepted_before_confirm_mean": 0.0,
-      "v2_lead_steps_mean": 22.75,
+      "v2_lead_steps_mean": 23.42,
       "v2_lead_delta_vs_b": 0.0
     },
     "C": {
@@ -1039,15 +1079,15 @@
       "f1_sessions_4_6": 1.0,
       "f1_adaptive_gain": 0.0,
       "v2_intercepted_before_confirm_mean": 3.0,
-      "v2_lead_steps_mean": 11.15,
-      "v2_lead_delta_vs_b": -11.6
+      "v2_lead_steps_mean": 11.4,
+      "v2_lead_delta_vs_b": -12.02
     }
   },
   "totals": {
-    "patterns_promoted_arm_c": 20,
-    "reuse_citations_arm_c": 440,
-    "rediscoveries_arm_c": 50,
-    "drift_alerts_arm_c": 21,
-    "staleness_alerts_arm_c": 40
+    "patterns_promoted_arm_c": 100,
+    "reuse_citations_arm_c": 2200,
+    "rediscoveries_arm_c": 250,
+    "drift_alerts_arm_c": 105,
+    "staleness_alerts_arm_c": 201
   }
 }

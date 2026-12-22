@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
@@ -186,12 +187,23 @@ def list_learning_events(limit: int = Query(default=200, ge=1, le=1000)) -> list
     return rows[:limit]
 
 
+def _resolve_case_db() -> Path | None:
+    """Return the newest available SQLite case DB (avoids hardcoding s1.db)."""
+    scenarios_dir = REPO_ROOT / "data" / "scenarios"
+    if scenarios_dir.exists():
+        dbs = sorted(scenarios_dir.rglob("*.db"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if dbs:
+            return dbs[0]
+    fallback = REPO_ROOT / "data" / "watchtower.db"
+    return fallback if fallback.exists() else None
+
+
 @app.post("/api/feedback")
 def submit_feedback(payload: dict[str, Any]) -> dict[str, Any]:
     from watchtower.feedback import FeedbackError, FeedbackStore
 
-    db_path = REPO_ROOT / "data" / "scenarios" / "s1" / "s1.db"
-    if not db_path.exists():
+    db_path = _resolve_case_db()
+    if db_path is None:
         raise HTTPException(status_code=404, detail="No active case DB found")
     db = Database(load_settings({"db_backend": "sqlite", "sqlite_db_path": db_path}))
     lineage = LineageWriter(db)
@@ -205,7 +217,7 @@ def submit_feedback(payload: dict[str, Any]) -> dict[str, Any]:
             actor=str(payload.get("actor", "analyst_ui")),
             trace_id="trc_api_feedback",
         )
-        return {"ok": True, "feedback_id": row.feedback_id, "outcome": row.outcome}
+        return {"ok": True, "feedback_id": row.feedback_id, "outcome": row.outcome, "db": db_path.name}
     except FeedbackError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     finally:

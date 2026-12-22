@@ -21,6 +21,6 @@
 ## Phase 2 Feedback & Temporal Benchmark Disclosure
 - Feedback in the sessionized benchmark (`src/watchtower/harness/sessions.py`) is **simulated from planted ground truth** (`source='ground_truth'`, `actor='harness'`) standing in for delayed analyst confirmation.
 - The interactive analyst endpoint (`POST /api/feedback`) exists and applies the same anti-forgery checks (no agent self-confirmation, valid `decision_id`/`event_id`, strength consistency, deduplication), though it is not exercised by the automated sweep.
-- Session sweep seed count is stated explicitly in `docs/TEMPORAL_EVALUATION.md` (`quick` = 10 seeds × 3 arms × 6 sessions).
+- Session sweep seed count is stated explicitly in `docs/TEMPORAL_EVALUATION.md` (`full` = 50 seeds × 3 arms × 6 sessions).
 - **Candidate generation disclosure (F2):** In the benchmark harness, candidate text is a deterministic template assembled from the confirmed attack's own cited evidence events (`event_type` and `payload_text`), and proposals fire once per variant transition (`V1`, `V3`) for reproducibility. The gate, anti-forgery checks, approval binding, promotion, Q6 recall, and cross-agent reuse are the system under test.
 - **Engineered drift disclosure (F3):** Background traffic proportions in `generator/sessions.py` shift between sessions 1–2 (login-heavy) and sessions 3–6 (support-heavy) so drift detectors can be evaluated against both stationary (`S1→S2`) and shifted (`S2→S3`) regimes.
