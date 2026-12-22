@@ -27,3 +27,15 @@ def test_temporal_docs_match_summary() -> None:
     assert str(tot["reuse_citations_arm_c"]) in md
     assert tot["patterns_promoted_arm_c"] > 0
     assert tot["reuse_citations_arm_c"] >= 1
+
+    # Guard player-facing docs (README + PRESENTATION) against stale sweep drift (N1)
+    arm_c_gain = summary["adaptive_gain"]["C"]
+    arm_b_gain = summary["adaptive_gain"]["B"]
+    delta_abs = f"{abs(arm_c_gain['v2_lead_delta_vs_b']):.2f}"
+    c_lead = f"{arm_c_gain['v2_lead_steps_mean']:.2f}"
+    b_lead = f"{arm_b_gain['v2_lead_steps_mean']:.2f}"
+    for doc_name in ("README.md", "docs/PRESENTATION.md"):
+        doc_text = (REPO_ROOT / doc_name).read_text(encoding="utf-8")
+        assert delta_abs in doc_text, f"Stale delta in {doc_name}: expected {delta_abs}"
+        assert c_lead in doc_text, f"Stale Arm C lead in {doc_name}: expected {c_lead}"
+        assert b_lead in doc_text, f"Stale Arm B lead in {doc_name}: expected {b_lead}"

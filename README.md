@@ -13,7 +13,7 @@
 
 ```bash
 ./setup.sh                                                      # bootstrap Postgres, venv, seed 7, scenarios, dist/
-./verify_all.sh                                                 # full 10-step verification (lint, tests, E2E, axe, LHCI, sessions)
+./verify_all.sh                                                 # full 11-step verification (lint, tests, E2E, axe, LHCI, sessions, smoke)
 uvicorn watchtower.web.main:app --host 0.0.0.0 --port 8000      # Control Room at http://localhost:8000
 ```
 
@@ -21,7 +21,7 @@ Zero external credentials required: defaults run offline with `MEKO_MODE=local` 
 
 ## Highlights
 - **Legacy 3-Arm Benchmark (50 seeds):** Arm C stops **12.00 / 12** planted ATOs, protects **\$143,096.18**, **0.00 false blocks**, **`lead_steps_median = 8.08`** (vs Arm A `65.01`, Arm B `50.72`). See [docs/METRICS.md](docs/METRICS.md).
-- **Temporal Adaptive Benchmark (Sessionized):** Causal proof **R1 → R2 → R3** — Arm C intercepts V2 attacks before confirm using feedback-learned patterns, **11.60 steps earlier** than static Arm B, and revoking the learned pattern reverts interception back to **0**. See [docs/TEMPORAL_EVALUATION.md](docs/TEMPORAL_EVALUATION.md).
+- **Temporal Adaptive Benchmark (Sessionized):** Causal proof **R1 → R2 → R3** — Arm C intercepts V2 attacks before confirm using feedback-learned patterns, **12.02 steps earlier** than static Arm B (`11.40` vs `23.42`), and revoking the learned pattern reverts interception back to **0**. See [docs/TEMPORAL_EVALUATION.md](docs/TEMPORAL_EVALUATION.md).
 - **Quality Gates:** Lighthouse **100** Performance / **100** Accessibility / **96** Best Practices / **90** SEO · axe-core **0 critical / 0 serious** across all 6 tabs · zero external runtime requests.
 
 ## Five Core Governance Modules

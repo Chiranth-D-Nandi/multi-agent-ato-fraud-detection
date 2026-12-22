@@ -30,7 +30,7 @@
 
 ## Slide 5 — Causal Proof: R1 → R2 → R3
 - **R1 (Before):** Un-adapted Arm C misses patient sub-threshold V2 attacks before `password_reset_confirm`.
-- **R2 (Learn & Reuse):** After feedback on Session 1's V1 attack, Arm C intercepts **3.00 / 3.00** V2 attacks before confirm (`-11.60` lead steps vs Arm B's `22.75`), while un-adapted Arm B intercepts **0.00 / 3.00**.
+- **R2 (Learn & Reuse):** After feedback on Session 1's V1 attack, Arm C intercepts **3.00 / 3.00** V2 attacks before confirm (`11.40`, `-12.02` lead steps vs Arm B's `23.42`), while un-adapted Arm B intercepts **0.00 / 3.00**.
 - **R3 (Ablation):** Revoking the learned pattern reverts Arm C V2 interception back to **0** — proving the gain comes strictly from learned memory.
 
 ## Slide 6 — Measured Results (Synthetic Seeded Streams)
