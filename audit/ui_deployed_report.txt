@@ -1,0 +1,38 @@
+UI QA MATRIX REPORT — DEPLOYED
+Target: https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/
+Timestamp: 2026-12-22T19:05:04.344Z
+
+[PASS] scenarios loaded: 8 (S1, S2, S3, S4, S5, S6, S7, S8)
+[PASS] scenario=S1 replay_cards=5
+[PASS] scenario=S2 replay_cards=7
+[PASS] scenario=S3 replay_cards=3
+[PASS] scenario=S4 replay_cards=1
+[PASS] scenario=S5 replay_cards=1
+[PASS] scenario=S6 replay_cards=0
+[PASS] scenario=S7 replay_cards=1
+[PASS] scenario=S8 replay_cards=1
+[PASS] evidence chip drawer opened on S1 (len=517)
+[PASS] replay controls (step, reset, play, reset) exercised
+[PASS] tab=replay rendered
+[PASS] tab=traces rendered
+[PASS] tab=memory rendered
+[PASS] tab=learning rendered
+[PASS] tab=benchmark rendered
+[PASS] tab=architecture rendered
+[PASS] toggle-60s claims: 50 -> 38
+[PASS] memory subtab=signals
+[PASS] memory subtab=patterns
+[PASS] memory subtab=tombstones
+[PASS] tombstone restore toast visible
+[PASS] learning selflearning panel populated (len=140)
+[PASS] benchmark rows=6, sessions_gain_rows=3
+[PASS] mobile 375x812 tab=replay scrollWidth=375 clientWidth=375
+[PASS] mobile 375x812 tab=traces scrollWidth=375 clientWidth=375
+[PASS] mobile 375x812 tab=memory scrollWidth=375 clientWidth=375
+[PASS] mobile 375x812 tab=learning scrollWidth=375 clientWidth=375
+[PASS] mobile 375x812 tab=benchmark scrollWidth=375 clientWidth=375
+[PASS] mobile 375x812 tab=architecture scrollWidth=375 clientWidth=375
+
+Console errors: 0
+Failed requests: 0
+Uncaught exceptions: 0

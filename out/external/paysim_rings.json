@@ -1,0 +1,114 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "dataset": "PaySim (ealaxi/paysim1 via HuggingFace vitaliy-sharandin/synthetic-fraud-detection)",
+  "source_url": "https://huggingface.co/datasets/vitaliy-sharandin/synthetic-fraud-detection/resolve/main/PS_20174392719_1491204439457_log.csv",
+  "license": "CC BY-SA 4.0",
+  "citation": "Lopez-Rojas, E. A., Elmir, A., & Axelsson, S. (2016). PaySim: A financial mobile money simulator for fraud detection. EMSS 2016.",
+  "provenance": "Calibrated on one month of real mobile-money logs (one market, simulator-generated; NOT raw real-world user records).",
+  "ran_at": "2026-12-22T19:00:01.682387+00:00",
+  "sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+  "row_count": 6362620,
+  "excluded_balance_columns": [
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest"
+  ],
+  "leakage_disclosure": "Excluded balance columns (oldbalanceOrg, newbalanceOrig, oldbalanceDest, newbalanceDest) because post-transaction balances leak the fraud label (97.8% of fraud equals full balance).",
+  "window_policy": "days 0-16 only (step <= 384), TRANSFER/CASH_OUT only (post-day-16 base-rate jump is a simulator artifact).",
+  "ring_definition": "mule hub = >=3 distinct nameOrig accounts sending TRANSFER/CASH_OUT to the same nameDest within days 0-16.",
+  "sql_query": "SELECT nameDest,\n           count(DISTINCT nameOrig) AS accounts,\n           max(isFraud) AS any_fraud,\n           sum(isFraud) AS fraud_txns,\n           count(*) AS total_txns,\n           min(step) AS first_step,\n           max(step) AS last_step\n    FROM ps_events\n    GROUP BY nameDest\n    HAVING count(DISTINCT nameOrig) >= 3\n    ORDER BY accounts DESC, nameDest ASC",
+  "rows_in_ring_window": 2428042,
+  "rings_found": 264722,
+  "rings_with_fraud": 2962,
+  "label_purity_ring_has_fraud": 0.0112,
+  "max_ring_members": 73,
+  "mean_ring_members": 8.24,
+  "top_rings": [
+    {
+      "nameDest": "C1286084959",
+      "accounts": 73,
+      "fraud_txns": 0,
+      "total_txns": 73,
+      "first_step": 1,
+      "last_step": 347
+    },
+    {
+      "nameDest": "C665576141",
+      "accounts": 68,
+      "fraud_txns": 0,
+      "total_txns": 68,
+      "first_step": 1,
+      "last_step": 348
+    },
+    {
+      "nameDest": "C1360767589",
+      "accounts": 66,
+      "fraud_txns": 0,
+      "total_txns": 66,
+      "first_step": 1,
+      "last_step": 353
+    },
+    {
+      "nameDest": "C97730845",
+      "accounts": 66,
+      "fraud_txns": 0,
+      "total_txns": 66,
+      "first_step": 1,
+      "last_step": 350
+    },
+    {
+      "nameDest": "C248609774",
+      "accounts": 64,
+      "fraud_txns": 0,
+      "total_txns": 64,
+      "first_step": 1,
+      "last_step": 333
+    },
+    {
+      "nameDest": "C2006081398",
+      "accounts": 63,
+      "fraud_txns": 0,
+      "total_txns": 63,
+      "first_step": 7,
+      "last_step": 373
+    },
+    {
+      "nameDest": "C2083562754",
+      "accounts": 62,
+      "fraud_txns": 0,
+      "total_txns": 62,
+      "first_step": 1,
+      "last_step": 374
+    },
+    {
+      "nameDest": "C1590550415",
+      "accounts": 61,
+      "fraud_txns": 0,
+      "total_txns": 61,
+      "first_step": 1,
+      "last_step": 329
+    },
+    {
+      "nameDest": "C1789550256",
+      "accounts": 61,
+      "fraud_txns": 0,
+      "total_txns": 61,
+      "first_step": 1,
+      "last_step": 303
+    },
+    {
+      "nameDest": "C1255024717",
+      "accounts": 60,
+      "fraud_txns": 0,
+      "total_txns": 60,
+      "first_step": 3,
+      "last_step": 380
+    }
+  ],
+  "caveats": [
+    "Simulator-calibrated on one market (one month of mobile-money logs).",
+    "Post-transaction balance columns excluded to prevent label leakage.",
+    "Ring detection uses days 0-16 only due to post-day-16 simulator artifact."
+  ]
+}

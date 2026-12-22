@@ -1,0 +1,89 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "dataset": "mohan13krishna/Credit-Card-Fraud-Detection-Dataset-2026",
+  "source_url": "https://raw.githubusercontent.com/mohan13krishna/Credit-Card-Fraud-Detection-Dataset-2026/main/credit_card_fraud_detection_2026.csv",
+  "license": "CC0-1.0",
+  "provenance": "Third-party published dataset calibrated against industry statistics (not our generator; NOT real user records).",
+  "mapping_fidelity": "approximated",
+  "ran_at": "2026-12-22T19:00:27.898060+00:00",
+  "sha256": "f2a88b63357bb1c9dcef06709bb11fccc558c55265ff093a2248a015bfebc379",
+  "row_count": 100000,
+  "column_count": 43,
+  "columns_sample": [
+    "transaction_id",
+    "customer_id",
+    "card_id",
+    "merchant_id",
+    "transaction_datetime",
+    "transaction_amount",
+    "merchant_category",
+    "merchant_country",
+    "transaction_hour",
+    "transaction_day_of_week",
+    "card_present",
+    "customer_age",
+    "customer_gender",
+    "customer_state",
+    "account_age_days"
+  ],
+  "class_counts": {
+    "ato_labeled_rows": 447,
+    "other_fraud_rows": 1608,
+    "legit_rows": 97945
+  },
+  "arm_c_transfer_eval": {
+    "ato_allow": 91,
+    "ato_step_up": 218,
+    "ato_block": 138,
+    "ato_recall_step_up_or_block": 0.7964,
+    "ato_recall_block_only": 0.3087,
+    "legit_allow": 61951,
+    "legit_step_up": 29567,
+    "legit_block": 6427,
+    "legit_false_block_rate": 0.0656
+  },
+  "device_sharing_findings": {
+    "distinct_device_browser_cohorts": 13,
+    "cohorts_with_ge_3_accounts": 13,
+    "top_device_types": {
+      "Mobile": 37777,
+      "POS Terminal": 35777,
+      "Desktop": 20514,
+      "ATM": 5932
+    },
+    "top_channels": {
+      "Online": 45532,
+      "In-store": 35777,
+      "Mobile App": 12759,
+      "ATM": 5932
+    }
+  },
+  "mapping_table": [
+    {
+      "source_col": "transactions_last_1h / transactions_last_24h / transaction_amount / amount_vs_avg_ratio",
+      "target_channel": "transaction",
+      "notes": "Maps to Q4-style velocity/amount check (>=3 in 1h, >=6 in 24h, >=$500, or >=3x 30d avg)"
+    },
+    {
+      "source_col": "international_transaction / high_risk_country / distance_from_home_km / distance_from_last_tx_km",
+      "target_channel": "device",
+      "notes": "Maps to Q2/Q5-style geo/distance anomaly check (no raw hardware device_id present)"
+    },
+    {
+      "source_col": "transaction_hour (0-5) + card_present=0 + used_chip=0 + used_pin=0",
+      "target_channel": "login",
+      "notes": "Approximated proxy for Q1-style off-hours unverified auth check (no login_fail event rows)"
+    },
+    {
+      "source_col": "num_declined_last_30d / num_chargebacks_ever",
+      "target_channel": "support",
+      "notes": "Approximated proxy for Q3-style account friction/prior-incident history (no support ticket text)"
+    }
+  ],
+  "limitations": [
+    "Mapping is approximated: tabular transaction rows lack multi-step conversation/event timelines.",
+    "Device fingerprint is proxied by device_type:browser tuple rather than hardware device_id.",
+    "Calibrated against published industry statistics \u2014 NOT real user PII or live traffic.",
+    "Evaluates Arm C composite rule transfer without cross-session learning/feedback."
+  ]
+}

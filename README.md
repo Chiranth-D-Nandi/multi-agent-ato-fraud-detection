@@ -1,13 +1,20 @@
 # ATO Watchtower
 
-**Multi-agent account takeover detection with governed shared memory, feedback-driven learning, and PostgreSQL-in-context** (ContextCon Theme 03 · Apache-2.0)
+When someone tries to take over a customer's account, they rarely do it in one obvious step — they fail a few logins, add a new device, ask support for a reset, and then try to cash out. ATO Watchtower puts five focused software helpers on the case that share notes, remember past attacks that humans confirmed, and explain every single warning in plain English so an analyst can check it in two minutes. It is tested on controlled experiments with repeatable numbers and honest disclaimers about what it cannot see or guarantee.
 
 > SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
-**Live Control Room (GitHub Pages):** https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/  
-*(Enable in repo **Settings → Pages → Source: GitHub Actions** and re-run the Pages workflow.)*
+**Live Control Room (GitHub Pages):** https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/
 
 ![ATO Watchtower Learning Loop](docs/screenshots/learning.png)
+
+### Headline results (plain language)
+- **"Stopped 3 of 3 follow-up attacks before the attacker could confirm — using only what it learned from the first attack."** *(R2)*
+- **"Erase what it learned → stops 0 of 3. The improvement provably comes from memory, not luck."** *(R3/R4)*
+- **"Over 50 seeds: 12 of 12 ATOs stopped, 0 false blocks, $143,096.18 protected."** *(median 8.08 vs 65.01 steps earlier than stateless baseline)*
+- **"2,200 times it reused a past lesson instead of rediscovering it."** *(100 promoted patterns, 50-seed session sweep)*
+
+*What this means:* Shared, verified memory catches multi-step takeovers earlier without blocking legitimate users — and removing that memory drops follow-up interception straight to zero.
 
 ## 3-Command Quickstart
 
@@ -21,7 +28,8 @@ Zero external credentials required: defaults run offline with `MEKO_MODE=local` 
 
 ## Highlights
 - **Legacy 3-Arm Benchmark (50 seeds):** Arm C stops **12.00 / 12** planted ATOs, protects **\$143,096.18**, **0.00 false blocks**, **`lead_steps_median = 8.08`** (vs Arm A `65.01`, Arm B `50.72`). See [docs/METRICS.md](docs/METRICS.md).
-- **Temporal Adaptive Benchmark (Sessionized):** Causal proof **R1 → R2 → R3** — Arm C intercepts V2 attacks before confirm using feedback-learned patterns, **12.02 steps earlier** than static Arm B (`11.40` vs `23.42`), and revoking the learned pattern reverts interception back to **0**. See [docs/TEMPORAL_EVALUATION.md](docs/TEMPORAL_EVALUATION.md).
+- **Temporal Adaptive Benchmark (50 seeds):** Arm C intercepts V2 attacks before confirm using feedback-learned patterns, **12.02 steps earlier** than static Arm B (`11.40` vs `23.42`), and revoking the learned pattern reverts interception back to **0**. See [docs/TEMPORAL_EVALUATION.md](docs/TEMPORAL_EVALUATION.md).
+- **External Dataset Validation:** Independently generated published datasets (**CC2026** CC0 & **PaySim** CC BY-SA 4.0) with SHA-256 verification and balance-leakage exclusion. See [docs/EXTERNAL-VALIDATION.md](docs/EXTERNAL-VALIDATION.md).
 - **Quality Gates:** Lighthouse **1.00** Performance / **1.00** Accessibility / **0.96** Best Practices / **0.90** SEO (phase-4 `CLS=0`; phase-3: `0.85`, phase-2: `1.00`) · axe-core **0 critical / 0 serious** across all 6 tabs · zero external runtime requests.
 - **Scalability (measured, SQLite local-dev):** `50,000` synthetic events ingested at **`13,682.4` events/sec**, `2,000`-event Arm C window adjudicated at **`1,063.6` decisions/sec**, `1,000` warm `memory_search` calls at **`5.077` ms avg / `6.835` ms p95**. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#scalability-measured).
 
@@ -33,8 +41,10 @@ Zero external credentials required: defaults run offline with `MEKO_MODE=local` 
 5. **Two-Datapack Topology (`src/watchtower/access.py`)** — `signals` vs `patterns` datapacks enforced per role (`billing_agent` denied access to `patterns`).
 
 ## Documentation & Nine-Question Links
+- [Video Script (≤4:30 + 60s Cut)](docs/VIDEO-SCRIPT.md)
 - [Demo Script & Nine-Question Board](docs/DEMO_SCRIPT.md)
-- [Presentation Deck (8 Slides)](docs/PRESENTATION.md)
+- [Presentation Deck (Story Order)](docs/PRESENTATION.md)
+- [External Validation (CC2026 & PaySim)](docs/EXTERNAL-VALIDATION.md)
 - [Learning Loop (Feedback, Gate, Reuse & Drift)](docs/LEARNING_LOOP.md)
 - [Temporal Evaluation (Sessionized Benchmark)](docs/TEMPORAL_EVALUATION.md)
 - [Benchmark Metrics (3-Arm 50-Seed)](docs/METRICS.md)

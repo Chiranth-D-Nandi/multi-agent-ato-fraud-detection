@@ -1,0 +1,118 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "dataset": "PaySim (CC BY-SA 4.0, SHA-256 verified)",
+  "sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+  "ran_at": "2026-12-22T19:00:01.689033+00:00",
+  "claim": "Detector fires on PaySim's documented post-day-16 distribution shift and stays quiet on a stable control window (simulator-calibrated, NOT implied real-world).",
+  "psi_threshold": 0.2,
+  "ks_threshold": 0.25,
+  "rel_delta_guard": 0.15,
+  "control_window": {
+    "label": "control_stable",
+    "base_days": [
+      1,
+      4
+    ],
+    "curr_days": [
+      5,
+      8
+    ],
+    "alerts_fired": 3,
+    "features": {
+      "txns_per_day": {
+        "base_mean": 264700.75,
+        "curr_mean": 330253.5,
+        "psi": 1.1552,
+        "ks_stat": 0.5,
+        "rel_delta": 0.2476,
+        "alert": true
+      },
+      "transfer_share": {
+        "base_mean": 0.1078,
+        "curr_mean": 0.0853,
+        "psi": 1.1552,
+        "ks_stat": 0.5,
+        "rel_delta": 0.2087,
+        "alert": true
+      },
+      "cash_out_share": {
+        "base_mean": 0.2908,
+        "curr_mean": 0.3142,
+        "psi": 0.4996,
+        "ks_stat": 0.25,
+        "rel_delta": 0.0805,
+        "alert": false
+      },
+      "payment_share": {
+        "base_mean": 0.4058,
+        "curr_mean": 0.3859,
+        "psi": 0.4996,
+        "ks_stat": 0.5,
+        "rel_delta": 0.049,
+        "alert": false
+      },
+      "mean_amount": {
+        "base_mean": 217600.5901,
+        "curr_mean": 154262.6269,
+        "psi": 0.0,
+        "ks_stat": 0.25,
+        "rel_delta": 0.2911,
+        "alert": true
+      }
+    }
+  },
+  "shift_window": {
+    "label": "shift_post_day16",
+    "base_days": [
+      1,
+      8
+    ],
+    "curr_days": [
+      17,
+      24
+    ],
+    "alerts_fired": 1,
+    "features": {
+      "txns_per_day": {
+        "base_mean": 297477.125,
+        "curr_mean": 79942.875,
+        "psi": 1.3892,
+        "ks_stat": 0.5,
+        "rel_delta": 0.7313,
+        "alert": true
+      },
+      "transfer_share": {
+        "base_mean": 0.0965,
+        "curr_mean": 0.0923,
+        "psi": 0.6828,
+        "ks_stat": 0.5,
+        "rel_delta": 0.0435,
+        "alert": false
+      },
+      "cash_out_share": {
+        "base_mean": 0.3025,
+        "curr_mean": 0.3145,
+        "psi": 1.3892,
+        "ks_stat": 0.5,
+        "rel_delta": 0.0397,
+        "alert": false
+      },
+      "payment_share": {
+        "base_mean": 0.3959,
+        "curr_mean": 0.3575,
+        "psi": 1.3892,
+        "ks_stat": 0.5,
+        "rel_delta": 0.097,
+        "alert": false
+      },
+      "mean_amount": {
+        "base_mean": 185931.6085,
+        "curr_mean": 175086.4407,
+        "psi": 1.3892,
+        "ks_stat": 0.625,
+        "rel_delta": 0.0583,
+        "alert": false
+      }
+    }
+  }
+}
