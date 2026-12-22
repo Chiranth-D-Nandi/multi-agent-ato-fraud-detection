@@ -1,0 +1,28 @@
+# ATO Watchtower — Architecture
+
+## Overview
+ATO Watchtower is a deterministic multi-agent account takeover (ATO) detection system built around governed shared memory and PostgreSQL-in-context velocity/entity queries.
+
+## Five-Agent Topology (Code Decides Persistence)
+| Agent | Channel | Owns SQL Checks | Emits via EGAP |
+|---|---|---|---|
+| **Login Agent** | `login` | Q1 login velocity (10m fails ≥ 5) | `LOGIN_ANOMALY` |
+| **Device Agent** | `device` | Q2 device fan-out (7d accounts ≥ 3), Q5 geo context | `DEVICE_ANOMALY`, `GEO_ANOMALY` |
+| **Support Agent** | `support` | Q3 reset chain (1h resets + support keywords) | `SUPPORT_RISK` |
+| **Transaction Agent** | `transaction` | Q4 txn velocity (30m small_txns ≥ 3) | `TXN_ANOMALY` |
+| **Lead Investigator** | composite | Q6 live pattern recall + cross-channel adjudication | `allow` / `step_up` / `block` |
+
+LLMs are **never** in the control flow. With `LLM_MODE=off` (default), narration uses deterministic templates (`NullLLM`).
+
+## Five Core Governance Modules
+1. **EGAP (`egap.py`)** — 7-step evidence-gated anti-poisoning before any write reaches `signals`.
+2. **BPV (`bpv.py`)** — bitemporal pattern validity (`valid_from`, `valid_to`, `superseded_by`) mirrored in SQL and memory text headers; supports point-in-time queries (`q6_patterns_at.sql`).
+3. **Two-Layer Memory & Discard Audit (`tombstones.py`)** — Layer-0 immutable case conversations + lineage; Layer-1 governed signals/patterns; every discard writes a tombstone with full payload and a restore path that **re-runs all EGAP checks**.
+4. **Revocation & Loopjacking Defense (`revocation.py`)** — serve-time revocation filter + HITL approval binding (`trace_id` + `sha256(canonical_json(request))`).
+5. **Two-Datapack Role Separation (`access.py`)** — `signals` and `patterns` are separate datapacks; `billing_agent` is denied access to `patterns` with plain-language refusal cards.
+
+## Decisions Made Autonomously
+- **`sql/schema.sql` duplicate PK fix:** PostgreSQL 16 forbids two `PRIMARY KEY` clauses on the same table (`events`). Kept `event_id TEXT PRIMARY KEY` and converted `(seed, seq)` to `UNIQUE (seed, seq)` to preserve exact semantics.
+- **Offline SQLite fallback in `db.py`:** `sql/schema.sql` and `sql/queries/*.sql` remain canonical PostgreSQL 16 contracts (used automatically on CI and whenever Docker Postgres is reachable). When `DB_BACKEND=auto` and Postgres is unreachable, `db.py` initializes an equivalent SQLite schema so local tests, benchmarks, and replay builds run 100% offline.
+- **Composite correlation window in Arm C:** While Q1–Q5 keep tight per-channel SQL windows (10m–60m), Lead Investigator correlates EGAP-verified signals over a 7-hour window so 6-hour slow-burn ATOs (Scenario S2) are reliably caught.
+- **No external runtime dependencies:** Vanilla HTML/JS/CSS with inline SVG charts and zero CDN links, so `dist/` passes zero-external-request verification offline and on GitHub Pages.

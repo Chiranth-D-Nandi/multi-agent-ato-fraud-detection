@@ -1,0 +1,19 @@
+# Honesty & Platform Limitations
+
+> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+
+## Data Honesty
+- All events, accounts (`acct_0001`–`acct_0240`), devices (`dev_0001`–`dev_0400`), IPs (reserved RFC 1918 / RFC 5737 ranges only), and payloads are **100% synthetic**.
+- Zero real PII is present anywhere in code, fixtures, outputs, or docs (enforced by `tests/test_no_pii.py`).
+- Every benchmark number in `docs/METRICS.md` and `README.md` comes directly from `out/summary.json` (enforced by `tests/test_docs_match_metrics.py`).
+- Token counts are reported as `0 (LLM off)` when `LLM_MODE=off`; cost is reported as `n/a (no rates configured)` until real rates are placed in `config/prices.json`.
+
+## What Meko Did Not Provide (Handled in Watchtower)
+1. **No separate decision-log API:** Trace cards are portal artifacts; our SQL `lineage` table is the canonical audit log.
+2. **Conversation sharing within a datapack:** In-datapack access scoping is not a wall around memories; conversations are shared with everyone in the datapack. Therefore we enforce hard separation via two datapacks (`signals` vs `patterns`).
+3. **One-way irreversible promotion (`memory_promote`):** Promoted learnings cannot be un-promoted via MCP. Supersession and revocation are modeled in our SQL (`patterns`, `revocations`) and mirrored into `[P:...]` memory headers.
+4. **Usage counter quirk (issue #587):** Cloud usage counters may stay 0, so `QuotaLedger` tracks every outbound call independently from call #1.
+5. **Promoted memory recall quirk (issue #548):** Defense-in-depth `bpv.filter_search_hits` cross-checks search hits against authoritative SQL Q6.
+6. **Stale repeated search quirk (issue #588):** Monotonic `memory_seq` tie-break keeps newly added memories visible on the very next search.
+7. **PDF/JSON/XML KB bugs (issues #576/#577/#538):** KB ingestion enforces Markdown-only documents.
+8. **Artifact 30-day soft expiry / 5 MB cap:** Risk cards are kept well under 100 KB JSON and mirrored into `dist/` for zero-dependency replay during judging.
