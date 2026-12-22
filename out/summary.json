@@ -1,7 +1,7 @@
 {
   "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
-  "seeds_mode": "quick",
-  "n_seeds": 10,
+  "seeds_mode": "full",
+  "n_seeds": 50,
   "seeds": [
     7,
     42,
@@ -12,7 +12,47 @@
     104,
     105,
     106,
-    107
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147
   ],
   "arms": [
     "A",
@@ -24,7 +64,7 @@
   "cost_status": "n/a (no rates configured)",
   "per_arm": {
     "A": {
-      "n_seeds": 10,
+      "n_seeds": 50,
       "metrics": {
         "stopped_before_payout": {
           "mean": 12.0,
@@ -33,10 +73,10 @@
           "ci_high": 12.0
         },
         "dollar_protected": {
-          "mean": 142053.928,
-          "std": 12107.1145,
-          "ci_low": 134777.947,
-          "ci_high": 149940.76
+          "mean": 143096.1842,
+          "std": 18706.4259,
+          "ci_low": 138075.9014,
+          "ci_high": 148414.0796
         },
         "false_alerts": {
           "mean": 0.0,
@@ -51,10 +91,10 @@
           "ci_high": 0.0
         },
         "lead_steps_median": {
-          "mean": 64.05,
-          "std": 4.4014,
-          "ci_low": 61.25,
-          "ci_high": 66.65
+          "mean": 65.01,
+          "std": 5.2825,
+          "ci_low": 63.58,
+          "ci_high": 66.48
         },
         "trace_coverage_pct": {
           "mean": 100.0,
@@ -68,7 +108,7 @@
       }
     },
     "B": {
-      "n_seeds": 10,
+      "n_seeds": 50,
       "metrics": {
         "stopped_before_payout": {
           "mean": 12.0,
@@ -77,10 +117,10 @@
           "ci_high": 12.0
         },
         "dollar_protected": {
-          "mean": 142053.928,
-          "std": 12107.1145,
-          "ci_low": 134777.947,
-          "ci_high": 149940.76
+          "mean": 143096.1842,
+          "std": 18706.4259,
+          "ci_low": 138075.9014,
+          "ci_high": 148414.0796
         },
         "false_alerts": {
           "mean": 0.0,
@@ -95,10 +135,10 @@
           "ci_high": 0.0
         },
         "lead_steps_median": {
-          "mean": 49.5,
-          "std": 3.1305,
-          "ci_low": 47.55,
-          "ci_high": 51.45
+          "mean": 50.72,
+          "std": 3.9309,
+          "ci_low": 49.61,
+          "ci_high": 51.78
         },
         "trace_coverage_pct": {
           "mean": 100.0,
@@ -112,7 +152,7 @@
       }
     },
     "C": {
-      "n_seeds": 10,
+      "n_seeds": 50,
       "metrics": {
         "stopped_before_payout": {
           "mean": 12.0,
@@ -121,10 +161,10 @@
           "ci_high": 12.0
         },
         "dollar_protected": {
-          "mean": 142053.928,
-          "std": 12107.1145,
-          "ci_low": 134777.947,
-          "ci_high": 149940.76
+          "mean": 143096.1842,
+          "std": 18706.4259,
+          "ci_low": 138075.9014,
+          "ci_high": 148414.0796
         },
         "false_alerts": {
           "mean": 9.0,
@@ -139,10 +179,10 @@
           "ci_high": 0.0
         },
         "lead_steps_median": {
-          "mean": 7.8,
-          "std": 0.6403,
-          "ci_low": 7.4,
-          "ci_high": 8.2
+          "mean": 8.08,
+          "std": 0.8681,
+          "ci_low": 7.85,
+          "ci_high": 8.32
         },
         "trace_coverage_pct": {
           "mean": 100.0,
