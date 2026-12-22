@@ -37,7 +37,7 @@
 ## Slide 6 — Measured Results (Synthetic Seeded Streams)
 - **Legacy 3-Arm (50 seeds):** Arm C stops **12.00/12**, protects **\$143,096.18**, **0.00 false blocks**, **`lead_steps_median = 8.08`** (vs Arm A `65.01`, Arm B `50.72`).
 - **Temporal Adaptive (Sessionized Sweep):** See [TEMPORAL_EVALUATION.md](TEMPORAL_EVALUATION.md) for full tables, CIs, drift alerts, and cross-agent reuse totals.
-- **Quality Gates:** Lighthouse **85** Perf (Phase-2 run: `100`; CLS from dynamic chips) / **100** A11y / **96** Best Practices / **90** SEO · axe-core **0 critical / 0 serious** across all 6 tabs.
+- **Quality Gates:** Lighthouse **1.00** Perf / **1.00** A11y / **0.96** Best Practices / **0.90** SEO (phase-4 `CLS=0`; phase-3: `0.85`, phase-2: `1.00`) · axe-core **0 critical / 0 serious** across all 6 tabs.
 
 ## Slide 7 — Nine-Question Grand Prize Board
 - Every question (what learned, which agent, evidence, discovery, application, improvement, outdated handling, feedback effect, session gain) maps to a clickable artifact in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
@@ -47,3 +47,11 @@
 - Benchmark feedback is simulated from planted ground truth (`source=ground_truth`); interactive `POST /api/feedback` applies the same anti-forgery checks.
 - Candidate text in the harness is deterministically derived from cited events' actual facts (`event_type` + `payload_text`).
 - Background traffic intentionally shifts between S1–S2 and S3–S6 to test both stationary and shifted drift regimes.
+
+---
+
+## Slide 9 — Competitive Landscape (Public-Repo Scan, 22 Dec 2026)
+- **Stale ring-focused peers:** No recent learning-loop commits; ATO Watchtower ships both explainable SQL rings (`q8_device_ring`, `q8_ip_ring`) **and** measured learning.
+- **Adaptive peer:** Explicitly notes *"We did not run a Postgres-only ablation"* — we ship **R4** (`memory OFF: 0.00/3.00` vs `memory ON: 3.00/3.00`).
+- **Heuristic feedback peer:** Uses weight-decay without multi-seed sweeps — we ship **50-seed** sweeps with bootstrap 95% CIs.
+- **Demo readiness:** Live GitHub Pages Control Room + committed evidence logs + 8-act demo script.

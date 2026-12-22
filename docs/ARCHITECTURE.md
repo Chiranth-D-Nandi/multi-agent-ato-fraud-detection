@@ -31,3 +31,14 @@ LLMs are **never** in the control flow. With `LLM_MODE=off` (default), narration
 - **Phase 2 multi-channel evidence selection:** When proposing a V1 pattern in `harness/sessions.py`, the candidate cites one event per distinct channel (`login`, `device`, `support`) so cross-agent provenance is preserved.
 - **Phase 3 SQL fraud rings (`src/watchtower/rings.py`):** Rings are SQL-explainable (`GROUP BY`/`HAVING` over device 7d and IP 24h co-occurrence in `q8_device_ring.sql` and `q8_ip_ring.sql`), not graph-ML — Postgres-in-context again. SQLite fallback mirrors `array_agg(DISTINCT ...)` with `group_concat(DISTINCT ...)`. Rings are attached strictly as **evidence** (never change `action`), keeping legacy benchmark outputs byte-stable.
 - **Phase 3 honest memory shortfall:** When Arm C has zero correlated signals and zero matched patterns at adjudication time, it emits `memory_shortfall=True`, prefixes the summary with `NO MEMORY HIT —`, and logs a `memory_search` lineage row with `shortfall: true`.
+
+## Scalability (measured)
+> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic. Local-dev measurement only (`backend=sqlite`, `Python 3.13.5`, `Windows-11-10.0.26300-SP0`), **not** a production SLA claim.
+
+Source of truth: `out/perf/load_smoke.json` (reproduce with `PYTHONPATH=src python scripts/load_smoke.py`).
+
+| Phase | Workload | Elapsed (s) | Measured |
+|---|---|---|---|
+| **Ingest** | `50000` synthetic events (insert + index) | `3.654` | `13682.4` events/sec |
+| **Adjudicate** | `2000` contiguous Arm C events (`partial: true`) | `1.88` | `1063.6` decisions/sec |
+| **Memory Search** | `1000` calls (200 indexed memories, warm cache) | — | avg `5.077` ms / p95 `6.835` ms |

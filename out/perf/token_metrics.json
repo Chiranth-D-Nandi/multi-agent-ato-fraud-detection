@@ -1,0 +1,29 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "generated_at": "2026-12-22T16:19:10.605318+00:00",
+  "token_method": "ESTIMATE: ceil(chars / 4) heuristic (no external tokenizer; LLM_MODE=off)",
+  "memory_write_efficiency": {
+    "seed_7_raw_events": 2000,
+    "seed_7_raw_chars": 683119,
+    "seed_7_raw_tokens_est": 170780,
+    "approved_patterns_total_50_seeds": 100,
+    "approved_patterns_chars_total": 19338,
+    "approved_patterns_tokens_est_total": 4835,
+    "avg_pattern_chars_per_seed": 386.8,
+    "raw_to_pattern_compression_ratio": 1766.3
+  },
+  "reuse_vs_shortfall": {
+    "n_seeds": 50,
+    "patterns_promoted_arm_c": 100,
+    "reuse_citations_arm_c": 2200,
+    "rediscoveries_arm_c": 250,
+    "drift_alerts_arm_c": 105,
+    "staleness_alerts_arm_c": 201,
+    "r4_memory_off_shortfalls_mean": 1998
+  },
+  "selflearning_smoke": {
+    "status": "partial_server_error",
+    "calls_recorded": 5,
+    "real_cloud_mcp_connected": true
+  }
+}

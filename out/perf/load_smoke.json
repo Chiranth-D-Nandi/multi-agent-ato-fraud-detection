@@ -1,0 +1,30 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "ran_at": "2026-12-22T16:19:13.383659+00:00",
+  "n_events": 50000,
+  "adjudicate_window_events": 2000,
+  "partial": true,
+  "environment": {
+    "backend": "sqlite",
+    "python_version": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "ingest": {
+    "events": 50000,
+    "elapsed_s": 3.654,
+    "events_per_sec": 13682.4
+  },
+  "adjudicate": {
+    "decisions": 2000,
+    "elapsed_s": 1.88,
+    "decisions_per_sec": 1063.6,
+    "note": "Contiguous window of full Arm C pipeline (not extrapolated to 50k)."
+  },
+  "memory_search": {
+    "calls": 1000,
+    "indexed_memories": 200,
+    "warm_cache": true,
+    "avg_ms": 5.077,
+    "p95_ms": 6.835
+  }
+}
