@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -61,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         ("pattern", f"[P:pat_7_smoke] [valid_from=2026-11-07T00:00:00Z] [valid_to=open] [superseded_by=none] SUPPORT_RISK reset payout chain [evt:{e1}]", "PATTERN"),
         ("playbook", "Block payout attempts when 3+ distinct channels corroborate takeover.", "PLAYBOOK"),
     ):
-        timed(f"memory_add_{label}", lambda t=text, k=kind: adapter.memory_add(dp, t, kind=k, tags=["smoke", label], evidence=[e0]))
+        timed(f"memory_add_{label}", lambda t=text, k=kind, lb=label: adapter.memory_add(dp, t, kind=k, tags=["smoke", lb], evidence=[e0]))
         time.sleep(PACE_SECONDS)
 
     prompts = [

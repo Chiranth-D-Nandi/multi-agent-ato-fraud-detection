@@ -36,3 +36,12 @@
 - `staleness_alerts_arm_c`: **201**
 
 Raw data: `out/sessions/results_sessions.csv`, `out/sessions/summary_sessions.json`, `out/sessions/learning_events.jsonl`.
+
+## R4 — Postgres-Only Ablation (`memory OFF` vs `memory ON`, 10 seeds)
+
+> Closes the rival-admitted gap (*"We did not run a Postgres-only ablation"*). Measured via `audit/run_r4_ablation.py` → `out/sessions/ablation_postgres_only.json`.
+
+| Mode | V2 Intercepted Before Confirm (mean/session) | Reuse Citations | Patterns Promoted | Mean `NO MEMORY HIT` Shortfalls |
+|---|---|---|---|---|
+| **Memory OFF (SQL-only)** | `0.00` | `0` | `0` | `1998.00` |
+| **Memory ON (Arm C)** | `3.00` | `440` | `20` | *see trace cards* |

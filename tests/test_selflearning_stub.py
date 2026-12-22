@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -36,9 +37,11 @@ def test_smoke_fixture_schema_and_offline_exit_3() -> None:
         assert key in fix
     assert isinstance(fix["observations"]["context_search_returns_promoted"], bool)
 
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT / "src")}
     proc = subprocess.run(
         [sys.executable, "-m", "scripts.selflearning_smoke"],
         cwd=REPO_ROOT,
+        env=env,
         capture_output=True,
         text=True,
         timeout=15,

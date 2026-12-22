@@ -1,0 +1,17 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "experiment": "R4_postgres_only_ablation",
+  "seeds_mode": "quick",
+  "n_seeds": 10,
+  "memory_off_sql_only": {
+    "v2_intercepted_before_confirm_mean": 0.0,
+    "reuse_citations_total": 0,
+    "patterns_promoted_total": 0,
+    "memory_shortfall_decisions_mean": 1998
+  },
+  "memory_on_arm_c": {
+    "v2_intercepted_before_confirm_mean": 3.0,
+    "reuse_citations_total": 440,
+    "patterns_promoted_total": 20
+  }
+}

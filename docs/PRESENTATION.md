@@ -32,11 +32,12 @@
 - **R1 (Before):** Un-adapted Arm C misses patient sub-threshold V2 attacks before `password_reset_confirm`.
 - **R2 (Learn & Reuse):** After feedback on Session 1's V1 attack, Arm C intercepts **3.00 / 3.00** V2 attacks before confirm (`11.40`, `-12.02` lead steps vs Arm B's `23.42`), while un-adapted Arm B intercepts **0.00 / 3.00**.
 - **R3 (Ablation):** Revoking the learned pattern reverts Arm C V2 interception back to **0** — proving the gain comes strictly from learned memory.
+- **R4 (Postgres-Only Ablation, 10 seeds):** Running SQL velocity checks with `memory OFF` yields **`0.00 / 3.00`** V2 interceptions, **`0`** reuse citations, and **`1,998`** `NO MEMORY HIT` shortfalls vs **`3.00 / 3.00`** and **`440`** reuse citations with `memory ON`.
 
 ## Slide 6 — Measured Results (Synthetic Seeded Streams)
 - **Legacy 3-Arm (50 seeds):** Arm C stops **12.00/12**, protects **\$143,096.18**, **0.00 false blocks**, **`lead_steps_median = 8.08`** (vs Arm A `65.01`, Arm B `50.72`).
 - **Temporal Adaptive (Sessionized Sweep):** See [TEMPORAL_EVALUATION.md](TEMPORAL_EVALUATION.md) for full tables, CIs, drift alerts, and cross-agent reuse totals.
-- **Quality Gates:** Lighthouse **100** Perf / **100** A11y / **96** Best Practices / **90** SEO · axe-core **0 critical / 0 serious** across all 6 tabs.
+- **Quality Gates:** Lighthouse **85** Perf (Phase-2 run: `100`; CLS from dynamic chips) / **100** A11y / **96** Best Practices / **90** SEO · axe-core **0 critical / 0 serious** across all 6 tabs.
 
 ## Slide 7 — Nine-Question Grand Prize Board
 - Every question (what learned, which agent, evidence, discovery, application, improvement, outdated handling, feedback effect, session gain) maps to a clickable artifact in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
