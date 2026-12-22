@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ato
+          POSTGRES_USER: ato
+          POSTGRES_PASSWORD: ato
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ato -d ato"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      POSTGRES_DSN: postgresql://ato:ato@localhost:5432/ato
+      MEKO_MODE: local
+      LLM_MODE: "off"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install --no-build-isolation -e .
+
+      - name: Lint
+        run: ruff check src tests
+
+      - name: Initialize Postgres schema
+        run: python -m watchtower.db init
+
+      - name: Run unit and scenario tests
+        run: pytest -q --ignore=tests/test_docs_match_metrics.py
+
+      - name: Run quick benchmark harness
+        run: python -m watchtower.harness.report --quick --out out/
+
+      - name: Verify docs match metrics and no PII
+        run: pytest -q tests/test_docs_match_metrics.py tests/test_no_pii.py
+
+      - name: Build replay dist
+        run: python -m watchtower.replay.build --seed 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-out
+          path: out/
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Playwright E2E and axe-core
+        run: |
+          cd e2e
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Lighthouse CI
+        run: npx --yes @lhci/cli@0.14 autorun
