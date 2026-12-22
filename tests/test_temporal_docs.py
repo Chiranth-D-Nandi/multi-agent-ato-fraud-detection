@@ -25,8 +25,10 @@ def test_temporal_docs_match_summary() -> None:
     tot = summary["totals"]
     assert str(tot["patterns_promoted_arm_c"]) in md
     assert str(tot["reuse_citations_arm_c"]) in md
+    assert str(tot["memory_shortfalls_arm_c"]) in md
     assert tot["patterns_promoted_arm_c"] > 0
     assert tot["reuse_citations_arm_c"] >= 1
+    assert tot["memory_shortfalls_arm_c"] > 0
 
     # Guard player-facing docs (README + PRESENTATION) against stale sweep drift (N1)
     arm_c_gain = summary["adaptive_gain"]["C"]

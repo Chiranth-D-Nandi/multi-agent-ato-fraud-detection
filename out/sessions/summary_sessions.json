@@ -1088,6 +1088,7 @@
     "reuse_citations_arm_c": 2200,
     "rediscoveries_arm_c": 250,
     "drift_alerts_arm_c": 105,
-    "staleness_alerts_arm_c": 201
+    "staleness_alerts_arm_c": 201,
+    "memory_shortfalls_arm_c": 94476
   }
 }

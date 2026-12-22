@@ -34,6 +34,7 @@
 - `rediscoveries_arm_c`: **250** *(attacks intercepted without citing an overlapping earlier pattern; 0 means full pattern reuse when applicable)*
 - `drift_alerts_arm_c`: **105**
 - `staleness_alerts_arm_c`: **201**
+- `memory_shortfalls_arm_c`: **94476** *(total `NO MEMORY HIT` decisions in Arm C across all sessions)*
 
 Raw data: `out/sessions/results_sessions.csv`, `out/sessions/summary_sessions.json`, `out/sessions/learning_events.jsonl`.
 
@@ -44,4 +45,4 @@ Raw data: `out/sessions/results_sessions.csv`, `out/sessions/summary_sessions.js
 | Mode | V2 Intercepted Before Confirm (mean/session) | Reuse Citations | Patterns Promoted | Mean `NO MEMORY HIT` Shortfalls |
 |---|---|---|---|---|
 | **Memory OFF (SQL-only)** | `0.00` | `0` | `0` | `1998.00` |
-| **Memory ON (Arm C)** | `3.00` | `440` | `20` | *see trace cards* |
+| **Memory ON (Arm C)** | `3.00` | `440` | `20` | *see totals above* |

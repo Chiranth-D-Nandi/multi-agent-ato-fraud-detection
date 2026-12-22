@@ -68,6 +68,7 @@ SESSION_COLUMNS: list[str] = [
     "rediscoveries",
     "staleness_alerts",
     "drift_alerts",
+    "memory_shortfalls",
 ]
 
 
@@ -208,6 +209,7 @@ def run_seed_sessions(
             # Execute session events
             decisions: list[dict[str, Any]] = []
             reuse_citations = 0
+            memory_shortfalls = 0
             fp_alerts = 0
             fp_blocks = 0
             correct_alerts = 0
@@ -252,6 +254,8 @@ def run_seed_sessions(
                                     fp_alerts += 1
 
                 dec = investigator.adjudicate(event, ctx)
+                if dec.memory_shortfall:
+                    memory_shortfalls += 1
                 lineage.log(
                     trace_id=dec.trace_id,
                     decision_id=dec.decision_id,
@@ -497,6 +501,7 @@ def run_seed_sessions(
                     "rediscoveries": rediscoveries,
                     "staleness_alerts": staleness_alerts_count,
                     "drift_alerts": drift_alerts_count,
+                    "memory_shortfalls": memory_shortfalls,
                 }
             )
             prev_events = events
@@ -592,6 +597,7 @@ def run_sessions_benchmark(
             "rediscoveries_arm_c": sum(int(r["rediscoveries"]) for r in all_rows if r["arm"] == "C"),
             "drift_alerts_arm_c": sum(int(r["drift_alerts"]) for r in all_rows if r["arm"] == "C"),
             "staleness_alerts_arm_c": sum(int(r["staleness_alerts"]) for r in all_rows if r["arm"] == "C"),
+            "memory_shortfalls_arm_c": sum(int(r["memory_shortfalls"]) for r in all_rows if r["arm"] == "C"),
         },
     }
     summary_path = out_path / "summary_sessions.json"
@@ -656,11 +662,30 @@ def render_temporal_md(summary: dict[str, Any]) -> str:
             f"- `rediscoveries_arm_c`: **{t['rediscoveries_arm_c']}** *(attacks intercepted without citing an overlapping earlier pattern; 0 means full pattern reuse when applicable)*",
             f"- `drift_alerts_arm_c`: **{t['drift_alerts_arm_c']}**",
             f"- `staleness_alerts_arm_c`: **{t['staleness_alerts_arm_c']}**",
+            f"- `memory_shortfalls_arm_c`: **{t['memory_shortfalls_arm_c']}** *(total `NO MEMORY HIT` decisions in Arm C across all sessions)*",
             "",
             "Raw data: `out/sessions/results_sessions.csv`, `out/sessions/summary_sessions.json`, `out/sessions/learning_events.jsonl`.",
             "",
         ]
     )
+    r4_path = REPO_ROOT / "out" / "sessions" / "ablation_postgres_only.json"
+    if r4_path.exists():
+        r4 = json.loads(r4_path.read_text(encoding="utf-8"))
+        off = r4["memory_off_sql_only"]
+        on = r4["memory_on_arm_c"]
+        lines.extend(
+            [
+                "## R4 — Postgres-Only Ablation (`memory OFF` vs `memory ON`, 10 seeds)",
+                "",
+                "> Closes the rival-admitted gap (*\"We did not run a Postgres-only ablation\"*). Measured via `audit/run_r4_ablation.py` → `out/sessions/ablation_postgres_only.json`.",
+                "",
+                "| Mode | V2 Intercepted Before Confirm (mean/session) | Reuse Citations | Patterns Promoted | Mean `NO MEMORY HIT` Shortfalls |",
+                "|---|---|---|---|---|",
+                f"| **Memory OFF (SQL-only)** | `{off['v2_intercepted_before_confirm_mean']:.2f}` | `{off['reuse_citations_total']}` | `{off['patterns_promoted_total']}` | `{off['memory_shortfall_decisions_mean']:.2f}` |",
+                f"| **Memory ON (Arm C)** | `{on['v2_intercepted_before_confirm_mean']:.2f}` | `{on['reuse_citations_total']}` | `{on['patterns_promoted_total']}` | *see totals above* |",
+                "",
+            ]
+        )
     return "\n".join(lines)
 
 
