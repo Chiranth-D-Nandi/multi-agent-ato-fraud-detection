@@ -12,9 +12,9 @@ echo "== 4/11 scenarios";          .venv/bin/python -m watchtower.scenarios --al
 echo "== 5/11 benchmark(quick)";   .venv/bin/python -m watchtower.harness.report --quick --out out/
 echo "== 6/11 docs-integrity";     .venv/bin/python -m pytest -q tests/test_docs_match_metrics.py tests/test_no_pii.py
 echo "== 7/11 replay build";       .venv/bin/python -m watchtower.replay.build --seed 7
-echo "== 8/11 e2e+axe+lighthouse"
+echo "== 8/11 e2e+matrix+axe+lighthouse"
                                    (cd e2e && npm ci --silent && npx playwright install chromium --with-deps
-                                    && npx playwright test)
+                                    && npx playwright test && npm run test:matrix)
                                    npx --yes @lhci/cli autorun
 echo "== 9/11 sessions(quick)";    .venv/bin/python -m watchtower.harness.sessions --seeds quick --out out/sessions/
 echo "== 10/11 temporal-docs";     .venv/bin/python -m pytest -q tests/test_docs_match_metrics.py tests/test_temporal_docs.py

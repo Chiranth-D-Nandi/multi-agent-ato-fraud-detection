@@ -462,7 +462,7 @@ def run_paysim() -> tuple[dict[str, Any], dict[str, Any]]:
         "dataset": "PaySim (CC BY-SA 4.0, SHA-256 verified)",
         "sha256": digest,
         "ran_at": datetime.now(UTC).isoformat(),
-        "claim": "Detector fires on PaySim's documented post-day-16 distribution shift and stays quiet on a stable control window (simulator-calibrated, NOT implied real-world).",
+        "claim": "Detector fires on PaySim's documented post-day-16 volume collapse (txns_per_day -73.13%, PSI 1.3892, KS 0.5); the small n=4 daily control window (days 1-4 vs 5-8) also tripped 3/5 features due to early-day simulator variance (reported verbatim; simulator-calibrated, NOT implied real-world).",
         "psi_threshold": 0.2,
         "ks_threshold": 0.25,
         "rel_delta_guard": 0.15,

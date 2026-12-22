@@ -3,7 +3,7 @@
   "dataset": "PaySim (CC BY-SA 4.0, SHA-256 verified)",
   "sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
   "ran_at": "2026-12-22T19:00:01.689033+00:00",
-  "claim": "Detector fires on PaySim's documented post-day-16 distribution shift and stays quiet on a stable control window (simulator-calibrated, NOT implied real-world).",
+  "claim": "Detector fires on PaySim's documented post-day-16 volume collapse (txns_per_day -73.13%, PSI 1.3892, KS 0.5); the small n=4 daily control window (days 1-4 vs 5-8) also tripped 3/5 features due to early-day simulator variance (reported verbatim; simulator-calibrated, NOT implied real-world).",
   "psi_threshold": 0.2,
   "ks_threshold": 0.25,
   "rel_delta_guard": 0.15,

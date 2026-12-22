@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:matrix": "playwright test ui_matrix.spec.ts",
+    "test:matrix:deployed": "DEPLOYED_URL=https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/ playwright test ui_matrix.spec.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",
