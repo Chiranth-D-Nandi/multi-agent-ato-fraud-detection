@@ -1,5 +1,7 @@
 # ATO Watchtower
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection)
+
 When someone tries to take over a customer's account, they rarely do it in one obvious step — they fail a few logins, add a new device, ask support for a reset, and then try to cash out. ATO Watchtower puts five focused software helpers on the case that share notes, remember past attacks that humans confirmed, and explain every single warning in plain English so an analyst can check it in two minutes. It is tested on controlled experiments with repeatable numbers and honest disclaimers about what it cannot see or guarantee.
 
 > SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.

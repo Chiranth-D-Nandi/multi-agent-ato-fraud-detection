@@ -1,9 +1,29 @@
 {
   "tool": "OSSF Scorecard",
-  "version": "v2.4.4",
-  "status": "pending_first_workflow_run",
-  "ran_at": null,
-  "aggregate": null,
-  "checks": {},
-  "evidence_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/workflows/scorecard.yml"
+  "version": "v5.5.0",
+  "ran_at": "2026-12-23T07:29:29Z",
+  "aggregate": 5.1,
+  "checks": {
+    "Code-Review": 0,
+    "Maintained": 0,
+    "Security-Policy": 10,
+    "Packaging": -1,
+    "CI-Tests": -1,
+    "SAST": 10,
+    "Token-Permissions": 10,
+    "Dangerous-Workflow": 10,
+    "Binary-Artifacts": 10,
+    "License": 9,
+    "Pinned-Dependencies": 3,
+    "CII-Best-Practices": 0,
+    "Fuzzing": 0,
+    "Signed-Releases": -1,
+    "Branch-Protection": 0,
+    "Dependency-Update-Tool": 0,
+    "Contributors": 0,
+    "Vulnerabilities": 10
+  },
+  "evidence_url": "https://securityscorecards.dev/viewer/?uri=github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection",
+  "api_url": "https://api.scorecard.dev/projects/github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection",
+  "workflow_run_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/runs/51276362460"
 }

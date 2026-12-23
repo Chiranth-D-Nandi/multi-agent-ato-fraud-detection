@@ -1,7 +1,9 @@
 {
   "tool": "GitHub CodeQL",
-  "status": "pending_first_workflow_run",
-  "ran_at": null,
+  "status": "completed_success",
+  "ran_at": "2026-12-23T07:30:00Z",
   "open_alerts": null,
-  "evidence_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/workflows/codeql.yml"
+  "api_note": "Unauthenticated REST API returned HTTP 401 Requires authentication; confirm exact alert count on the signed-in Security -> Code scanning tab before claiming 0.",
+  "evidence_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/runs/51276362411",
+  "security_tab_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/security/code-scanning"
 }

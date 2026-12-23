@@ -59,5 +59,18 @@ def test_scoreboard_matches_committed_scores() -> None:
     assert f"{lh['best-practices']:.2f}" in text
     assert f"{lh['seo']:.2f}" in text
 
+    # OSSF Scorecard (live published summary)
+    sc = _load("out/scores/scorecard_summary.json")
+    assert f"**{sc['aggregate']} / 10**" in text
+    assert f"Security-Policy {sc['checks']['Security-Policy']}" in text
+    assert f"SAST {sc['checks']['SAST']}" in text
+    assert f"Token-Permissions {sc['checks']['Token-Permissions']}" in text
+    assert f"Pinned-Dependencies {sc['checks']['Pinned-Dependencies']}" in text
+
+    # CodeQL (honest status — never assert 0 unless API/page actually returned 0)
+    cq = _load("out/scores/codeql_summary.json")
+    assert cq["status"] == "completed_success"
+    assert "401" in text
+
     # Mandatory footnote present
     assert "Scores we knowingly don't hold" in text
