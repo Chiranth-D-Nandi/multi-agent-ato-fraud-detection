@@ -58,10 +58,13 @@ def test_honesty_strip_removed_and_single_disclosure() -> None:
 
 def test_titles_not_duplicated() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
+    h1_line = "<h1>ATO Watchtower: Multi-Step Account Takeover Detection</h1>"
+    assert html.count(h1_line) == 1
+
     sub_m = re.search(r'<p class="subtitle">([^<]+)</p>', html)
     assert sub_m, "Missing header subtitle"
     subtitle = sub_m.group(1).strip()
-    assert subtitle == "Account Takeover detection for multi-step attacks"
+    assert subtitle == "Five fraud agents share one memory across logins, devices, and resets, connect the clues, and explain every decision in one sentence."
     assert html.count(subtitle) == 1
 
     h2_m = re.search(r'<h2 id="heading-home">([^<]+)</h2>', html)
