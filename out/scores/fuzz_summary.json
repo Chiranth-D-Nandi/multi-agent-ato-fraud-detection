@@ -1,0 +1,15 @@
+{
+  "tool": "hypothesis",
+  "version": "6.177.3",
+  "ran_at": "2026-12-23T08:09:30Z",
+  "properties": 5,
+  "examples_total": 410,
+  "targets": [
+    "has_pii",
+    "canonical_json",
+    "bpv_header_roundtrip",
+    "egap_gate_never_crashes",
+    "feedback_agent_self_confirmation_rejected"
+  ],
+  "test_file": "tests/test_fuzz_invariants.py"
+}

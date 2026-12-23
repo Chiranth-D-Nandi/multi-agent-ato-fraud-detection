@@ -1,0 +1,12 @@
+{
+  "tool": "pytest fault-injection",
+  "ran_at": "2026-12-23T08:09:30Z",
+  "scenarios_tested": 4,
+  "scenarios": [
+    "cloud_adapter_timeout_fails_safe",
+    "cloud_adapter_connection_refused",
+    "truncated_json_no_corruption",
+    "egap_denial_tombstone_no_signal_leak"
+  ],
+  "test_file": "tests/test_fault_injection.py"
+}

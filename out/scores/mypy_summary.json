@@ -1,0 +1,16 @@
+{
+  "tool": "mypy",
+  "version": "2.5.0",
+  "ran_at": "2026-12-23T08:09:30Z",
+  "command": "mypy --ignore-missing-imports --no-error-summary src",
+  "baseline_errors": 16,
+  "governance_core_errors": 0,
+  "files_with_errors": [
+    "src/watchtower/generator/events.py",
+    "src/watchtower/feedback.py",
+    "src/watchtower/learning.py",
+    "src/watchtower/pipeline.py",
+    "src/watchtower/harness/sessions.py"
+  ],
+  "note": "Baseline recorded honestly (no silent ignores); zero errors in egap.py, bpv.py, revocation.py, rings.py, drift.py, access.py, tombstones.py, db.py, adapters/, agents/, scenarios/, web/."
+}

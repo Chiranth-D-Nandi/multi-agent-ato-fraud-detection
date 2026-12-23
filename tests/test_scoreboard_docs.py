@@ -72,5 +72,15 @@ def test_scoreboard_matches_committed_scores() -> None:
     assert cq["status"] == "completed_success"
     assert "401" in text
 
+    # Fuzz, fault-injection, mypy, and OpenPhish intel
+    fz = _load("out/scores/fuzz_summary.json")
+    assert f"{fz['properties']} properties / {fz['examples_total']} examples" in text
+    flt = _load("out/scores/fault_summary.json")
+    assert f"{flt['scenarios_tested']} fail-safe scenarios" in text
+    mp = _load("out/scores/mypy_summary.json")
+    assert f"{mp['governance_core_errors']} core / {mp['baseline_errors']} baseline errors" in text
+    intel = _load("out/intel/ingest_summary.json")
+    assert f"{intel['fetched']} fetched / {intel['egap_accepted']} accepted / {intel['egap_rejected']} rejected" in text
+
     # Mandatory footnote present
     assert "Scores we knowingly don't hold" in text

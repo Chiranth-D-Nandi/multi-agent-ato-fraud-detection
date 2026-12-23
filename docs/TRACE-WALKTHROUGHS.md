@@ -66,3 +66,9 @@ Each walkthrough is structured so a judge who has never seen the system can expl
   1. `NO MEMORY HIT` badge — neutral (not error-red), communicating an honest empty recall.
   2. `lineage:memory_search` — records `{"hits": 0, "shortfall": true, "scope": "signals+patterns"}`.
   3. `event:evt_*` — raw event JSON.
+
+## Generated 2-Minute Decision Reports (`scripts/explain_decision.py`)
+Reproduce: `PYTHONPATH=src python scripts/explain_decision.py --scenarios S1 S3 S9 --out docs/explanations/`
+- [S1 — `dec_C_7_00219`](explanations/s1_dec_C_7_00219.md)
+- [S3 — `dec_C_s3_01`](explanations/s3_dec_C_s3_01.md)
+- [S9 — `dec_C_s9_7_01`](explanations/s9_dec_C_s9_7_01.md)
