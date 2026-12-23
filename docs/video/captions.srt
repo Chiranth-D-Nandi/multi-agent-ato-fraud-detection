@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:15,000
+This is one decision the system made, and why, in plain words. We blocked a payout attempt because three separate agents saw trouble on the same account: failed logins, a brand-new device, and a password reset request. Every piece of evidence is one click away.
+
+2
+00:00:15,000 --> 00:00:55,000
+Account takeover does not happen in one step. Attackers leave a trail across channels. Watch how Login, Device, Support, and Transaction agents share signals in real time. When I click this ring chip, a plain SQL query shows five accounts sharing the exact same device in seven days, no black-box graph neural network required.
+
+3
+00:00:55,000 --> 00:01:45,000
+Here is what makes this a learning system, not just a static rule engine. After Session 1's attack is confirmed as fraud, the agent proposes a new pattern backed by exact event citations and analyst feedback. An approval-bound gate promotes it to the shared patterns datapack. In Sessions 3 and 4, a patient sub-threshold attack tries to sneak under our base rules, and our agents stop 3 out of 3 before the attacker can confirm the reset, reusing that lesson 2,200 times across 50 seeds.
+
+4
+00:01:45,000 --> 00:02:30,000
+How do we know the improvement comes from memory and not lucky rules? We run two ablations. First, revoke the learned pattern mid-stream, interception drops straight from 3 out of 3 to 0 out of 3. Second, turn off shared memory and run SQL checks alone, again 0 out of 3. Erase what it learned, and it stops zero.
+
+5
+00:02:30,000 --> 00:03:05,000
+Real security systems also need to know when they are being lied to, and when they do not know. In Scenario 3, our gate refuses forged event IDs, mismatched event types, and PII before they can poison shared memory. When an event has no relevant signals or patterns, it does not bluff, it stamps a neutral NO MEMORY HIT badge right on the trace card.
+
+6
+00:03:05,000 --> 00:03:45,000
+To prove we are not just grading our own homework, we also tested against two independent published datasets, CC2026 and PaySim, with SHA-256 verification and strict leakage controls, dropping PaySim's balance columns that leak fraud labels. Over 50 controlled seeds, our system stops 12 of 12 ATOs with 0 false blocks, protecting $143,096.18 per stream.
+
+7
+00:03:45,000 --> 00:04:15,000
+You can explore every scenario, trace card, and ring right now at the live Control Room link on GitHub Pages with zero backend needed. Every single number in our documentation is pinned by an automated test. Open-source, Apache-2.0, and ready to inspect.

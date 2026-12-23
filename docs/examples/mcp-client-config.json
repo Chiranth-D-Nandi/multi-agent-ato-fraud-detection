@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "meko-ato-watchtower": {
+      "type": "http",
+      "url": "https://mcp.mekodata.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_MEKO_API_KEY>"
+      },
+      "env": {
+        "MEKO_DATAPACK_SIGNALS_ID": "<SIGNALS_DATAPACK_UUID>",
+        "MEKO_DATAPACK_PATTERNS_ID": "<PATTERNS_DATAPACK_UUID>",
+        "LLM_MODE": "off"
+      }
+    }
+  }
+}

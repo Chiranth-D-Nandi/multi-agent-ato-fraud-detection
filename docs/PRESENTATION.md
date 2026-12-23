@@ -48,9 +48,9 @@
 
 ---
 
-## Slide 6: Competitive Landscape (Snapshot as of 22 Dec 2026)
+## Slide 6: Competitive Landscape (Snapshot as of 23 Dec 2026)
 - **Stale ring-focused peers:** No recent learning-loop commits; we ship both explainable SQL rings (`q8_device_ring`, `q8_ip_ring`) **and** measured learning.
-- **Adaptive peer:** Explicitly notes *"We did not run a Postgres-only ablation"*: we ship **R4** (`memory OFF: 0.00/3.00` vs `memory ON: 3.00/3.00`).
+- **Adaptive peer:** Explicitly notes *"We did not run a Postgres-only ablation"*: we ship **R4** (`memory OFF: 0.00/3.00` vs `memory ON: 3.00/3.00`). (Snapshot re-checked 23 Dec 2026.)
 - **Heuristic feedback peer:** Uses weight-decay without multi-seed sweeps: we ship **50-seed** sweeps with bootstrap 95% CIs.
 - **Demo readiness:** Live GitHub Pages Control Room + committed evidence logs + full spoken video script.
 

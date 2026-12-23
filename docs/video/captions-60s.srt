@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:10,000
+This is one decision our fraud system made, and why, in plain words.
+
+2
+00:00:10,000 --> 00:00:25,000
+Five specialized agents share governed memory. After feedback on yesterday's attack, they promote a verified pattern and stop 3 of 3 follow-up attacks before confirm, reusing past lessons 2,200 times across 50 seeds.
+
+3
+00:00:25,000 --> 00:00:40,000
+Erase what it learned, and interception drops from 3 of 3 to 0 of 3. That proves the gain comes from memory, not luck.
+
+4
+00:00:40,000 --> 00:00:50,000
+It blocks poisoned memory writes, shows NO MEMORY HIT when it knows nothing, and exposes 5-account fraud rings with one click of SQL.
+
+5
+00:00:50,000 --> 00:01:00,000
+Live demo on GitHub Pages, Apache-2.0 repo, and every number in our docs is pinned by an automated test.

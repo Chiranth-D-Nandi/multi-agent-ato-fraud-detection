@@ -19,3 +19,4 @@
 - **`meko-skills` #17 (conversation durability):** Read-after-write `conversation_get` check after every write; checkpoint state mirrored in SQL `checkpoints`.
 - **v2.1.0 schema (no `scope` arg):** `CloudMekoAdapter` enforces `strip_forbidden_scope` on all outbound payloads and always passes `datapack_id`.
 - **One-way promotion:** `memory_promote` is irreversible in Meko; supersession is modeled in SQL (`valid_to`/`superseded_by`) + text header.
+- **MCP Client Walkthrough:** see [MCP-CLIENT.md](MCP-CLIENT.md) and redacted config [examples/mcp-client-config.json](examples/mcp-client-config.json).

@@ -109,7 +109,7 @@ Every command above is exercised by CI on every push.
 - [Benchmark Protocol](docs/BENCHMARK-PROTOCOL.md)
 - [Token & Relevance Metrics](docs/TOKEN-RELEVANCE-METRICS.md)
 - [Trace Walkthroughs (2-minute judge test)](docs/TRACE-WALKTHROUGHS.md)
-- [Meko Setup](docs/MEKO-SETUP.md) · [Meko Usage Matrix (7 primitives)](docs/MEKO-USAGE.md)
+- [Meko Setup](docs/MEKO-SETUP.md) · [Meko Usage Matrix (7 primitives)](docs/MEKO-USAGE.md) · [MCP Client Walkthrough](docs/MCP-CLIENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Scoreboard](docs/SCOREBOARD.md) · [OSBP Evidence Pack](docs/OSBP-EVIDENCE.md)
 - [Honesty & Platform Limits](docs/HONESTY.md)

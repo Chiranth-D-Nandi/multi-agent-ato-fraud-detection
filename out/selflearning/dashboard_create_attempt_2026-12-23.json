@@ -1,0 +1,51 @@
+{
+  "recorded_at_utc": "2026-12-23T18:12:53+00:00",
+  "surface": "Meko Cloud Web Dashboard",
+  "tier": "FREE",
+  "dashboard_list_url": "https://cloud.mekodata.ai/datapacks",
+  "dashboard_create_url": "https://cloud.mekodata.ai/datapacks/new/configure",
+  "api_list": {
+    "method": "GET",
+    "url": "https://cloud.mekodata.ai/api/v1/datapacks",
+    "http_status": 200,
+    "body": {
+      "data": []
+    }
+  },
+  "attempts": [
+    {
+      "name": "signals",
+      "method": "POST",
+      "url": "https://cloud.mekodata.ai/api/v1/datapacks",
+      "http_status": 500,
+      "ui_error": "Could not create the datapack. Please try again.",
+      "response_body": {
+        "data": null,
+        "error": {
+          "code": "[REDACTED]",
+          "message": "Could not create the datapack. Please try again."
+        }
+      }
+    },
+    {
+      "name": "patterns",
+      "method": "POST",
+      "url": "https://cloud.mekodata.ai/api/v1/datapacks",
+      "http_status": 500,
+      "ui_error": "Could not create the datapack. Please try again.",
+      "response_body": {
+        "data": null,
+        "error": {
+          "code": "[REDACTED]",
+          "message": "Could not create the datapack. Please try again."
+        }
+      }
+    }
+  ],
+  "outcome": "blocked_server_side_500",
+  "uuids_created": {
+    "signals": null,
+    "patterns": null
+  },
+  "honest_disclosure": "Both MCP datapack_create (2026-12-22) and web dashboard POST /api/v1/datapacks (2026-12-23) returned server-side errors. selflearning_verify and #548 (context_search_returns_promoted) remain TBD-MEASURED."
+}
