@@ -9,10 +9,6 @@
 <body>
   <header class="topbar">
     <a class="brand brand-link" href="#home">
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M12 2L4 6v6c0 5 3.4 9.5 8 10 4.6-.5 8-5 8-10V6l-8-4z" fill="none" stroke="currentColor" stroke-width="2"/>
-        <circle cx="12" cy="11" r="2.5" fill="currentColor"/>
-      </svg>
       <div>
         <h1>ATO Watchtower</h1>
         <p class="subtitle">Account Takeover detection for multi-step attacks</p>
@@ -43,12 +39,12 @@
 
       <div class="stat-card" style="margin-bottom:1rem;">
         <h3>The problem</h3>
-        <p>Attackers rarely break into an account in one obvious step. They try a few failed logins, add a new device, ask support for a reset, and then initiate a payout. Each clue lands in a different silo. Stateless filters judge every step alone, so the second victim gets no protection from the first.</p>
+        <p>Attackers rarely break into an account in one obvious step. They spread a takeover across multiple channels: a handful of failed logins, a sign-in from a new device, a polite password-reset request to support, and then a payout attempt once they are inside. Because each step lands in a separate system with its own isolated logs, no single tool sees the full chain. Traditional stateless filters evaluate every event in isolation, so weak clues look harmless and the same playbook can be reused on the next victim with zero protection learned from the first.</p>
       </div>
 
       <div class="stat-card" style="margin-bottom:1rem;">
         <h3>How this solves it</h3>
-        <p>Five focused agents share one governed memory. What one agent sees and a human confirms becomes a <strong>pattern</strong> (a reusable warning rule with time bounds) that the next case finds automatically. Every decision is explained in a single sentence with a <strong>decision trace</strong> (the full clickable record of events, SQL checks, and memories) that an analyst can verify in two minutes.</p>
+        <p>Five specialized agents monitor login, device, support, transactions, and overall risk while sharing one governed memory. When an agent spots a suspicious event, it passes an evidence-gated anti-poisoning check before writing a signal that the other agents can read right away. Once a human confirms an attack, the system promotes it into a <strong>pattern</strong> (a reusable warning rule with explicit validity dates) so future cases catch the same tactic earlier. Every action is paired with a single-sentence explanation and a <strong>decision trace</strong> (the complete clickable record of events, SQL velocity checks, and memory hits) so an analyst can audit the exact reasoning in under two minutes.</p>
         <div class="arch-diagram" style="margin:0.75rem 0;">
           <svg viewBox="0 0 760 110" role="img" aria-label="Attack steps flow into five agents, governed shared memory datapacks, and a plain-English decision card">
             <rect x="8" y="25" width="150" height="60" rx="8" class="node"/>
