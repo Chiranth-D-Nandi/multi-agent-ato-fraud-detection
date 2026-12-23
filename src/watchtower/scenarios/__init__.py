@@ -14,6 +14,7 @@ from watchtower.scenarios.s5 import run_s5
 from watchtower.scenarios.s6 import run_s6
 from watchtower.scenarios.s7 import run_s7
 from watchtower.scenarios.s8 import run_s8
+from watchtower.scenarios.s9 import run_s9
 
 
 def run_all_scenarios(seed: int = 7, work_dir: Path = Path("data"), out_path: Path = Path("out/scenarios.json")) -> list[dict[str, Any]]:
@@ -26,6 +27,7 @@ def run_all_scenarios(seed: int = 7, work_dir: Path = Path("data"), out_path: Pa
         run_s6(seed=seed, work_dir=work_dir),
         run_s7(seed=seed, work_dir=work_dir / "sessions"),
         run_s8(seed=seed, work_dir=work_dir),
+        run_s9(seed=seed, work_dir=work_dir),
     ]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     # Save compact summary without huge event payloads in out/scenarios.json

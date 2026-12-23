@@ -30,3 +30,8 @@
 python -m http.server -d dist 8080     # Zero-backend static replay (GitHub Pages parity)
 pytest -q tests/test_adaptive_improvement.py tests/test_drift.py tests/test_sessions.py
 ```
+
+## Act 3b — You Try It: Click Confirm, Watch a Pattern Get Born (F1 / F2 / F4)
+- **Interactive closed loop (F1):** Under `uvicorn watchtower.web.main:app --port 8000`, click **Confirm fraud** or **False positive** on any decision card → real `POST /api/feedback` (anti-forgery rejections display verbatim). On the **Learning** tab, click **Refresh live loop** → **Propose pattern** → **Approve** → runs the real gate + `bpv.promote`.
+- **Promo-abuse ring (F2 / S9):** Select **S9** in Replay → click `ring:WELCOME50 (5)` → inline SVG hub-and-spoke graph + `q9_promo_ring.sql` appear in the drawer (`acct_legit_promo` untouched).
+- **Case timeline (F4):** Click any `acct:` chip on a decision card → kill-chain timeline drawer opens with a rule-generated summary (`LLM_MODE=off`).

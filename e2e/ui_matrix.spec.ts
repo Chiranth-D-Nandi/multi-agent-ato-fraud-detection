@@ -45,12 +45,12 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   await page.goto(target, { waitUntil: 'networkidle' });
   await page.waitForSelector('#scenario-select option', { state: 'attached' });
 
-  // 1. Scenario switcher S1-S8
+  // 1. Scenario switcher S1-S9
   const scenarioValues = await page.locator('#scenario-select option').evaluateAll((els) =>
     els.map((e) => (e as HTMLOptionElement).value)
   );
   recordLine(lines, `[PASS] scenarios loaded: ${scenarioValues.length} (${scenarioValues.join(', ')})`);
-  expect(scenarioValues.length).toBeGreaterThanOrEqual(8);
+  expect(scenarioValues.length).toBeGreaterThanOrEqual(9);
 
   let ringDrawerChecked = false;
   for (const val of scenarioValues) {
@@ -69,6 +69,11 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
         await expect(page.locator('#evidence-drawer')).toBeVisible();
         const bodyText = (await page.locator('#drawer-body').textContent()) || '';
         expect(bodyText.length).toBeGreaterThan(10);
+        if (val === 'S9') {
+          const svgCount = await page.locator('#drawer-svg-wrap svg').count();
+          expect(svgCount).toBeGreaterThanOrEqual(1);
+          recordLine(lines, `[PASS] S9 inline SVG ring graph rendered (count=${svgCount})`);
+        }
         await page.locator('#drawer-close').click();
         ringDrawerChecked = true;
         recordLine(lines, `[PASS] ring chip drawer opened on ${val} (len=${bodyText.length})`);
@@ -89,6 +94,16 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
 
   // 2. Replay Step / Reset / Play controls
   await page.selectOption('#scenario-select', scenarioValues[0]);
+  await page.waitForTimeout(100);
+  const acctChip = page.locator('#replay-cards .chip', { hasText: 'acct:' }).first();
+  if ((await acctChip.count()) > 0) {
+    await acctChip.click();
+    await expect(page.locator('#evidence-drawer')).toBeVisible();
+    const caseBody = (await page.locator('#drawer-body').textContent()) || '';
+    expect(caseBody).toContain('first signal');
+    await page.locator('#drawer-close').click();
+    recordLine(lines, `[PASS] case timeline drawer opened via acct: chip (len=${caseBody.length})`);
+  }
   await page.locator('#btn-step').click();
   await page.locator('#btn-reset').click();
   await page.locator('#btn-play').click();

@@ -145,6 +145,26 @@ Max−min deltas: recall Δ **`0.3517`**, false-block-rate Δ **`0.0134`**.
 
 ---
 
+## F3 — Threat-Intel Ingestion (OpenPhish Community Feed)
+
+Source aggregate: `out/intel/ingest_summary.json` · Refresh script: `scripts/intel_refresh.py` (direct HTTP, no Firecrawl).
+
+### License Gate & Redistribution Policy
+- **Selected feed:** **OpenPhish Community Feed** (`https://raw.githubusercontent.com/openphish/feed/main/feed.txt`)
+- **Terms URL:** `https://openphish.com/terms.html` (retrieved `2026-12-23`)
+- **Terms excerpt:** Permitted for personal, independent, or non-commercial academic research with attribution (`openphish.com` + access date); **no redistribution** to third parties — raw/sample rows stay gitignored under `data/intel/`, and **only aggregate counts** are committed.
+- *Feed availability note (2026-12-23):* URLhaus public unauthenticated downloads returned `HTTP 410 Gone`, and PhishTank returned `HTTP 429 Too Many Requests`; OpenPhish Community Feed returned `HTTP 200`.
+
+| Metric | Value |
+|---|---:|
+| URLs fetched (bounded `<= 500`) | **300** |
+| Accepted by EGAP `threat_url` gate | **299** |
+| Rejected by EGAP `threat_url` gate | **1** (`PII_FILTER: 1`) |
+
+*What this means:* Live attacker infrastructure is normalized to domain + path SHA-256 hash features and screened by the EGAP gate before storage — and the gate genuinely rejected **1** real feed item matching `PII_FILTER`.
+
+---
+
 ## Limitations
 
 - Neither dataset contains real user PII or live production traffic; both are third-party synthetic/simulator-calibrated datasets.

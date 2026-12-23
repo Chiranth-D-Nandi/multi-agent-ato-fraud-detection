@@ -145,5 +145,22 @@
       ]
     },
     "card_count": 1
+  },
+  {
+    "id": "S9",
+    "name": "Promo-abuse farm ring (q9_promo_ring)",
+    "passed": true,
+    "assertions": {
+      "promo_ring_detected": true,
+      "at_least_5_accounts": true,
+      "legit_user_not_flagged": true,
+      "inline_svg_generated": true
+    },
+    "metrics": {
+      "rings_found": 1,
+      "farm_accounts": 5,
+      "legit_flagged": false
+    },
+    "card_count": 1
   }
 ]

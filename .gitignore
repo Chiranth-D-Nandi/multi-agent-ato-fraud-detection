@@ -7,6 +7,7 @@ __pycache__/
 .env
 data/
 data/external/
+data/intel/
 .coverage
 out/*
 !out/raw/

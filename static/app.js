@@ -30,12 +30,92 @@
     return node;
   }
 
-  function openDrawer(title, payload) {
+  function isStaticHost() {
+    return location.hostname.endsWith("github.io") || location.port === "8080";
+  }
+
+  function openDrawer(title, payload, svgHtml) {
     const drawer = document.getElementById("evidence-drawer");
     document.getElementById("drawer-title").textContent = title;
+    const svgWrap = document.getElementById("drawer-svg-wrap");
+    if (svgWrap) {
+      svgWrap.innerHTML = svgHtml || "";
+    }
     document.getElementById("drawer-body").textContent =
       typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
     drawer.classList.remove("hidden");
+  }
+
+  async function openCaseTimeline(accountId) {
+    if (!accountId) return;
+    if (!isStaticHost()) {
+      try {
+        const resp = await fetch(`/api/cases/${encodeURIComponent(accountId)}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          openDrawer(`Case Timeline — ${accountId}`, data);
+          return;
+        }
+      } catch (_err) {
+        // Fall through to replay-data view
+      }
+    }
+    // Static offline replay fallback from loaded replay.json (zero 404s)
+    const nodes = [];
+    for (const s of (state.replay && state.replay.scenarios) || []) {
+      for (const ev of s.events || []) {
+        if (ev.account_id === accountId) {
+          nodes.push({ ts: ev.ts || "", type: "event", label: ev.event_type || "event", why: ev.payload_text || "", scenario_id: s.id });
+        }
+      }
+      for (const c of s.cards || []) {
+        if (c.account_id === accountId) {
+          nodes.push({ ts: c.ts || "", type: "decision", label: c.action || "ALLOW", why: c.summary || c.primary_reason || "", scenario_id: s.id });
+        }
+      }
+    }
+    nodes.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+    const first = nodes.find((n) => n.type === "event");
+    const last = nodes[nodes.length - 1];
+    openDrawer(`Case Timeline — ${accountId}`, {
+      account_id: accountId,
+      mode: "static_replay",
+      node_count: nodes.length,
+      summary: `first signal: ${first ? first.label : "n/a"} -> ${last ? last.label : "ALLOW"} (rule-generated, LLM_MODE=off)`,
+      nodes,
+    });
+  }
+
+  async function submitCardFeedback(card, outcome) {
+    if (isStaticHost()) {
+      openDrawer(
+        "Feedback (Static Replay Mode)",
+        `Action: ${outcome} on ${card.decision_id}.\nStatic GitHub Pages is read-only. Run uvicorn watchtower.web.main:app --port 8000 to execute live POST /api/feedback -> propose -> approve through the real gate.`
+      );
+      return;
+    }
+    try {
+      const resp = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          decision_id: card.decision_id,
+          event_id: card.event_id || null,
+          account_id: card.account_id || null,
+          outcome,
+          strength: "strong",
+          notes: "Submitted via Control Room UI",
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        openDrawer("Feedback Rejected (Anti-Forgery Gate)", data);
+      } else {
+        openDrawer("Feedback Recorded", data);
+      }
+    } catch (err) {
+      openDrawer("Feedback Error", String(err));
+    }
   }
 
   function closeDrawer() {
@@ -108,10 +188,36 @@
           type: "button",
           className: "chip",
           textContent: `ring:${rg.key} (${rg.accounts})`,
-          onClick: () => openDrawer(`Fraud Ring ${rg.ring_id}`, rg),
+          onClick: () => openDrawer(`Fraud Ring ${rg.ring_id}`, rg, rg.svg || ""),
         })
       );
     });
+    if (card.account_id) {
+      chips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: `acct:${card.account_id}`,
+          onClick: () => openCaseTimeline(card.account_id),
+        })
+      );
+    }
+    chips.push(
+      el("button", {
+        type: "button",
+        className: "chip",
+        textContent: "Confirm fraud",
+        onClick: () => submitCardFeedback(card, "confirmed_fraud"),
+      })
+    );
+    chips.push(
+      el("button", {
+        type: "button",
+        className: "chip",
+        textContent: "False positive",
+        onClick: () => submitCardFeedback(card, "confirmed_benign"),
+      })
+    );
 
     const headBadges = [
       el("span", { className: badgeClass(card.action), textContent: String(card.action || "ALLOW").toUpperCase() }),
@@ -549,6 +655,76 @@
     renderSessionsGain();
     switchTab(location.hash.replace("#", "") || "replay");
   }
+
+  async function refreshLiveLearning() {
+    const panel = document.getElementById("live-learning-panel");
+    if (!panel) return;
+    if (isStaticHost()) {
+      panel.textContent = "Static replay mode (read-only). Run uvicorn watchtower.web.main:app --port 8000 for live Confirm -> Propose -> Approve through the real gate.";
+      return;
+    }
+    try {
+      const resp = await fetch("/api/learning/live");
+      if (!resp.ok) {
+        panel.textContent = `Live learning API returned HTTP ${resp.status}.`;
+        return;
+      }
+      const data = await resp.json();
+      panel.innerHTML = "";
+      panel.appendChild(el("div", { textContent: `DB: ${data.db || "none"} · feedback=${(data.feedback || []).length} · candidates=${(data.candidates || []).length} · patterns=${(data.patterns || []).length}` }));
+      (data.feedback || []).slice(0, 5).forEach((fb) => {
+        panel.appendChild(
+          el("div", { style: "margin-top:0.4rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;" }, [
+            el("span", { textContent: `${fb.feedback_id} · ${fb.outcome} · evt=${fb.event_id || "n/a"}` }),
+            el("button", {
+              type: "button",
+              className: "chip",
+              textContent: "Propose pattern",
+              onClick: async () => {
+                const pr = await fetch("/api/learning/propose", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ feedback_ids: [fb.feedback_id] }),
+                });
+                const pd = await pr.json();
+                openDrawer(pr.ok ? `Candidate Proposed: ${pd.candidate_id}` : "Propose Refused", pd);
+                refreshLiveLearning();
+              },
+            }),
+          ])
+        );
+      });
+      (data.candidates || []).slice(0, 5).forEach((cand) => {
+        panel.appendChild(
+          el("div", { style: "margin-top:0.4rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;" }, [
+            el("span", { textContent: `${cand.candidate_id} [${cand.status}] ${cand.gate_reason || ""}` }),
+            cand.status === "pending"
+              ? el("button", {
+                  type: "button",
+                  className: "chip",
+                  textContent: "Approve",
+                  onClick: async () => {
+                    const ar = await fetch(`/api/learning/candidates/${encodeURIComponent(cand.candidate_id)}/approve`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({}),
+                    });
+                    const ad = await ar.json();
+                    openDrawer(ar.ok ? `Pattern Approved: ${ad.pattern_id}` : "Gate Rejected Candidate", ad);
+                    refreshLiveLearning();
+                  },
+                })
+              : null,
+          ])
+        );
+      });
+    } catch (err) {
+      panel.textContent = `Live learning fetch error: ${String(err)}`;
+    }
+  }
+
+  const liveBtn = document.getElementById("btn-live-learning");
+  if (liveBtn) liveBtn.addEventListener("click", refreshLiveLearning);
 
   init();
 })();

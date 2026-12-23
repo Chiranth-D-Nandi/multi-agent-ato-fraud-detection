@@ -224,6 +224,268 @@ def submit_feedback(payload: dict[str, Any]) -> dict[str, Any]:
         db.close()
 
 
+def _build_learning_mgr(db_path: Path):
+    from watchtower.bpv import BPVManager
+    from watchtower.feedback import FeedbackStore
+    from watchtower.learning import LearningManager
+    from watchtower.revocation import RevocationManager
+
+    db = Database(load_settings({"db_backend": "sqlite", "sqlite_db_path": db_path}))
+    lineage = LineageWriter(db)
+    ts_store = TombstoneStore(db, lineage=lineage)
+    rev = RevocationManager(db=db, lineage=lineage)
+    bpv = BPVManager(db=db, lineage=lineage, tombstones=ts_store)
+    fb = FeedbackStore(db, lineage)
+    lm = LearningManager(db=db, lineage=lineage, tombstones=ts_store, bpv=bpv, revocation=rev, feedback=fb)
+    return db, lineage, fb, bpv, lm
+
+
+@app.get("/api/learning/live")
+def learning_live() -> dict[str, Any]:
+    """F1: Return live feedback, candidates, patterns, and recent lineage from active case DB."""
+    db_path = _resolve_case_db()
+    if db_path is None:
+        return {"db": None, "feedback": [], "candidates": [], "patterns": [], "lineage": []}
+    db, lineage, fb, bpv, lm = _build_learning_mgr(db_path)
+    try:
+        with db.connect() as conn:
+            fb_rows = [dict(r) for r in conn.execute("SELECT * FROM feedback ORDER BY created_at DESC LIMIT 50").fetchall()]
+            lin_rows = [dict(r) for r in conn.execute("SELECT * FROM lineage ORDER BY rowid DESC LIMIT 50").fetchall()]
+        return {
+            "db": db_path.name,
+            "feedback": fb_rows,
+            "candidates": [c.__dict__ for c in lm.list()],
+            "patterns": bpv.list_all(),
+            "lineage": lin_rows,
+        }
+    finally:
+        db.close()
+
+
+@app.post("/api/learning/propose")
+def propose_candidate(payload: dict[str, Any]) -> dict[str, Any]:
+    """F1: Propose a learning candidate from confirmed feedback (runs real gate checks)."""
+    db_path = _resolve_case_db()
+    if db_path is None:
+        raise HTTPException(status_code=404, detail="No active case DB found")
+    db, _lineage, fb, _bpv, lm = _build_learning_mgr(db_path)
+    try:
+        feedback_ids = list(payload.get("feedback_ids") or [])
+        if not feedback_ids and payload.get("feedback_id"):
+            feedback_ids = [str(payload["feedback_id"])]
+        if not feedback_ids:
+            raise HTTPException(status_code=400, detail="feedback_ids is required")
+
+        ev_ids: list[str] = list(payload.get("evidence_event_ids") or [])
+        if not ev_ids:
+            for fid in feedback_ids:
+                row = fb.get(fid)
+                if row and row.get("event_id") and row["event_id"] not in ev_ids:
+                    ev_ids.append(str(row["event_id"]))
+        text = str(payload.get("text") or "").strip()
+        if not text:
+            cites = " ".join(f"[evt:{e}]" for e in ev_ids[:5])
+            text = f"Confirmed analyst feedback pattern citing {cites}".strip()
+        elif ev_ids and all(f"[evt:{e}]" not in text for e in ev_ids):
+            text = f"{text} " + " ".join(f"[evt:{e}]" for e in ev_ids[:5])
+
+        cand = lm.propose(
+            seed=int(payload.get("seed", 7)),
+            proposed_by=str(payload.get("proposed_by", "analyst_ui")),
+            kind=str(payload.get("kind", "NEW_PATTERN")),
+            text=text,
+            evidence_event_ids=ev_ids,
+            feedback_ids=feedback_ids,
+            session_k=payload.get("session_k"),
+            trace_id=f"trc_propose_{feedback_ids[0]}",
+        )
+        gate_res = lm.gate(cand)
+        return {
+            "ok": True,
+            "candidate_id": cand.candidate_id,
+            "status": cand.status,
+            "gate_preview_allowed": gate_res.allowed,
+            "gate_preview_reason": gate_res.reason,
+            "evidence_event_ids": cand.evidence_event_ids,
+            "feedback_ids": cand.feedback_ids,
+            "text": cand.text,
+            "db": db_path.name,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        db.close()
+
+
+@app.post("/api/learning/candidates/{candidate_id}/approve")
+def approve_candidate(candidate_id: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    """F1: Run real learning gate + BPV promotion on a candidate (never bypasses rejections)."""
+    db_path = _resolve_case_db()
+    if db_path is None:
+        raise HTTPException(status_code=404, detail="No active case DB found")
+    body = payload or {}
+    db, _lineage, _fb, _bpv, lm = _build_learning_mgr(db_path)
+    adapter = LocalMekoAdapter(db_path.parent / "learning_local")
+    try:
+        cand = lm.get(candidate_id)
+        if cand is None:
+            raise HTTPException(status_code=404, detail=f"Candidate {candidate_id} not found")
+        dp = adapter.datapack_create("patterns")
+        pat_id = lm.approve(
+            adapter,
+            cand,
+            datapack_id=dp,
+            seed=int(body.get("seed", 7)),
+            trace_id=str(body.get("trace_id", f"trc_approve_{candidate_id}")),
+            decider=str(body.get("decider", "gate")),
+        )
+        updated = lm.get(candidate_id)
+        return {
+            "ok": True,
+            "candidate_id": candidate_id,
+            "pattern_id": pat_id,
+            "status": updated.status if updated else "approved",
+            "db": db_path.name,
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        adapter.close()
+        db.close()
+
+
+@app.get("/api/cases/{account_id}")
+def get_case_timeline(account_id: str) -> dict[str, Any]:
+    """F4: Stitch events, decisions, feedback, matched patterns, and lineage for one account."""
+    replay = _load_replay()
+    nodes: list[dict[str, Any]] = []
+    agents_seen: set[str] = set()
+    evidence_count = 0
+    terminal_action = "ALLOW"
+    first_signal = ""
+    last_ts = ""
+
+    # Pull matching scenario cards & events from replay.json
+    for s in replay.get("scenarios", []):
+        for ev in s.get("events", []):
+            if ev.get("account_id") == account_id:
+                nodes.append({
+                    "ts": ev.get("ts", ""),
+                    "type": "event",
+                    "label": ev.get("event_type", "event"),
+                    "why": ev.get("payload_text", ""),
+                    "ref_id": ev.get("event_id", ""),
+                    "channel": ev.get("channel", ""),
+                    "scenario_id": s["id"],
+                })
+        for c in s.get("cards", []):
+            ev_ids = list(c.get("evidence_event_ids") or c.get("evidence") or [])
+            if c.get("account_id") == account_id or any(account_id in str(x) for x in c.get("claims", [])):
+                action = str(c.get("action", "ALLOW"))
+                terminal_action = action
+                last_ts = str(c.get("ts", last_ts))
+                agents_seen.update(c.get("agents") or c.get("channels") or [])
+                evidence_count += len(ev_ids)
+                nodes.append({
+                    "ts": c.get("ts", ""),
+                    "type": "decision",
+                    "label": action,
+                    "why": c.get("summary") or (c.get("claims")[0] if c.get("claims") else ""),
+                    "ref_id": c.get("decision_id", ""),
+                    "scenario_id": s["id"],
+                    "evidence_count": len(ev_ids),
+                    "ring_ids": c.get("ring_ids", []),
+                })
+
+    # Enrich from active SQLite case DB (events, feedback, patterns, lineage)
+    db_path = _resolve_case_db()
+    if db_path is not None:
+        db = Database(load_settings({"db_backend": "sqlite", "sqlite_db_path": db_path}))
+        try:
+            with db.connect() as conn:
+                ev_rows = conn.execute(
+                    "SELECT event_id, ts, channel, event_type, payload_text FROM events WHERE account_id = ? ORDER BY ts ASC",
+                    (account_id,),
+                ).fetchall()
+                existing_refs = {n["ref_id"] for n in nodes}
+                for r in ev_rows:
+                    if r["event_id"] not in existing_refs:
+                        nodes.append({
+                            "ts": r["ts"],
+                            "type": "event",
+                            "label": r["event_type"],
+                            "why": r["payload_text"],
+                            "ref_id": r["event_id"],
+                            "channel": r["channel"],
+                        })
+                        if r["channel"]:
+                            agents_seen.add(f"{r['channel']}_agent")
+                fb_rows = conn.execute(
+                    "SELECT feedback_id, ts, outcome, strength, actor, notes FROM feedback WHERE account_id = ? ORDER BY ts ASC",
+                    (account_id,),
+                ).fetchall()
+                for r in fb_rows:
+                    nodes.append({
+                        "ts": r["ts"],
+                        "type": "feedback",
+                        "label": f"{r['outcome']} ({r['strength']})",
+                        "why": f"actor={r['actor']} {r['notes'] or ''}".strip(),
+                        "ref_id": r["feedback_id"],
+                    })
+                pat_rows = conn.execute(
+                    "SELECT pattern_id, valid_from, text FROM patterns WHERE text LIKE ? ORDER BY valid_from ASC",
+                    (f"%{account_id}%",),
+                ).fetchall()
+                for r in pat_rows:
+                    nodes.append({
+                        "ts": r["valid_from"],
+                        "type": "pattern",
+                        "label": f"pattern {r['pattern_id']}",
+                        "why": str(r["text"])[:160],
+                        "ref_id": r["pattern_id"],
+                    })
+                lin_rows = conn.execute(
+                    "SELECT ts, action, outcome, actor, ref_id, detail FROM lineage WHERE detail LIKE ? ORDER BY ts ASC LIMIT 30",
+                    (f"%{account_id}%",),
+                ).fetchall()
+                for r in lin_rows:
+                    nodes.append({
+                        "ts": r["ts"],
+                        "type": "lineage",
+                        "label": f"{r['action']} ({r['outcome']})",
+                        "why": f"actor={r['actor']}",
+                        "ref_id": r["ref_id"] or "",
+                    })
+        finally:
+            db.close()
+
+    nodes.sort(key=lambda n: str(n.get("ts", "")))
+    if not nodes:
+        raise HTTPException(status_code=404, detail=f"No timeline records found for account {account_id}")
+
+    ev_nodes = [n for n in nodes if n["type"] == "event"]
+    if ev_nodes:
+        first_signal = f"{ev_nodes[0]['label']} {str(ev_nodes[0]['ts'])[11:16]}"
+    if not last_ts:
+        last_ts = str(nodes[-1].get("ts", ""))
+    chain_parts = [n["label"] for n in nodes[:4]]
+    summary = (
+        f"first signal: {first_signal or (chain_parts[0] if chain_parts else 'n/a')} -> "
+        f"{terminal_action} {last_ts[11:16]}, {max(1, len(agents_seen))} agent(s), "
+        f"{max(evidence_count, len(ev_nodes))} evidence piece(s) (rule-generated, LLM_MODE=off)"
+    )
+    return {
+        "account_id": account_id,
+        "summary": summary,
+        "node_count": len(nodes),
+        "terminal_action": terminal_action,
+        "agents": sorted(agents_seen),
+        "nodes": nodes,
+    }
+
+
 # Keep static assets mounted cleanly without shadowing /api routes
 if (STATIC_DIR).exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

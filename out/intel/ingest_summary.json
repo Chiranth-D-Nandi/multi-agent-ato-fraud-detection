@@ -1,0 +1,16 @@
+{
+  "feed": "OpenPhish Community Feed",
+  "source_url": "https://raw.githubusercontent.com/openphish/feed/main/feed.txt",
+  "license": "Non-commercial research (no redistribution)",
+  "redistribution_allowed": false,
+  "terms_url": "https://openphish.com/terms.html",
+  "terms_excerpt": "Permitted for personal, independent, or non-commercial academic research with attribution (openphish.com + access date); redistribution to third parties is prohibited \u2014 raw/sample rows stay gitignored in data/intel/, and only aggregate counts are committed.",
+  "retrieved_at": "2026-12-23T07:39:31.660513+00:00",
+  "fetched": 300,
+  "egap_accepted": 299,
+  "egap_rejected": 1,
+  "reasons_breakdown": {
+    "PII_FILTER": 1
+  },
+  "note": "URLhaus public downloads returned HTTP 410 Gone and PhishTank returned HTTP 429 on 2026-12-23; OpenPhish Community Feed returned HTTP 200. Only aggregate counts are committed."
+}

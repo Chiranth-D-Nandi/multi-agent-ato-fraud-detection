@@ -1,8 +1,8 @@
 UI QA MATRIX REPORT — LOCAL
 Target: http://127.0.0.1:8080
-Timestamp: 2026-12-22T19:04:50.277Z
+Timestamp: 2026-12-23T07:43:10.189Z
 
-[PASS] scenarios loaded: 8 (S1, S2, S3, S4, S5, S6, S7, S8)
+[PASS] scenarios loaded: 9 (S1, S2, S3, S4, S5, S6, S7, S8, S9)
 [PASS] scenario=S1 replay_cards=5
 [PASS] scenario=S2 replay_cards=7
 [PASS] scenario=S3 replay_cards=3
@@ -11,7 +11,10 @@ Timestamp: 2026-12-22T19:04:50.277Z
 [PASS] scenario=S6 replay_cards=0
 [PASS] scenario=S7 replay_cards=1
 [PASS] scenario=S8 replay_cards=1
-[PASS] evidence chip drawer opened on S1 (len=517)
+[PASS] scenario=S9 replay_cards=1
+[PASS] S9 inline SVG ring graph rendered (count=1)
+[PASS] ring chip drawer opened on S9 (len=2665)
+[PASS] case timeline drawer opened via acct: chip (len=3691)
 [PASS] replay controls (step, reset, play, reset) exercised
 [PASS] tab=replay rendered
 [PASS] tab=traces rendered
@@ -19,7 +22,7 @@ Timestamp: 2026-12-22T19:04:50.277Z
 [PASS] tab=learning rendered
 [PASS] tab=benchmark rendered
 [PASS] tab=architecture rendered
-[PASS] toggle-60s claims: 50 -> 38
+[PASS] toggle-60s claims: 52 -> 40
 [PASS] memory subtab=signals
 [PASS] memory subtab=patterns
 [PASS] memory subtab=tombstones

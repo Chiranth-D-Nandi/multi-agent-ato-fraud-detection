@@ -42,3 +42,9 @@
   4. `src/watchtower/db.py:790` — identical allow-listed `table` query on the SQLite branch.
 - **Fairness slice audit (`out/external/cc2026_fairness.json`):** Measured on synthetic third-party data (CC2026, total ATO `n=447`). Small slice counts (especially `Other` gender `ato_n=8` and individual states `ato_n=10–17`) make recall deltas noisy. This is a methodology demonstration, **not** a fairness certification.
 - **Coverage & pip-audit:** Coverage (`79%` line coverage across `src/watchtower`) is measured via `pytest --cov=watchtower`. `pip-audit` initially flagged `CVE-2025-71176` (`PYSEC-2026-1845`) in dev dependency `pytest 8.4.2`; upgraded `requirements.txt` to `pytest>=9.0.3,<10` and re-verified (`0` known vulnerabilities across all scanned dependencies in `out/scores/pip_audit_summary.json`).
+
+## Feature Push (F1–F4) Disclosures
+- **Interactive Learning Loop (F1):** The Control Room's "Confirm fraud" / "False positive" / "Propose pattern" / "Approve" actions run the **exact same** anti-forgery checks, learning gate, and `bpv.promote` path as the benchmark harness (no bypasses, no demo mode).
+- **Promo-Abuse Scenario S9 (F2):** `S9` is a self-contained scenario demonstrating `q9_promo_ring.sql` and inline SVG hub-and-spoke rendering; it is **not** a new benchmark arm (`out/raw/results.csv` untouched).
+- **Threat-Intel Sample (F3):** Real domains from **OpenPhish Community Feed** (`2026-12-23`, non-commercial research, no redistribution) stay gitignored in `data/intel/`; only aggregate EGAP counts are committed (`out/intel/ingest_summary.json`).
+- **Case Timeline Summary (F4):** The one-line kill-chain summary in `GET /api/cases/{account_id}` is deterministically rule-generated from real event/decision fields — no LLM runs (`LLM_MODE=off`).
