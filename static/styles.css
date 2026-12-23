@@ -194,8 +194,6 @@ button:hover, select:hover, .btn-link:hover, button:focus-visible, select:focus-
   flex-direction: column;
   gap: 0.5rem;
   min-height: 360px;
-  max-height: 520px;
-  overflow-y: auto;
   contain: layout;
 }
 
