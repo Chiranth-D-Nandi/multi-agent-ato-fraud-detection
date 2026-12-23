@@ -1,10 +1,10 @@
 # External-Data Validation
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 ## Honesty Framing
 
-These are **third-party, independently generated published datasets** — not our generator, with external ground-truth labels we did not plant. They are **not** real user data and we never describe them as unqualified "real-world data":
+These are **third-party, independently generated published datasets**: not our generator, with external ground-truth labels we did not plant. They are **not** real user data and we never describe them as unqualified "real-world data":
 
 - **CC2026** (`mohan13krishna/Credit-Card-Fraud-Detection-Dataset-2026`, `CC0-1.0`): synthetic tabular transactions calibrated against published industry statistics.
 - **PaySim** (`ealaxi/paysim1` mirror `vitaliy-sharandin/synthetic-fraud-detection`, `CC BY-SA 4.0`): calibrated on one month of real mobile-money logs (Lopez-Rojas, Elmir, & Axelsson, *EMSS 2016*).
@@ -28,7 +28,7 @@ PYTHONPATH=src python scripts/import_external.py --source all
 
 ---
 
-## P1a — ATO-Labeled Transfer Evaluation (CC2026)
+## P1a: ATO-Labeled Transfer Evaluation (CC2026)
 
 Source aggregate: `out/external/cc2026_validation.json` · **Mapping fidelity: `approximated`** (43 columns; tabular rows lack multi-step event/conversation timelines and hardware `device_id`).
 
@@ -60,11 +60,11 @@ Class counts: **447** ATO-labeled rows, **1,608** other-fraud rows, **97,945** l
 | **Legitimate false-block rate** | **0.0656** |
 | Distinct `device_type:browser` cohorts (`>=3` accounts) | 13 / 13 |
 
-*What this means:* Without tuning thresholds or learning from feedback, Arm C's multi-channel composite logic flags **79.64%** of ATO-labeled rows (`STEP_UP` or `BLOCK`) while falsely blocking **6.56%** of legitimate rows — higher false-positive pressure than our synthetic stream because the `approximated` mapping lacks login-event timelines and hardware device IDs.
+*What this means:* Without tuning thresholds or learning from feedback, Arm C's multi-channel composite logic flags **79.64%** of ATO-labeled rows (`STEP_UP` or `BLOCK`) while falsely blocking **6.56%** of legitimate rows: higher false-positive pressure than our synthetic stream because the `approximated` mapping lacks login-event timelines and hardware device IDs.
 
 ---
 
-## P1b — Mule-Hub Fraud-Ring Detection (PaySim)
+## P1b: Mule-Hub Fraud-Ring Detection (PaySim)
 
 Source aggregate: `out/external/paysim_rings.json`.
 
@@ -86,11 +86,11 @@ Source aggregate: `out/external/paysim_rings.json`.
 | Max ring members | 73 |
 | Mean ring members | 8.24 |
 
-*What this means:* Fan-in destination hubs alone have low fraud purity (**1.12%**) because high-volume cash-out agents and legitimate merchants also receive transfers from many accounts — reinforcing Watchtower's design choice that SQL rings are **attached evidence, never a standalone block rule**.
+*What this means:* Fan-in destination hubs alone have low fraud purity (**1.12%**) because high-volume cash-out agents and legitimate merchants also receive transfers from many accounts: reinforcing Watchtower's design choice that SQL rings are **attached evidence, never a standalone block rule**.
 
 ---
 
-## P1c — Temporal Drift Validation (PaySim)
+## P1c: Temporal Drift Validation (PaySim)
 
 Source aggregate: `out/external/paysim_drift.json`. Thresholds: `PSI >= 0.2` or `KS >= 0.25`, with relative delta guard `>= 0.15`.
 
@@ -103,9 +103,9 @@ Source aggregate: `out/external/paysim_drift.json`. Thresholds: `PSI >= 0.2` or 
 
 ---
 
-## P4 — Fairness Slice Audit (CC2026)
+## P4: Fairness Slice Audit (CC2026)
 
-Source aggregate: `out/external/cc2026_fairness.json`. **Honest frame:** Measured on synthetic third-party data with small ATO slice counts (total ATO `n=447`). This is a **methodology demonstration**, **not** a fairness certification — we never claim the model is "fair"; we publish measured slice metrics and max−min deltas.
+Source aggregate: `out/external/cc2026_fairness.json`. **Honest frame:** Measured on synthetic third-party data with small ATO slice counts (total ATO `n=447`). This is a **methodology demonstration**, **not** a fairness certification: we never claim the model is "fair"; we publish measured slice metrics and max−min deltas.
 
 ### `customer_gender`
 
@@ -145,14 +145,14 @@ Max−min deltas: recall Δ **`0.3517`**, false-block-rate Δ **`0.0134`**.
 
 ---
 
-## F3 — Threat-Intel Ingestion (OpenPhish Community Feed)
+## F3: Threat-Intel Ingestion (OpenPhish Community Feed)
 
 Source aggregate: `out/intel/ingest_summary.json` · Refresh script: `scripts/intel_refresh.py` (direct HTTP, no Firecrawl).
 
 ### License Gate & Redistribution Policy
 - **Selected feed:** **OpenPhish Community Feed** (`https://raw.githubusercontent.com/openphish/feed/main/feed.txt`)
 - **Terms URL:** `https://openphish.com/terms.html` (retrieved `2026-12-23`)
-- **Terms excerpt:** Permitted for personal, independent, or non-commercial academic research with attribution (`openphish.com` + access date); **no redistribution** to third parties — raw/sample rows stay gitignored under `data/intel/`, and **only aggregate counts** are committed.
+- **Terms excerpt:** Permitted for personal, independent, or non-commercial academic research with attribution (`openphish.com` + access date); **no redistribution** to third parties: raw/sample rows stay gitignored under `data/intel/`, and **only aggregate counts** are committed.
 - *Feed availability note (2026-12-23):* URLhaus public unauthenticated downloads returned `HTTP 410 Gone`, and PhishTank returned `HTTP 429 Too Many Requests`; OpenPhish Community Feed returned `HTTP 200`.
 
 | Metric | Value |
@@ -161,7 +161,7 @@ Source aggregate: `out/intel/ingest_summary.json` · Refresh script: `scripts/in
 | Accepted by EGAP `threat_url` gate | **299** |
 | Rejected by EGAP `threat_url` gate | **1** (`PII_FILTER: 1`) |
 
-*What this means:* Live attacker infrastructure is normalized to domain + path SHA-256 hash features and screened by the EGAP gate before storage — and the gate genuinely rejected **1** real feed item matching `PII_FILTER`.
+*What this means:* Live attacker infrastructure is normalized to domain + path SHA-256 hash features and screened by the EGAP gate before storage: and the gate genuinely rejected **1** real feed item matching `PII_FILTER`.
 
 ---
 

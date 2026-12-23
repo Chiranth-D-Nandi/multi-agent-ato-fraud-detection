@@ -72,4 +72,4 @@ def format_signal_text(
     window: str,
 ) -> str:
     ev_str = " ".join(f"[evt:{eid}]" for eid in event_ids[:5])
-    return f"{kind}: {account_id} — {human_fact}. Evidence: {ev_str} | window={window}"
+    return f"{kind}: {account_id}: {human_fact}. Evidence: {ev_str} | window={window}"

@@ -612,7 +612,7 @@ def run_sessions_benchmark(
 
 def render_temporal_md(summary: dict[str, Any]) -> str:
     lines = [
-        "# Temporal Evaluation — Sessionized Adaptive Benchmark",
+        "# Temporal Evaluation: Sessionized Adaptive Benchmark",
         "",
         f"> {HONESTY_BANNER}",
         "",
@@ -635,7 +635,7 @@ def render_temporal_md(summary: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "> **What this means:** F1 is already perfect for Arm C in both windows — the learning shows up in interception timing (`3/3 → 0/3` on revoke), not in F1. Arm A intercepts at confirm via an unconditional `step_up` (overblocks every legit reset); Arm C's V2 intercept is pattern-driven (ablation: R3 reverts to 0 when revoked). Background traffic in `generator/sessions.py` intentionally shifts from login-heavy (S1–S2) to support-heavy (S3–S6) so drift detectors can be evaluated on both stationary and shifted regimes.",
+            "> **What this means:** F1 is already perfect for Arm C in both windows: the learning shows up in interception timing (`3/3 → 0/3` on revoke), not in F1. Arm A intercepts at confirm via an unconditional `step_up` (overblocks every legit reset); Arm C's V2 intercept is pattern-driven (ablation: R3 reverts to 0 when revoked). Background traffic in `generator/sessions.py` intentionally shifts from login-heavy (S1–S2) to support-heavy (S3–S6) so drift detectors can be evaluated on both stationary and shifted regimes.",
             "",
             "## Per-Session Arm C Results",
             "",
@@ -675,7 +675,7 @@ def render_temporal_md(summary: dict[str, Any]) -> str:
         on = r4["memory_on_arm_c"]
         lines.extend(
             [
-                "## R4 — Postgres-Only Ablation (`memory OFF` vs `memory ON`, 10 seeds)",
+                "## R4: Postgres-Only Ablation (`memory OFF` vs `memory ON`, 10 seeds)",
                 "",
                 "> Closes the rival-admitted gap (*\"We did not run a Postgres-only ablation\"*). Measured via `audit/run_r4_ablation.py` → `out/sessions/ablation_postgres_only.json`.",
                 "",

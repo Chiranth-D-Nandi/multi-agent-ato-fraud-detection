@@ -1,4 +1,4 @@
-"""Scenario S9: Promo-abuse farm ring (F2 — promo_redeem, coupon_stack, referral_bonus)."""
+"""Scenario S9: Promo-abuse farm ring (F2: promo_redeem, coupon_stack, referral_bonus)."""
 
 from __future__ import annotations
 

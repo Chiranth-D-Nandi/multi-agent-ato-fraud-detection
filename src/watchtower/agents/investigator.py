@@ -1,4 +1,4 @@
-"""Lead Investigator — composite cross-channel adjudication and Q6 pattern recall."""
+"""Lead Investigator: composite cross-channel adjudication and Q6 pattern recall."""
 
 from __future__ import annotations
 
@@ -242,10 +242,10 @@ class LeadInvestigator:
         memory_shortfall = (len(recent_sigs) == 0) and (len(matched_patterns) == 0)
         if memory_shortfall:
             claims.append(
-                "Memory shortfall: no shared signals or live patterns relevant here — "
+                "Memory shortfall: no shared signals or live patterns relevant here: "
                 "decision rests on per-channel SQL checks or single-event rules."
             )
-            summary = f"NO MEMORY HIT — We {action.upper()} because {reason}."
+            summary = f"NO MEMORY HIT: We {action.upper()} because {reason}."
             ctx.lineage.log(
                 trace_id=trc_id,
                 decision_id=dec_id,

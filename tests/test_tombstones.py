@@ -54,7 +54,7 @@ def test_tombstone_restore_reruns_egap(tmp_path: Path) -> None:
     assert not retry.allowed and retry.reason == "PII_FILTER"
 
     # Fixed citation restore succeeds and marks restored
-    fixed_text = f"LOGIN_ANOMALY: {login_ev['account_id']} — recovered. Evidence: [evt:{login_ev['event_id']}]"
+    fixed_text = f"LOGIN_ANOMALY: {login_ev['account_id']}: recovered. Evidence: [evt:{login_ev['event_id']}]"
     tmb_fix = tombstones.create(
         layer="l1",
         ref_type="signal",

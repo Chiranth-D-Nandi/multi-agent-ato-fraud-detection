@@ -1,6 +1,6 @@
-# Decision Explanation — `dec_C_s9_7_01` (S9: Promo-abuse farm ring (q9_promo_ring))
+# Decision Explanation: `dec_C_s9_7_01` (S9: Promo-abuse farm ring (q9_promo_ring))
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 - **Account / Entity ID:** `acct_9001`
 - **Final Action:** **`STEP_UP`**

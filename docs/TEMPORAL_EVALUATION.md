@@ -1,6 +1,6 @@
-# Temporal Evaluation — Sessionized Adaptive Benchmark
+# Temporal Evaluation: Sessionized Adaptive Benchmark
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 - **Mode:** `full` (50 seeds × 3 arms × 6 sessions)
 - **Feedback source:** Simulated analyst confirmation (`source=ground_truth`, `actor=harness`)
@@ -14,7 +14,7 @@
 | Arm B | 23.42 | +0.00 | 0.00 | 1.0000 | 1.0000 | +0.0000 |
 | Arm C | 11.40 | -12.02 | 3.00 | 1.0000 | 1.0000 | +0.0000 |
 
-> **What this means:** F1 is already perfect for Arm C in both windows — the learning shows up in interception timing (`3/3 → 0/3` on revoke), not in F1. Arm A intercepts at confirm via an unconditional `step_up` (overblocks every legit reset); Arm C's V2 intercept is pattern-driven (ablation: R3 reverts to 0 when revoked). Background traffic in `generator/sessions.py` intentionally shifts from login-heavy (S1–S2) to support-heavy (S3–S6) so drift detectors can be evaluated on both stationary and shifted regimes.
+> **What this means:** F1 is already perfect for Arm C in both windows: the learning shows up in interception timing (`3/3 → 0/3` on revoke), not in F1. Arm A intercepts at confirm via an unconditional `step_up` (overblocks every legit reset); Arm C's V2 intercept is pattern-driven (ablation: R3 reverts to 0 when revoked). Background traffic in `generator/sessions.py` intentionally shifts from login-heavy (S1–S2) to support-heavy (S3–S6) so drift detectors can be evaluated on both stationary and shifted regimes.
 
 ## Per-Session Arm C Results
 
@@ -38,7 +38,7 @@
 
 Raw data: `out/sessions/results_sessions.csv`, `out/sessions/summary_sessions.json`, `out/sessions/learning_events.jsonl`.
 
-## R4 — Postgres-Only Ablation (`memory OFF` vs `memory ON`, 10 seeds)
+## R4: Postgres-Only Ablation (`memory OFF` vs `memory ON`, 10 seeds)
 
 > Closes the rival-admitted gap (*"We did not run a Postgres-only ablation"*). Measured via `audit/run_r4_ablation.py` → `out/sessions/ablation_postgres_only.json`.
 

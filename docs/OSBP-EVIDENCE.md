@@ -1,4 +1,4 @@
-# OpenSSF Best Practices — Passing-Level Evidence Pack
+# OpenSSF Best Practices: Passing-Level Evidence Pack
 
 Repository: `https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection` · Submit at: `https://www.bestpractices.dev/en`.
 

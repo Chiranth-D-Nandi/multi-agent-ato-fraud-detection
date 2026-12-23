@@ -2,7 +2,7 @@
 
 Normalizes URLs to domain + path SHA-256 hash features (never stores raw attacker URLs in docs).
 Every item passes through an EGAP-aligned validation gate before entering data/intel/intel_sample.json.
-Direct HTTP fetch only — no Firecrawl/scraping.
+Direct HTTP fetch only: no Firecrawl/scraping.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ FEED_NAME = "OpenPhish Community Feed"
 TERMS_URL = "https://openphish.com/terms.html"
 TERMS_EXCERPT = (
     "Permitted for personal, independent, or non-commercial academic research with attribution "
-    "(openphish.com + access date); redistribution to third parties is prohibited — raw/sample rows "
+    "(openphish.com + access date); redistribution to third parties is prohibited: raw/sample rows "
     "stay gitignored in data/intel/, and only aggregate counts are committed."
 )
 INTEL_SAMPLE_PATH = REPO_ROOT / "data" / "intel" / "intel_sample.json"

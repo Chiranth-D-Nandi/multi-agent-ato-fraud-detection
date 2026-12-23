@@ -23,7 +23,7 @@ def test_local_adapter_round_trip(tmp_path: Path) -> None:
     # Issue #588: newly added memory must be returned immediately on first search
     mem_id = adapter.memory_add(
         dp_sig,
-        "LOGIN_ANOMALY: acct_0001 — 6 failed logins in 10m. Evidence: [evt:evt_7_00001]",
+        "LOGIN_ANOMALY: acct_0001: 6 failed logins in 10m. Evidence: [evt:evt_7_00001]",
         kind="LOGIN_ANOMALY",
         tags=["login", "acct_0001"],
         evidence=["evt_7_00001"],

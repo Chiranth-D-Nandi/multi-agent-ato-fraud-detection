@@ -1,4 +1,4 @@
-"""Evidence-Gated Anti-Poisoning (EGAP) — Section 2.6.1.
+"""Evidence-Gated Anti-Poisoning (EGAP): Section 2.6.1.
 
 Every memory write to the `signals` datapack passes through 7 ordered checks:
   1. Citation format ([evt:evt_...], 1..5 IDs)

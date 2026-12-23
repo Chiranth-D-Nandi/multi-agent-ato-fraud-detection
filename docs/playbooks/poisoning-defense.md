@@ -1,6 +1,6 @@
 # Memory Poisoning Defense & Governance Playbook
 
-## EGAP — Evidence-Gated Anti-Poisoning
+## EGAP: Evidence-Gated Anti-Poisoning
 Every memory write to the `signals` datapack must pass 7 sequential checks:
 1. Citation format (`[evt:evt_<seed>_<seq>]`, 1 to 5 citations).
 2. Event existence in SQL `events` table.
@@ -12,5 +12,5 @@ Every memory write to the `signals` datapack must pass 7 sequential checks:
 
 ## Refusal & Recovery
 - Every refused write produces a `gate_deny` lineage row, a tombstone with the full payload, and a refusal trace card.
-- Restoring a tombstone **always re-runs all EGAP checks** — restore never bypasses the gate.
+- Restoring a tombstone **always re-runs all EGAP checks**: restore never bypasses the gate.
 - Human-in-the-loop pattern promotions require an unexpired approval bound to both `trace_id` and `sha256(canonical_json(request))`.

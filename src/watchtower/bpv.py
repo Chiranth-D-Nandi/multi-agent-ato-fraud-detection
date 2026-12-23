@@ -1,4 +1,4 @@
-"""Bitemporal Pattern Validity (BPV) — Section 2.6.2.
+"""Bitemporal Pattern Validity (BPV): Section 2.6.2.
 
 Encodes validity metadata in BOTH SQL (`patterns`) and memory text headers:
   [P:<pattern_id>] [valid_from=<ISO>] [valid_to=<ISO>|open] [superseded_by=<pat_id>|none] <body>

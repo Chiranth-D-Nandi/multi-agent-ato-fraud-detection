@@ -61,7 +61,7 @@ def test_egap_all_checks_and_poison_refusals(tmp_path: Path) -> None:
     assert not r.allowed and r.reason == "PII_FILTER"
 
     # 7. Valid write succeeds, duplicate fails
-    ok_text = f"LOGIN_ANOMALY: {login_ev['account_id']} — test. Evidence: [evt:{login_ev['event_id']}] | window=10m"
+    ok_text = f"LOGIN_ANOMALY: {login_ev['account_id']}: test. Evidence: [evt:{login_ev['event_id']}] | window=10m"
     r1 = gate.gate_add_signal(adapter, kind="LOGIN_ANOMALY", text=ok_text, event_ids=[login_ev["event_id"]], ts=login_ev["ts"], agent="login_agent", trace_id="t7", datapack_id=dp)
     assert r1.allowed and r1.memory_id is not None
 

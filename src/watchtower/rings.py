@@ -1,4 +1,4 @@
-"""Explainable SQL fraud-ring linkage (Phase 3 Feature B — no graph-ML, no label reads)."""
+"""Explainable SQL fraud-ring linkage (Phase 3 Feature B: no graph-ML, no label reads)."""
 
 from __future__ import annotations
 

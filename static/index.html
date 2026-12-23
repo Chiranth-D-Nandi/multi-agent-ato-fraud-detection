@@ -8,18 +8,17 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
+    <a class="brand brand-link" href="#home">
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M12 2L4 6v6c0 5 3.4 9.5 8 10 4.6-.5 8-5 8-10V6l-8-4z" fill="none" stroke="currentColor" stroke-width="2"/>
         <circle cx="12" cy="11" r="2.5" fill="currentColor"/>
       </svg>
       <div>
         <h1>ATO Watchtower</h1>
-        <p class="subtitle">Account Takeover Watchtower: multi-agent fraud detection with governed shared memory</p>
+        <p class="subtitle">Account Takeover detection for multi-step attacks</p>
       </div>
-    </div>
+    </a>
     <nav class="tabs" aria-label="Control room sections">
-      <a href="#home" class="tab active" data-tab="home">Home</a>
       <a href="#replay" class="tab" data-tab="replay">Replay</a>
       <a href="#traces" class="tab" data-tab="traces">Traces</a>
       <a href="#memory" class="tab" data-tab="memory">Memory &amp; Audit</a>
@@ -29,20 +28,16 @@
     </nav>
   </header>
 
-  <div class="honesty-strip" role="note">
-    <strong>SYNTHETIC</strong>: scripted events. Results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
-  </div>
-
   <main id="app" tabindex="-1">
     <section id="tab-home" class="panel" aria-labelledby="heading-home">
       <div class="panel-header">
         <div>
-          <h2 id="heading-home">Account Takeover Watchtower</h2>
+          <h2 id="heading-home">Watch what the agents remember, and why each decision fired</h2>
           <p class="meta-line">Multi-agent fraud detection with governed shared memory.</p>
         </div>
         <div class="controls">
           <a class="btn-link" href="#home-tour">Open the 5-minute tour</a>
-          <a class="btn-link" href="#replay">Live Control Room tabs</a>
+          <a class="btn-link btn-primary" href="#replay">Live Control Room tabs</a>
         </div>
       </div>
 
@@ -86,10 +81,10 @@
         </ul>
       </div>
 
-      <div class="status-grid" style="margin-bottom:1rem;">
+      <div class="status-grid" style="margin-bottom:0.5rem;">
         <div class="stat-card">
           <div class="label">Research &amp; validation</div>
-          <p>External datasets CC2026 (CC0-1.0) and PaySim (CC BY-SA 4.0) are verified by SHA-256 with balance-leakage columns excluded, plus OpenPhish feed counts screened by the gate (non-commercial, no redistribution). These are independently generated synthetic or simulator datasets, not real customer records.</p>
+          <p>External datasets CC2026 (CC0-1.0) and PaySim (CC BY-SA 4.0) are independently generated synthetic or simulator datasets, verified by SHA-256 with balance-leakage columns excluded, plus OpenPhish feed counts screened by the gate (non-commercial, no redistribution).</p>
         </div>
         <div class="stat-card">
           <div class="label">What is new</div>
@@ -100,6 +95,7 @@
           <p>Over 50 seeds: 12/12 planted ATOs stopped, $143,096.18 protected, 0 false blocks, median 8.08 lead steps. OSSF Scorecard 6.0 / 10, deterministic reruns, and five quality gates (fuzz, fault, mypy, mutation, determinism).</p>
         </div>
       </div>
+      <p class="meta-line" style="margin-bottom:1.25rem;">All events are scripted and seeded. Scores are policy points on those streams, not calibrated probabilities.</p>
 
       <div id="home-tour" class="stat-card" style="margin-bottom:1rem;">
         <h3>The 5-minute tour</h3>
@@ -317,7 +313,6 @@
       <div class="limits-box">
         <h3>Honest Limits &amp; Platform Notes</h3>
         <ul>
-          <li>All events are 100% synthetic (no real PII). Metrics are policy points on seeded streams.</li>
           <li>Meko has no separate decision-log API: SQL <code>lineage</code> is the canonical audit log.</li>
           <li>Learnings promotion is one-way: supersession is modeled via BPV SQL + text header.</li>
           <li>Access scoping is datapack-level because conversations are shared within a datapack.</li>

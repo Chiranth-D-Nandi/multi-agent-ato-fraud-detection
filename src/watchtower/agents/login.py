@@ -1,4 +1,4 @@
-"""Login Agent — owns Q1 login velocity (channel='login')."""
+"""Login Agent: owns Q1 login velocity (channel='login')."""
 
 from __future__ import annotations
 

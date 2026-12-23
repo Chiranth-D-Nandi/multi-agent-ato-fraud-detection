@@ -1,6 +1,6 @@
-# ATO Watchtower — Benchmark Metrics
+# ATO Watchtower: Benchmark Metrics
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 - **Mode:** `full` (50 seeds × 3 arms)
 - **Bootstrap CIs:** 10000 resamples (`random.Random(20261222)`)

@@ -1,8 +1,8 @@
 """P1: External dataset importer & evaluator (direct URLs only; raw data gitignored).
 
 Supports:
-  --source cc2026  (CC0 Credit Card Fraud Detection Dataset 2026 — 100k rows)
-  --source paysim  (CC BY-SA 4.0 PaySim — SHA-256 verified against canonical hash)
+  --source cc2026  (CC0 Credit Card Fraud Detection Dataset 2026: 100k rows)
+  --source paysim  (CC BY-SA 4.0 PaySim: SHA-256 verified against canonical hash)
 
 Outputs aggregates only to out/external/*.json. Never commits raw rows.
 """
@@ -120,7 +120,7 @@ def run_cc2026(eval_rows_limit: int | None = None) -> dict[str, Any]:
             devices_seen[dev_key].add(acct_proxy)
 
             risk_channels: set[str] = set()
-            # Velocity / amount anomaly (transaction channel — Q4 proxy)
+            # Velocity / amount anomaly (transaction channel: Q4 proxy)
             txn_1h = get(row, "transactions_last_1h")
             txn_24h = get(row, "transactions_last_24h")
             amt_raw = get(row, "transaction_amount")
@@ -136,7 +136,7 @@ def run_cc2026(eval_rows_limit: int | None = None) -> dict[str, Any]:
             except ValueError:
                 pass
 
-            # Geo / distance / cross-border anomaly (device channel — Q2/Q5 proxy)
+            # Geo / distance / cross-border anomaly (device channel: Q2/Q5 proxy)
             dist_home = get(row, "distance_from_home_km")
             dist_last = get(row, "distance_from_last_tx_km")
             intl = get(row, "international_transaction")
@@ -152,7 +152,7 @@ def run_cc2026(eval_rows_limit: int | None = None) -> dict[str, Any]:
             except ValueError:
                 pass
 
-            # Night / card-not-present / no-chip-no-pin auth anomaly (login channel — Q1 proxy)
+            # Night / card-not-present / no-chip-no-pin auth anomaly (login channel: Q1 proxy)
             hr_raw = get(row, "transaction_hour")
             card_present = get(row, "card_present")
             used_chip = get(row, "used_chip")
@@ -164,7 +164,7 @@ def run_cc2026(eval_rows_limit: int | None = None) -> dict[str, Any]:
             if is_night and card_present == "0" and used_chip == "0" and used_pin == "0":
                 risk_channels.add("login")
 
-            # Prior friction / account history anomaly (support channel — approximated Q3 proxy)
+            # Prior friction / account history anomaly (support channel: approximated Q3 proxy)
             declined = get(row, "num_declined_last_30d")
             chargebacks = get(row, "num_chargebacks_ever")
             try:
@@ -248,7 +248,7 @@ def run_cc2026(eval_rows_limit: int | None = None) -> dict[str, Any]:
         "limitations": [
             "Mapping is approximated: tabular transaction rows lack multi-step conversation/event timelines.",
             "Device fingerprint is proxied by device_type:browser tuple rather than hardware device_id.",
-            "Calibrated against published industry statistics — NOT real user PII or live traffic.",
+            "Calibrated against published industry statistics: NOT real user PII or live traffic.",
             "Evaluates Arm C composite rule transfer without cross-session learning/feedback.",
         ],
     }
@@ -657,7 +657,7 @@ def run_cc2026_fairness(top_n_states: int = 5) -> dict[str, Any]:
         "total_ato_n": total_ato,
         "age_bands_definition": "18-29, 30-44, 45-59, 60+",
         "state_grouping_definition": f"top {top_n_states} states by row count ({', '.join(sorted(top_states))}) + Other",
-        "framing": "Measured on synthetic third-party data with small ATO slice counts (total ATO n=447). Methodology demonstration only — NOT a fairness certification.",
+        "framing": "Measured on synthetic third-party data with small ATO slice counts (total ATO n=447). Methodology demonstration only: NOT a fairness certification.",
         "dimensions": dimensions_out,
     }
     OUT_EXT.mkdir(parents=True, exist_ok=True)

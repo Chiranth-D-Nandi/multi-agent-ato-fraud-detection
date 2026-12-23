@@ -56,7 +56,7 @@ CI_METRICS = [
 ]
 
 HONESTY_BANNER = (
-    "SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, "
+    "SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, "
     "not calibrated probabilities on real traffic."
 )
 
@@ -213,7 +213,7 @@ def run_benchmark(
 
 def render_summary_md(summary: dict[str, Any]) -> str:
     lines = [
-        "# ATO Watchtower — Benchmark Metrics",
+        "# ATO Watchtower: Benchmark Metrics",
         "",
         f"> {HONESTY_BANNER}",
         "",

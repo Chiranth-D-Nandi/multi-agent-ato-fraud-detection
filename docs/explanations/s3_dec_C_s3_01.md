@@ -1,6 +1,6 @@
-# Decision Explanation — `dec_C_s3_01` (S3: Poisoning refusal (EGAP))
+# Decision Explanation: `dec_C_s3_01` (S3: Poisoning refusal (EGAP))
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 - **Account / Entity ID:** `acct_0009`
 - **Final Action:** **`DENY`**

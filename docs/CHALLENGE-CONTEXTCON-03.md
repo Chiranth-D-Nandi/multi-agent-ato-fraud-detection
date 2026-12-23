@@ -1,8 +1,8 @@
-# ContextCon Challenge 03 — Objective Mapping ("Remember the Attacker")
+# ContextCon Challenge 03: Objective Mapping ("Remember the Attacker")
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
-Core causal evaluations run on **seeded synthetic streams (~2,000 events per seed stream)** where controlled planting enables exact ablations (`R1 → R4`). The **50,000-event** test in `out/perf/load_smoke.json` is a **separate scalability benchmark** (local SQLite), and **CC2026 / PaySim / OpenPhish** in [EXTERNAL-VALIDATION.md](EXTERNAL-VALIDATION.md) are **additive third-party / threat-intel checks** — never described as "real customer traffic."
+Core causal evaluations run on **seeded synthetic streams (~2,000 events per seed stream)** where controlled planting enables exact ablations (`R1 → R4`). The **50,000-event** test in `out/perf/load_smoke.json` is a **separate scalability benchmark** (local SQLite), and **CC2026 / PaySim / OpenPhish** in [EXTERNAL-VALIDATION.md](EXTERNAL-VALIDATION.md) are **additive third-party / threat-intel checks**: never described as "real customer traffic."
 
 | Challenge Objective | Implementation Path | Evidence File / Command | What a Judge Should Look At |
 |---|---|---|---|

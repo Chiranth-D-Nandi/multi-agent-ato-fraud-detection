@@ -16,7 +16,7 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
     ? path.resolve(__dirname, '../audit/ui_deployed_report.txt')
     : path.resolve(__dirname, '../audit/ui_matrix_report.txt');
   const lines: string[] = [
-    `UI QA MATRIX REPORT — ${DEPLOYED_URL ? 'DEPLOYED' : 'LOCAL'}`,
+    `UI QA MATRIX REPORT: ${DEPLOYED_URL ? 'DEPLOYED' : 'LOCAL'}`,
     `Target: ${target}`,
     `Timestamp: ${new Date().toISOString()}`,
     '',
@@ -45,7 +45,9 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   await page.goto(target, { waitUntil: 'networkidle' });
   await page.waitForSelector('#scenario-select option', { state: 'attached' });
 
-  // 1. Scenario switcher S1-S9
+  // 1. Switch to Replay tab (Home is default landing view) and exercise S1-S9
+  await page.locator('a[data-tab="replay"]').click();
+  await page.waitForSelector('#tab-replay:not(.hidden)');
   const scenarioValues = await page.locator('#scenario-select option').evaluateAll((els) =>
     els.map((e) => (e as HTMLOptionElement).value)
   );
@@ -113,7 +115,8 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
 
   // 3. Visit every tab + check Traces 60s toggle
   for (const tab of TABS) {
-    await page.locator(`a[data-tab="${tab}"]`).click();
+    const sel = tab === 'home' ? 'a.brand-link' : `a[data-tab="${tab}"]`;
+    await page.locator(sel).click();
     await page.waitForSelector(`#tab-${tab}:not(.hidden)`);
     recordLine(lines, `[PASS] tab=${tab} rendered`);
   }
@@ -155,10 +158,11 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   expect(sgRows).toBeGreaterThanOrEqual(1);
   recordLine(lines, `[PASS] benchmark rows=${bmRows}, sessions_gain_rows=${sgRows}`);
 
-  // 4. Mobile 375x812 viewport check — zero horizontal overflow on every tab
+  // 4. Mobile 375x812 viewport check - zero horizontal overflow on every tab
   await page.setViewportSize({ width: 375, height: 812 });
   for (const tab of TABS) {
-    const tabLink = page.locator(`a[data-tab="${tab}"]`);
+    const sel = tab === 'home' ? 'a.brand-link' : `a[data-tab="${tab}"]`;
+    const tabLink = page.locator(sel);
     await expect(tabLink).toBeVisible();
     await tabLink.click();
     await page.waitForSelector(`#tab-${tab}:not(.hidden)`);

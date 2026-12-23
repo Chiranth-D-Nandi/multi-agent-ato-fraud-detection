@@ -382,7 +382,7 @@ def run(
             signals = agent.on_event(event, ctx, trc_id)
             for sig in signals:
                 if arm == "B":
-                    # Arm B has NO gate — writes directly to single datapack
+                    # Arm B has NO gate: writes directly to single datapack
                     mem_id = adapter.memory_add(
                         signals_dp,
                         sig.text,

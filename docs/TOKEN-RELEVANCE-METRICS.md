@@ -1,6 +1,6 @@
 # Token & Relevance Metrics
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 All token numbers below are **ESTIMATES** computed with the deterministic `ceil(chars / 4)` heuristic (`LLM_MODE=off`, no external tokenizer or per-model pricing claims). Source of truth: `out/perf/token_metrics.json`.
 

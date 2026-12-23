@@ -21,9 +21,9 @@ def render_report(scenario: dict[str, Any], card: dict[str, Any]) -> str:
     claims = list(card.get("claims") or [])
 
     lines = [
-        f"# Decision Explanation — `{card.get('decision_id')}` ({scenario['id']}: {scenario['name']})",
+        f"# Decision Explanation: `{card.get('decision_id')}` ({scenario['id']}: {scenario['name']})",
         "",
-        "> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+        "> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
         "",
         f"- **Account / Entity ID:** `{card.get('account_id', 'n/a')}`",
         f"- **Final Action:** **`{str(card.get('action', 'ALLOW')).upper()}`**",

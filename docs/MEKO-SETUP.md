@@ -1,4 +1,4 @@
-# Meko Setup — Primary Cloud Path & Local Dev Fallback
+# Meko Setup: Primary Cloud Path & Local Dev Fallback
 
 > **Primary integration target:** Meko Cloud MCP (`https://mcp.mekodata.ai/mcp`) via `src/watchtower/adapters/cloud_meko.py`.  
 > **Local offline fallback (`MEKO_MODE=local`):** Dev/CI/offline reproducibility only (`LocalMekoAdapter`, SQLite FTS5 + deterministic BoW cosine). Never misrepresented as cloud Meko.
@@ -13,7 +13,7 @@ MEKO_API_KEY=<your-meko-api-key>             # mko_tkn_... (Authorization: Beare
 MEKO_MCP_URL=https://mcp.mekodata.ai/mcp     # MCP Streamable HTTP / SSE endpoint
 MEKO_DATAPACK_SIGNALS_ID=<uuid>              # signals datapack UUID (channel agents read/write)
 MEKO_DATAPACK_PATTERNS_ID=<uuid>             # patterns datapack UUID (Lead Investigator / gate write only)
-LLM_MODE=off                                 # NullLLM default — no LLM in decision control flow
+LLM_MODE=off                                 # NullLLM default: no LLM in decision control flow
 ```
 
 ## Two-Datapack Governance Topology

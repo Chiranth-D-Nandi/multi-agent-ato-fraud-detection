@@ -1,17 +1,17 @@
 # Benchmark Protocol
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 ## Seeds
-- **Quick (`--quick`):** 10 seeds — `[7, 42, 1337, 101..107]`
-- **Full (`--seeds full`):** 50 seeds — `[7, 42, 1337, 101..147]`
+- **Quick (`--quick`):** 10 seeds: `[7, 42, 1337, 101..107]`
+- **Full (`--seeds full`):** 50 seeds: `[7, 42, 1337, 101..147]`
 
 Every `(seed, arm)` runs on the exact same bit-for-bit reproducible `events_{seed}.jsonl` file (~2,000 events, 12 planted ATO groups, 6 benign lookalikes).
 
 ## Arms
-- **Arm A — Stateless Baseline:** No memory, no cross-event SQL, no pattern recall. Blocks every `password_reset_confirm` (causes false blocks on `ben_legit_reset_04` and misses slow multi-signal attacks).
-- **Arm B — Vector-Only Memory:** Single datapack, FTS5 keyword recall only, no velocity SQL, no patterns datapack, no EGAP gate, no BPV, no revocation. Accepts poisoned writes in Scenario S3.
-- **Arm C — Full ATO Watchtower:** All 5 agents, Q1–Q6 velocity/entity SQL, EGAP gate, BPV supersession, revocation + approval binding, two-datapack separation.
+- **Arm A: Stateless Baseline:** No memory, no cross-event SQL, no pattern recall. Blocks every `password_reset_confirm` (causes false blocks on `ben_legit_reset_04` and misses slow multi-signal attacks).
+- **Arm B: Vector-Only Memory:** Single datapack, FTS5 keyword recall only, no velocity SQL, no patterns datapack, no EGAP gate, no BPV, no revocation. Accepts poisoned writes in Scenario S3.
+- **Arm C: Full ATO Watchtower:** All 5 agents, Q1–Q6 velocity/entity SQL, EGAP gate, BPV supersession, revocation + approval binding, two-datapack separation.
 
 ## Metric Definitions
 - `stopped_before_payout`: Planted ATO groups (of 12) whose payout was blocked or preceded by an earlier `step_up`/`block` alert.

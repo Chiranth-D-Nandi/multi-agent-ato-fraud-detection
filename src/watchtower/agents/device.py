@@ -1,4 +1,4 @@
-"""Device Agent — owns Q2 device fan-out and Q5 geo context (channel='device')."""
+"""Device Agent: owns Q2 device fan-out and Q5 geo context (channel='device')."""
 
 from __future__ import annotations
 

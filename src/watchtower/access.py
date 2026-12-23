@@ -1,6 +1,6 @@
 """Datapack-per-role access separation (Section 2.3 & 2.6.5).
 
-Meko platform fact: access scoping is NOT a wall around memories inside a datapack —
+Meko platform fact: access scoping is NOT a wall around memories inside a datapack -
 conversations are shared with everyone who has access to that datapack.
 Therefore separation MUST be implemented via separate datapacks (`signals` vs `patterns`).
 """
@@ -65,7 +65,7 @@ def enforce_access(
     )
     if not allowed:
         reason = (
-            f"{principal} has no role on the {datapack_name} datapack — "
+            f"{principal} has no role on the {datapack_name} datapack: "
             "access is datapack-scoped because Meko shares conversations with everyone "
             "inside a datapack (documented platform behavior)."
         )

@@ -473,7 +473,7 @@ def generate(seed: int, out_dir: Path | str = "data") -> GenMeta:
     add_raw(ts=ben_base + timedelta(hours=4, minutes=10), aid=aid, event_type="password_reset_request", channel="support", benign_group="ben_legit_reset_04", payload_text="user_0044 legit password reset")
     add_raw(ts=ben_base + timedelta(hours=4, minutes=18), aid=aid, event_type="password_reset_confirm", channel="support", benign_group="ben_legit_reset_04", payload_text="user_0044 confirmed legit reset")
 
-    # ben_family_dev_05 (exactly 2 accounts sharing one device — below fanout 3)
+    # ben_family_dev_05 (exactly 2 accounts sharing one device: below fanout 3)
     fam_dev = device_id(395)
     for offset, fam_aid in enumerate((account_id(45), account_id(46))):
         add_raw(ts=ben_base + timedelta(hours=5, minutes=offset * 15), aid=fam_aid, event_type="new_device", channel="device", did=fam_dev, benign_group="ben_family_dev_05", payload_text="shared household tablet")

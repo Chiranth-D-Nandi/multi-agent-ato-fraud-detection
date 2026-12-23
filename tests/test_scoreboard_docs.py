@@ -59,7 +59,7 @@ def test_scoreboard_matches_committed_scores() -> None:
     assert f"{lh['best-practices']:.2f}" in text
     assert f"{lh['seo']:.2f}" in text
 
-    # OSSF Scorecard (live published summary — after Dependabot jump 5.1 -> 6.0)
+    # OSSF Scorecard (live published summary: after Dependabot jump 5.1 -> 6.0)
     sc = _load("out/scores/scorecard_summary.json")
     after_checks = sc.get("checks_after") or sc["checks"]
     agg = sc.get("aggregate_after") or sc["aggregate"]
@@ -70,7 +70,7 @@ def test_scoreboard_matches_committed_scores() -> None:
     assert f"Token-Permissions {after_checks['Token-Permissions']}" in text
     assert f"Pinned-Dependencies {after_checks['Pinned-Dependencies']}" in text
 
-    # CodeQL (honest status — never assert 0 unless API/page actually returned 0)
+    # CodeQL (honest status: never assert 0 unless API/page actually returned 0)
     cq = _load("out/scores/codeql_summary.json")
     assert cq["status"] == "completed_success"
     assert "401" in text

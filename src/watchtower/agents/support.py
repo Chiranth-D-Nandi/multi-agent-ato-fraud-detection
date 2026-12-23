@@ -1,4 +1,4 @@
-"""Support Agent — owns Q3 reset chain (channel='support')."""
+"""Support Agent: owns Q3 reset chain (channel='support')."""
 
 from __future__ import annotations
 

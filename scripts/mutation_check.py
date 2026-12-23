@@ -42,7 +42,7 @@ def main() -> int:
         if target not in orig:
             skipped += 1
             results.append({"mutant": name, "file": rel_file, "status": "skipped_target_not_found"})
-            lines.append(f"[SKIP] {name} ({rel_file}) — pattern not found")
+            lines.append(f"[SKIP] {name} ({rel_file}): pattern not found")
             continue
 
         with tempfile.TemporaryDirectory() as td:

@@ -574,14 +574,19 @@
   }
 
   function switchTab(tabName) {
-    const valid = ["replay", "traces", "memory", "learning", "benchmark", "architecture"];
-    const target = valid.includes(tabName) ? tabName : "replay";
+    const valid = ["home", "replay", "traces", "memory", "learning", "benchmark", "architecture"];
+    const target = tabName === "home-tour" ? "home" : (valid.includes(tabName) ? tabName : "home");
     valid.forEach((t) => {
-      document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
+      const panel = document.getElementById(`tab-${t}`);
+      if (panel) panel.classList.toggle("hidden", t !== target);
     });
     document.querySelectorAll(".tab").forEach((a) => {
       a.classList.toggle("active", a.getAttribute("data-tab") === target);
     });
+    if (tabName === "home-tour") {
+      const tour = document.getElementById("home-tour");
+      if (tour) tour.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function wireEvents() {

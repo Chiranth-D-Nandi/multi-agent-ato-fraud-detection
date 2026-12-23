@@ -1,4 +1,4 @@
-"""Tests for Bitemporal Pattern Validity (BPV) — Section 2.6.2."""
+"""Tests for Bitemporal Pattern Validity (BPV): Section 2.6.2."""
 
 from __future__ import annotations
 

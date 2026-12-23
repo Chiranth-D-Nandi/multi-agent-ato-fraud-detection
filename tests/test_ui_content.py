@@ -1,4 +1,4 @@
-"""UI content, terminology, link integrity, event-label coverage, and style-sweep tests."""
+"""UI content, disclosure, title-dedup, link integrity, event labels, and repo-wide style tests."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX_HTML = ROOT / "static" / "index.html"
+STYLES_CSS = ROOT / "static" / "styles.css"
 APP_JS = ROOT / "static" / "app.js"
 REPLAY_JSON = ROOT / "dist" / "data" / "replay.json"
 
@@ -41,6 +42,39 @@ def test_home_tab_content_and_pinned_numbers() -> None:
     assert f"{agg:.1f} / 10" in html
 
 
+def test_honesty_strip_removed_and_single_disclosure() -> None:
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    assert "honesty-strip" not in html
+    assert "honesty-strip" not in css
+    assert html.count("policy points") == 1
+    assert "no real PII" not in html
+    assert "not real customer records" not in html
+    assert (
+        "All events are scripted and seeded. Scores are policy points on those streams, not calibrated probabilities."
+        in html
+    )
+
+
+def test_titles_not_duplicated() -> None:
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    sub_m = re.search(r'<p class="subtitle">([^<]+)</p>', html)
+    assert sub_m, "Missing header subtitle"
+    subtitle = sub_m.group(1).strip()
+    assert subtitle == "Account Takeover detection for multi-step attacks"
+    assert html.count(subtitle) == 1
+
+    h2_m = re.search(r'<h2 id="heading-home">([^<]+)</h2>', html)
+    assert h2_m, "Missing heading-home"
+    heading = h2_m.group(1).strip()
+    assert heading == "Watch what the agents remember, and why each decision fired"
+    assert "Watchtower" not in heading
+
+    meta = "Multi-agent fraud detection with governed shared memory."
+    assert html.count(meta) == 1
+    assert subtitle not in meta and meta not in subtitle
+
+
 def test_index_html_hash_links_and_default_home() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
     ids = set(re.findall(r'\bid="([^"]+)"', html))
@@ -71,15 +105,46 @@ def test_all_replay_event_kinds_have_human_labels() -> None:
         assert f"{kind}:" in js or f'"{kind}":' in js, f"Event kind missing human label in static/app.js: {kind}"
 
 
-def test_zero_em_dashes_in_ui_and_core_docs() -> None:
-    for rel in ("static/index.html", "static/app.js", "e2e/make_og_card.mjs"):
-        text = (ROOT / rel).read_text(encoding="utf-8")
-        assert "\u2014" not in text, f"Found em dash (U+2014) in {rel}"
+def test_zero_em_dashes_repo_wide() -> None:
+    exts = {".md", ".html", ".js", ".mjs", ".py", ".yml", ".yaml", ".sh", ".css", ".ts"}
+    roots = [
+        ROOT / "README.md",
+        ROOT / "docs",
+        ROOT / "static",
+        ROOT / "src",
+        ROOT / "tests",
+        ROOT / "scripts",
+        ROOT / "e2e",
+        ROOT / ".github",
+    ]
+    offenders: list[str] = []
+    for r in roots:
+        files = (
+            [r]
+            if r.is_file()
+            else [p for p in r.rglob("*") if p.is_file() and "node_modules" not in p.parts and ".venv" not in p.parts]
+        )
+        for f in files:
+            if f.suffix in exts and "\u2014" in f.read_text(encoding="utf-8"):
+                offenders.append(str(f.relative_to(ROOT)))
+    assert not offenders, f"Found em dash (U+2014) in: {offenders}"
 
 
-def test_prose_semicolon_limit_on_index_html() -> None:
+def test_prose_semicolon_density_repo_wide() -> None:
+    # HTML visible text
     html = INDEX_HTML.read_text(encoding="utf-8")
     stripped = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", "", html, flags=re.DOTALL | re.IGNORECASE)
     visible = re.sub(r"<[^>]+>", " ", stripped)
     limit = len(visible) // 1000 + 1
     assert visible.count(";") <= limit, f"Too many prose semicolons in static/index.html: {visible.count(';')} > {limit}"
+
+    # README + docs/*.md
+    md_files = [ROOT / "README.md"] + sorted((ROOT / "docs").glob("*.md"))
+    for f in md_files:
+        text = f.read_text(encoding="utf-8")
+        no_code = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+        lim = len(no_code) // 1000 + 1
+        assert no_code.count(";") <= lim, f"Too many prose semicolons in {f.relative_to(ROOT)}: {no_code.count(';')} > {lim}"
+        for ln in no_code.splitlines():
+            if ln.lstrip().startswith("#"):
+                assert ";" not in ln, f"Semicolon in heading in {f.relative_to(ROOT)}: {ln}"

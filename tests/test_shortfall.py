@@ -21,7 +21,7 @@ def test_shortfall_on_fresh_account_and_false_on_s1_block(tmp_path: Path) -> Non
     # Early allow decisions with no shared signals must carry memory_shortfall=True
     shortfall_cards = [c for c in res.trace_cards if c.get("memory_shortfall") is True]
     assert len(shortfall_cards) >= 1
-    assert shortfall_cards[0]["summary"].startswith("NO MEMORY HIT —")
+    assert shortfall_cards[0]["summary"].startswith("NO MEMORY HIT:")
     assert any("Memory shortfall:" in cl for cl in shortfall_cards[0]["claims"])
 
     # Lineage records shortfall memory_search rows

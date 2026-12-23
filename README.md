@@ -1,11 +1,11 @@
 # ATO Watchtower
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection)
 
-**Live Control Room:** https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/ — **no sign-in, no keys, runs offline by default.**
+**Live Control Room:** https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/: **no sign-in, no keys, runs offline by default.**
 
-**Result: 12/12 planted ATOs stopped, \$143,096.18 protected, 0 false blocks across 50 seeds — and remove the memory → 0 of 3 follow-up attacks intercepted.**
+**Result: 12/12 planted ATOs stopped, \$143,096.18 protected, 0 false blocks across 50 seeds: and remove the memory → 0 of 3 follow-up attacks intercepted.**
 
-> SYNTHETIC — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> SYNTHETIC: scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 
 ## The attack, narrated
 
@@ -15,16 +15,16 @@ Judging focus: *can a judge who has never seen the system explain one decision f
 
 ## For judges: 5-minute tour (no keys needed)
 
-1. **Results** — open [docs/METRICS.md](docs/METRICS.md) to inspect the 3-arm, 50-seed table (Arm C vs stateless baseline).
-2. **One decision, end to end** — open the [Control Room `#traces`](https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/#traces), pick `dec_C_s5_01`, read the one-sentence explanation, and toggle the 60-second full trace.
+1. **Results**: open [docs/METRICS.md](docs/METRICS.md) to inspect the 3-arm, 50-seed table (Arm C vs stateless baseline).
+2. **One decision, end to end**: open the [Control Room `#traces`](https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/#traces), pick `dec_C_s5_01`, read the one-sentence explanation, and toggle the 60-second full trace.
 
 ![Decision Traces view showing plain-language cards and clickable evidence chips](docs/screenshots/traces.png)
 
-3. **The ablation that proves memory matters** — open [docs/TEMPORAL_EVALUATION.md](docs/TEMPORAL_EVALUATION.md) (`R3`/`R4`): revoke the learned pattern → interception reverts to `0`.
-4. **What Meko does in this repo** — open [docs/MEKO-USAGE.md](docs/MEKO-USAGE.md) for the 7 primitives matrix and setup details ([docs/MEKO-SETUP.md](docs/MEKO-SETUP.md)).
-5. **External validation** — open [docs/EXTERNAL-VALIDATION.md](docs/EXTERNAL-VALIDATION.md) for CC2026 + PaySim with SHA-256 pins and OpenPhish feed counts.
-6. **Everything we cannot do** — open [docs/HONESTY.md](docs/HONESTY.md) for limits; read before you score.
-7. **Reproduce it** — run the 3-command quickstart below.
+3. **The ablation that proves memory matters**: open [docs/TEMPORAL_EVALUATION.md](docs/TEMPORAL_EVALUATION.md) (`R3`/`R4`): revoke the learned pattern → interception reverts to `0`.
+4. **What Meko does in this repo**: open [docs/MEKO-USAGE.md](docs/MEKO-USAGE.md) for the 7 primitives matrix and setup details ([docs/MEKO-SETUP.md](docs/MEKO-SETUP.md)).
+5. **External validation**: open [docs/EXTERNAL-VALIDATION.md](docs/EXTERNAL-VALIDATION.md) for CC2026 + PaySim with SHA-256 pins and OpenPhish feed counts.
+6. **Everything we cannot do**: open [docs/HONESTY.md](docs/HONESTY.md) for limits; read before you score.
+7. **Reproduce it**: run the 3-command quickstart below.
 
 ## Where each rubric criterion is proved
 
@@ -40,13 +40,13 @@ Judging focus: *can a judge who has never seen the system explain one decision f
 ![ATO Watchtower Learning Loop tab showing feedback, candidate gate, and reuse](docs/screenshots/learning.png)
 
 > **Limits, in one place**
-> - Synthetic, scripted streams — policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+> - Synthetic, scripted streams: policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
 > - Default runs are local (`MEKO_MODE=local`, `LLM_MODE=off`); cloud SSE handshake is documented in [docs/MEKO-USAGE.md](docs/MEKO-USAGE.md) and [docs/HONESTY.md](docs/HONESTY.md).
 > - Perf figures are SQLite local-dev scope ([out/perf/load_smoke.json](out/perf/load_smoke.json)); local PostgreSQL 16 was unavailable for the 50k load test.
-> - Third-party datasets: CC2026 (`CC0-1.0`) and PaySim (`CC BY-SA 4.0`), SHA-pinned, independently generated synthetic/simulator datasets — not real customer records.
+> - Third-party datasets: CC2026 (`CC0-1.0`) and PaySim (`CC BY-SA 4.0`), SHA-pinned, independently generated synthetic/simulator datasets: not real customer records.
 > - Full list: [docs/HONESTY.md](docs/HONESTY.md).
 
-## Results — shared memory vs stateless baseline
+## Results: shared memory vs stateless baseline
 
 | Metric | Stateless / static baseline | Shared memory (this repo) |
 |---|---:|---:|
@@ -117,4 +117,4 @@ Every command above is exercised by CI on every push.
 - [Playbooks](docs/playbooks/ato-playbook.md)
 
 ## License
-Apache-2.0 — see [LICENSE](LICENSE).
+Apache-2.0: see [LICENSE](LICENSE).

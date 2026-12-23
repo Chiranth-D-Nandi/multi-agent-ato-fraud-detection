@@ -104,7 +104,7 @@ def compute_psi(base: list[float], curr: list[float], *, bins: int = 5, eps: flo
     # Ensure strictly increasing cut points if possible
     uniq_edges = sorted(set(edges))
     if not uniq_edges:
-        # Constant baseline — measure shift via mean difference proxy
+        # Constant baseline: measure shift via mean difference proxy
         mb = sum(base) / len(base)
         mc = sum(curr) / len(curr)
         return round(abs(mc - mb) * 10.0, 4)

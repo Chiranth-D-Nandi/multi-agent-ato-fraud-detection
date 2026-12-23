@@ -1,4 +1,4 @@
-"""Transaction Agent — owns Q4 transaction velocity (channel='transaction')."""
+"""Transaction Agent: owns Q4 transaction velocity (channel='transaction')."""
 
 from __future__ import annotations
 
