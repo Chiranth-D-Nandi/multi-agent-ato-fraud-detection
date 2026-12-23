@@ -1,0 +1,27 @@
+{
+  "tool": "watchtower.generator.events double-run",
+  "ran_at": "2026-12-23T08:24:58.653325+00:00",
+  "seeds_checked": [
+    7,
+    42,
+    1337
+  ],
+  "all_identical": true,
+  "results": {
+    "7": {
+      "run1_sha256": "5bbf1fb47277b6a42d11ec2253682906673bf625315a3af244f869e64166a90d",
+      "run2_sha256": "5bbf1fb47277b6a42d11ec2253682906673bf625315a3af244f869e64166a90d",
+      "identical": true
+    },
+    "42": {
+      "run1_sha256": "f369379dc8c2b7dea5e8f4ea8f306adce86ececda2290afc1bde49bb3050cb36",
+      "run2_sha256": "f369379dc8c2b7dea5e8f4ea8f306adce86ececda2290afc1bde49bb3050cb36",
+      "identical": true
+    },
+    "1337": {
+      "run1_sha256": "2bdd5e0167dcea1c2ddbbbd10d4622c641c6d376b785708fb5ab62b01c1423f1",
+      "run2_sha256": "2bdd5e0167dcea1c2ddbbbd10d4622c641c6d376b785708fb5ab62b01c1423f1",
+      "identical": true
+    }
+  }
+}

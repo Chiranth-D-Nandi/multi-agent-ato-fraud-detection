@@ -1,0 +1,58 @@
+{
+  "tool": "scripts/mutation_check.py (scoped governance core; mutmut requires POSIX fork)",
+  "ran_at": "2026-12-23T08:27:06.001837+00:00",
+  "killed": 6,
+  "survived": 0,
+  "skipped": 2,
+  "evaluated": 6,
+  "kill_rate_pct": 100.0,
+  "mutants": [
+    {
+      "mutant": "egap_citation_upper_bound",
+      "file": "src/watchtower/egap.py",
+      "test": "tests/test_egap.py",
+      "status": "killed"
+    },
+    {
+      "mutant": "egap_ts_window_check",
+      "file": "src/watchtower/egap.py",
+      "test": "tests/test_egap.py",
+      "status": "killed"
+    },
+    {
+      "mutant": "egap_pii_filter_bypass",
+      "file": "src/watchtower/egap.py",
+      "test": "tests/test_egap.py",
+      "status": "killed"
+    },
+    {
+      "mutant": "egap_dup_check_bypass",
+      "file": "src/watchtower/egap.py",
+      "test": "tests/test_egap.py",
+      "status": "killed"
+    },
+    {
+      "mutant": "egap_not_found_bypass",
+      "file": "src/watchtower/egap.py",
+      "test": "tests/test_egap.py",
+      "status": "killed"
+    },
+    {
+      "mutant": "rev_hash_mismatch_bypass",
+      "file": "src/watchtower/revocation.py",
+      "status": "skipped_target_not_found"
+    },
+    {
+      "mutant": "bpv_already_superseded",
+      "file": "src/watchtower/bpv.py",
+      "status": "skipped_target_not_found"
+    },
+    {
+      "mutant": "bpv_open_marker",
+      "file": "src/watchtower/bpv.py",
+      "test": "tests/test_bpv.py",
+      "status": "killed"
+    }
+  ],
+  "evidence_path": "audit/mutation_report.txt"
+}

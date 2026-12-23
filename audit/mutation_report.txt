@@ -1,0 +1,13 @@
+SCOPED GOVERNANCE MUTATION REPORT (egap.py, bpv.py, revocation.py)
+Ran at: 2026-12-23T08:26:45.098672+00:00
+
+[KILLED] egap_citation_upper_bound (src/watchtower/egap.py vs tests/test_egap.py)
+[KILLED] egap_ts_window_check (src/watchtower/egap.py vs tests/test_egap.py)
+[KILLED] egap_pii_filter_bypass (src/watchtower/egap.py vs tests/test_egap.py)
+[KILLED] egap_dup_check_bypass (src/watchtower/egap.py vs tests/test_egap.py)
+[KILLED] egap_not_found_bypass (src/watchtower/egap.py vs tests/test_egap.py)
+[SKIP] rev_hash_mismatch_bypass (src/watchtower/revocation.py) — pattern not found
+[SKIP] bpv_already_superseded (src/watchtower/bpv.py) — pattern not found
+[KILLED] bpv_open_marker (src/watchtower/bpv.py vs tests/test_bpv.py)
+
+TOTAL: killed=6, survived=0, skipped=2, kill_rate=100.0%

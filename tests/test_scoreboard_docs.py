@@ -59,13 +59,16 @@ def test_scoreboard_matches_committed_scores() -> None:
     assert f"{lh['best-practices']:.2f}" in text
     assert f"{lh['seo']:.2f}" in text
 
-    # OSSF Scorecard (live published summary)
+    # OSSF Scorecard (live published summary — after Dependabot jump 5.1 -> 6.0)
     sc = _load("out/scores/scorecard_summary.json")
-    assert f"**{sc['aggregate']} / 10**" in text
-    assert f"Security-Policy {sc['checks']['Security-Policy']}" in text
-    assert f"SAST {sc['checks']['SAST']}" in text
-    assert f"Token-Permissions {sc['checks']['Token-Permissions']}" in text
-    assert f"Pinned-Dependencies {sc['checks']['Pinned-Dependencies']}" in text
+    after_checks = sc.get("checks_after") or sc["checks"]
+    agg = sc.get("aggregate_after") or sc["aggregate"]
+    assert f"**{agg:.1f} / 10**" in text
+    assert f"Dependency-Update-Tool {after_checks['Dependency-Update-Tool']}" in text
+    assert f"Security-Policy {after_checks['Security-Policy']}" in text
+    assert f"SAST {after_checks['SAST']}" in text
+    assert f"Token-Permissions {after_checks['Token-Permissions']}" in text
+    assert f"Pinned-Dependencies {after_checks['Pinned-Dependencies']}" in text
 
     # CodeQL (honest status — never assert 0 unless API/page actually returned 0)
     cq = _load("out/scores/codeql_summary.json")
@@ -81,6 +84,13 @@ def test_scoreboard_matches_committed_scores() -> None:
     assert f"{mp['governance_core_errors']} core / {mp['baseline_errors']} baseline errors" in text
     intel = _load("out/intel/ingest_summary.json")
     assert f"{intel['fetched']} fetched / {intel['egap_accepted']} accepted / {intel['egap_rejected']} rejected" in text
+
+    # Determinism double-run & scoped mutation check
+    det = _load("out/scores/determinism_summary.json")
+    assert det["all_identical"] is True
+    assert f"Deterministic ({len(det['seeds_checked'])}/{len(det['seeds_checked'])} seeds)" in text
+    mut = _load("out/scores/mutation_summary.json")
+    assert f"{mut['killed']}/{mut['evaluated']} killed ({mut['kill_rate_pct']:.1f}%, {mut['survived']} survived, {mut['skipped']} skipped)" in text
 
     # Mandatory footnote present
     assert "Scores we knowingly don't hold" in text

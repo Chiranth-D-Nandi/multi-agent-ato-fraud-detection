@@ -25,5 +25,32 @@
   },
   "evidence_url": "https://securityscorecards.dev/viewer/?uri=github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection",
   "api_url": "https://api.scorecard.dev/projects/github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection",
-  "workflow_run_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/runs/51276362460"
+  "workflow_run_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/runs/51276362460",
+  "aggregate_after": 6,
+  "ran_at_after": "2026-12-23T08:11:36Z",
+  "checks_after": {
+    "Code-Review": 0,
+    "Dangerous-Workflow": 10,
+    "CI-Tests": -1,
+    "Dependency-Update-Tool": 10,
+    "Token-Permissions": 10,
+    "SAST": 10,
+    "Packaging": -1,
+    "Binary-Artifacts": 10,
+    "Maintained": 0,
+    "Security-Policy": 10,
+    "CII-Best-Practices": 0,
+    "License": 9,
+    "Pinned-Dependencies": 3,
+    "Signed-Releases": -1,
+    "Branch-Protection": 0,
+    "Fuzzing": 0,
+    "Contributors": 0,
+    "Vulnerabilities": 10
+  },
+  "a4_diagnosis": {
+    "Maintained": "0/10 \u2014 repository created very recently (<90 days commit cadence)",
+    "CI-Tests": "-1 \u2014 insufficient PR-merged CI history yet (Dependabot PRs now flowing)",
+    "Signed-Releases": "-1 \u2014 gh CLI absent locally; requires human signed tag/release"
+  }
 }

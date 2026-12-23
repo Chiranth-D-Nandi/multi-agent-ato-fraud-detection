@@ -48,3 +48,10 @@
 - **Promo-Abuse Scenario S9 (F2):** `S9` is a self-contained scenario demonstrating `q9_promo_ring.sql` and inline SVG hub-and-spoke rendering; it is **not** a new benchmark arm (`out/raw/results.csv` untouched).
 - **Threat-Intel Sample (F3):** Real domains from **OpenPhish Community Feed** (`2026-12-23`, non-commercial research, no redistribution) stay gitignored in `data/intel/`; only aggregate EGAP counts are committed (`out/intel/ingest_summary.json`).
 - **Case Timeline Summary (F4):** The one-line kill-chain summary in `GET /api/cases/{account_id}` is deterministically rule-generated from real event/decision fields — no LLM runs (`LLM_MODE=off`).
+
+## Environment Blockers & MAX-OUT Status Disclosures
+- **C2 — Dual-backend (PostgreSQL) scalability:** Local PostgreSQL 16 is not running in this environment (`psql` not installed; `127.0.0.1:5432` closed). Scalability figures in `out/perf/load_smoke.json` are **SQLite local-dev only**; no PostgreSQL throughput numbers are claimed or fabricated.
+- **A2 — Hash-pinning (`Pinned-Dependencies`):** `e2e/package-lock.json` commits npm SHA-512 integrity hashes; Python `requirements.txt` uses bounded version ranges (including `hypothesis>=6.100,<7` and `mypy>=1.10`) for Windows/Linux wheel compatibility.
+- **A5 — Signed GitHub Release:** GitHub CLI (`gh`) is not installed in this environment, so tag/attestation signing (`v1.0.0-ctxcon`) requires human execution or `gh` setup.
+- **B2 — Mutation testing:** `mutmut` requires POSIX `fork()` and is unavailable on Windows; `scripts/mutation_check.py` runs isolated single-point semantic mutations across `egap.py`, `bpv.py`, and `revocation.py` (`audit/mutation_report.txt`, `out/scores/mutation_summary.json`).
+- **G — People's Choice share kit:** External sharing assets are omitted until official event promotion rules are confirmed directly (zero rule-breaking).
