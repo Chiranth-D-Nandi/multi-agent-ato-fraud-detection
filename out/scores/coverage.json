@@ -1,0 +1,9 @@
+{
+  "tool": "pytest-cov",
+  "ran_at": "2026-12-23T07:27:32.744377+00:00",
+  "statements": 3648,
+  "missed": 771,
+  "line_coverage_pct": 79,
+  "ratchet_fail_under_pct": 75,
+  "evidence_path": "audit/coverage.txt"
+}

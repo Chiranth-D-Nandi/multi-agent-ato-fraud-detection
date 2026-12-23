@@ -1,0 +1,11 @@
+{
+  "tool": "bandit",
+  "ran_at": "2026-12-23T07:27:32.744377+00:00",
+  "loc": 7702,
+  "high": 0,
+  "medium": 4,
+  "low": 9,
+  "nosec": 0,
+  "medium_false_positives_justified": "docs/HONESTY.md",
+  "evidence_path": "audit/bandit.json"
+}

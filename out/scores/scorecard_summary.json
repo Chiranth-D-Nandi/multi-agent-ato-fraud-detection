@@ -1,0 +1,9 @@
+{
+  "tool": "OSSF Scorecard",
+  "version": "v2.4.4",
+  "status": "pending_first_workflow_run",
+  "ran_at": null,
+  "aggregate": null,
+  "checks": {},
+  "evidence_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/workflows/scorecard.yml"
+}

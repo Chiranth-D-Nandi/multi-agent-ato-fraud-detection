@@ -1,0 +1,9 @@
+{
+  "tool": "pip-audit",
+  "ran_at": "2026-12-23T07:27:32.744377+00:00",
+  "packages_scanned": 30,
+  "vulnerabilities_found": 0,
+  "affected_packages": [],
+  "prior_finding_fixed": "pytest 8.4.2 CVE-2025-71176 (PYSEC-2026-1845) fixed by upgrading requirements.txt to pytest>=9.0.3,<10",
+  "evidence_path": "audit/pip_audit.json"
+}

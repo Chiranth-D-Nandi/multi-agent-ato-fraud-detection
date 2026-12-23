@@ -33,3 +33,12 @@
 ## External-Data Validation Honesty
 - `docs/EXTERNAL-VALIDATION.md` reports zero-shot transfer on **CC2026** (`CC0-1.0`, synthetic calibrated against industry stats; mapping fidelity: `approximated`) and **PaySim** (`CC BY-SA 4.0`, simulator calibrated on one month of mobile-money logs; post-transaction balance columns **excluded** to prevent label leakage; days 0–16 only for rings). Neither dataset is real user data, and we do not describe them as unqualified "real-world data."
 - PaySim's `n=4` daily control drift window tripped 3 of 5 features due to early-day simulator variance; we report those alerts verbatim rather than retuning thresholds to hide them.
+
+## Security Tool Findings & False-Positive Justifications
+- **Bandit (`audit/bandit.json`, `out/scores/bandit_summary.json`):** `0` HIGH, `4` MEDIUM (`B608` in `src/watchtower/db.py`), `9` LOW. All 4 MEDIUM `B608` findings are verified false positives (no `# nosec` silent skips):
+  1. `src/watchtower/db.py:287` — `DELETE FROM {t};` iterates over a hardcoded literal list of internal table names inside `reset_tables()`.
+  2. `src/watchtower/db.py:376` — `SELECT * FROM events WHERE event_id IN ({placeholders})` interpolates only `",".join("?" for _ in event_ids)` while binding all values via SQL parameters.
+  3. `src/watchtower/db.py:788` — `SELECT count(*) AS c FROM {table}` (Postgres branch) is guarded by a strict allow-list check (`if table not in allowed: raise ValueError(...)`).
+  4. `src/watchtower/db.py:790` — identical allow-listed `table` query on the SQLite branch.
+- **Fairness slice audit (`out/external/cc2026_fairness.json`):** Measured on synthetic third-party data (CC2026, total ATO `n=447`). Small slice counts (especially `Other` gender `ato_n=8` and individual states `ato_n=10–17`) make recall deltas noisy. This is a methodology demonstration, **not** a fairness certification.
+- **Coverage & pip-audit:** Coverage (`79%` line coverage across `src/watchtower`) is measured via `pytest --cov=watchtower`. `pip-audit` initially flagged `CVE-2025-71176` (`PYSEC-2026-1845`) in dev dependency `pytest 8.4.2`; upgraded `requirements.txt` to `pytest>=9.0.3,<10` and re-verified (`0` known vulnerabilities across all scanned dependencies in `out/scores/pip_audit_summary.json`).

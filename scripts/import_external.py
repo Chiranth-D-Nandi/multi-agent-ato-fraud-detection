@@ -477,12 +477,205 @@ def run_paysim() -> tuple[dict[str, Any], dict[str, Any]]:
     return rings_out, drift_out
 
 
+def _cc2026_action(get_fn, row: dict[str, str]) -> str:
+    """Shared deterministic Arm C multi-channel scoring for CC2026 (zero label reads)."""
+    risk_channels: set[str] = set()
+    txn_1h = get_fn(row, "transactions_last_1h")
+    txn_24h = get_fn(row, "transactions_last_24h")
+    amt_raw = get_fn(row, "transaction_amount")
+    amt_ratio_raw = get_fn(row, "amount_vs_avg_ratio")
+    try:
+        if (txn_1h and float(txn_1h) >= 3) or (txn_24h and float(txn_24h) >= 6):
+            risk_channels.add("transaction")
+    except ValueError:
+        pass
+    try:
+        if (amt_raw and float(amt_raw) >= 500) or (amt_ratio_raw and float(amt_ratio_raw) >= 3.0):
+            risk_channels.add("transaction")
+    except ValueError:
+        pass
+
+    dist_home = get_fn(row, "distance_from_home_km")
+    dist_last = get_fn(row, "distance_from_last_tx_km")
+    intl = get_fn(row, "international_transaction")
+    high_risk_c = get_fn(row, "high_risk_country")
+    try:
+        if (
+            intl in ("1", "true", "True")
+            or high_risk_c in ("1", "true", "True")
+            or (dist_home and float(dist_home) >= 500)
+            or (dist_last and float(dist_last) >= 500)
+        ):
+            risk_channels.add("device")
+    except ValueError:
+        pass
+
+    hr_raw = get_fn(row, "transaction_hour")
+    card_present = get_fn(row, "card_present")
+    used_chip = get_fn(row, "used_chip")
+    used_pin = get_fn(row, "used_pin")
+    try:
+        is_night = bool(hr_raw) and (0 <= int(float(hr_raw)) <= 5)
+    except ValueError:
+        is_night = False
+    if is_night and card_present == "0" and used_chip == "0" and used_pin == "0":
+        risk_channels.add("login")
+
+    declined = get_fn(row, "num_declined_last_30d")
+    chargebacks = get_fn(row, "num_chargebacks_ever")
+    try:
+        if (declined and float(declined) >= 2) or (chargebacks and float(chargebacks) >= 1):
+            risk_channels.add("support")
+    except ValueError:
+        pass
+
+    if len(risk_channels) >= 3:
+        return "block"
+    if len(risk_channels) >= 2:
+        return "step_up"
+    return "allow"
+
+
+def _age_band(raw: str) -> str:
+    try:
+        age = int(float(raw))
+    except ValueError:
+        return "unknown"
+    if age < 30:
+        return "18-29"
+    if age < 45:
+        return "30-44"
+    if age < 60:
+        return "45-59"
+    return "60+"
+
+
+def run_cc2026_fairness(top_n_states: int = 5) -> dict[str, Any]:
+    """P4: Slice-level fairness audit on CC2026 (synthetic third-party data)."""
+    csv_path = EXT_DIR / "credit_card_fraud_detection_2026.csv"
+    download_file(CC2026_URL, csv_path)
+    digest = sha256_file(csv_path)
+
+    # First pass: collect top-N customer_state counts
+    state_counts: Counter[str] = Counter()
+    with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            st = (row.get("customer_state") or "unknown").strip() or "unknown"
+            state_counts[st] += 1
+    top_states = {s for s, _ in state_counts.most_common(top_n_states)}
+
+    def new_bucket() -> dict[str, int]:
+        return {"n": 0, "ato_n": 0, "ato_flagged": 0, "legit_n": 0, "legit_block": 0}
+
+    slices: dict[str, dict[str, dict[str, int]]] = {
+        "customer_gender": defaultdict(new_bucket),
+        "customer_age_band": defaultdict(new_bucket),
+        "customer_state_grouped": defaultdict(new_bucket),
+    }
+
+    row_count = 0
+    total_ato = 0
+    with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as f:
+        reader = csv.DictReader(f)
+        columns = list(reader.fieldnames or [])
+        col_lower = {c.lower(): c for c in columns}
+
+        def get(row: dict[str, str], *candidates: str) -> str:
+            for cand in candidates:
+                key = col_lower.get(cand.lower())
+                if key and row.get(key) is not None:
+                    return str(row[key]).strip()
+            return ""
+
+        for row in reader:
+            row_count += 1
+            fraud_type = get(row, "fraud_type")
+            is_fraud = get(row, "is_fraud") in ("1", "true", "True", "yes", "YES")
+            is_ato = is_fraud and ("account" in fraud_type.lower() or "takeover" in fraud_type.lower() or fraud_type.lower() == "ato")
+            action = _cc2026_action(get, row)
+            if is_ato:
+                total_ato += 1
+
+            gender = get(row, "customer_gender") or "unknown"
+            age_band = _age_band(get(row, "customer_age"))
+            raw_state = get(row, "customer_state") or "unknown"
+            state_grp = raw_state if raw_state in top_states else "Other"
+
+            for dim, key in (
+                ("customer_gender", gender),
+                ("customer_age_band", age_band),
+                ("customer_state_grouped", state_grp),
+            ):
+                b = slices[dim][key]
+                b["n"] += 1
+                if is_ato:
+                    b["ato_n"] += 1
+                    if action in ("step_up", "block"):
+                        b["ato_flagged"] += 1
+                elif not is_fraud:
+                    b["legit_n"] += 1
+                    if action == "block":
+                        b["legit_block"] += 1
+
+    dimensions_out: dict[str, Any] = {}
+    for dim, groups in slices.items():
+        rows_list = []
+        recalls = []
+        fprs = []
+        for name in sorted(groups.keys()):
+            b = groups[name]
+            rec = round(b["ato_flagged"] / b["ato_n"], 4) if b["ato_n"] > 0 else 0.0
+            fpr = round(b["legit_block"] / b["legit_n"], 4) if b["legit_n"] > 0 else 0.0
+            rows_list.append({
+                "slice": name,
+                "n": b["n"],
+                "ato_n": b["ato_n"],
+                "legit_n": b["legit_n"],
+                "ato_flagged": b["ato_flagged"],
+                "legit_block": b["legit_block"],
+                "recall_step_up_or_block": rec,
+                "false_block_rate": fpr,
+            })
+            if b["ato_n"] > 0:
+                recalls.append(rec)
+            if b["legit_n"] > 0:
+                fprs.append(fpr)
+        dimensions_out[dim] = {
+            "slices": rows_list,
+            "recall_delta_max_minus_min": round(max(recalls) - min(recalls), 4) if recalls else 0.0,
+            "false_block_rate_delta_max_minus_min": round(max(fprs) - min(fprs), 4) if fprs else 0.0,
+        }
+
+    out = {
+        "honesty_banner": HONESTY_BANNER,
+        "dataset": "mohan13krishna/Credit-Card-Fraud-Detection-Dataset-2026",
+        "license": "CC0-1.0",
+        "sha256": digest,
+        "ran_at": datetime.now(UTC).isoformat(),
+        "row_count": row_count,
+        "total_ato_n": total_ato,
+        "age_bands_definition": "18-29, 30-44, 45-59, 60+",
+        "state_grouping_definition": f"top {top_n_states} states by row count ({', '.join(sorted(top_states))}) + Other",
+        "framing": "Measured on synthetic third-party data with small ATO slice counts (total ATO n=447). Methodology demonstration only — NOT a fairness certification.",
+        "dimensions": dimensions_out,
+    }
+    OUT_EXT.mkdir(parents=True, exist_ok=True)
+    out_path = OUT_EXT / "cc2026_fairness.json"
+    out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(f"WROTE {out_path} (rows={row_count}, total_ato={total_ato})", flush=True)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Import and evaluate external fraud datasets")
     parser.add_argument("--source", choices=["cc2026", "paysim", "all"], required=True)
+    parser.add_argument("--fairness", action="store_true", help="Also emit out/external/cc2026_fairness.json")
     args = parser.parse_args(argv)
     if args.source in ("cc2026", "all"):
         run_cc2026()
+        if args.fairness:
+            run_cc2026_fairness()
     if args.source in ("paysim", "all"):
         run_paysim()
     return 0

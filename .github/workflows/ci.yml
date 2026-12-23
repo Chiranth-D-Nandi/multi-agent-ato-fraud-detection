@@ -5,9 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:16
@@ -29,9 +34,11 @@ jobs:
       LLM_MODE: "off"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -47,8 +54,8 @@ jobs:
       - name: Initialize Postgres schema
         run: python -m watchtower.db init
 
-      - name: Run unit and scenario tests
-        run: pytest -q --ignore=tests/test_docs_match_metrics.py
+      - name: Run unit and scenario tests (with coverage ratchet)
+        run: pytest -q --ignore=tests/test_docs_match_metrics.py --cov=watchtower --cov-report=term --cov-fail-under=75
 
       - name: Run quick benchmark harness
         run: python -m watchtower.harness.report --quick --out out/
@@ -59,12 +66,12 @@ jobs:
       - name: Build replay dist
         run: python -m watchtower.replay.build --seed 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: benchmark-out
           path: out/
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
 

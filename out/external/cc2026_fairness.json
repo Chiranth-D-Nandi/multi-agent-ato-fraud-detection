@@ -1,0 +1,162 @@
+{
+  "honesty_banner": "SYNTHETIC \u2014 scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.",
+  "dataset": "mohan13krishna/Credit-Card-Fraud-Detection-Dataset-2026",
+  "license": "CC0-1.0",
+  "sha256": "f2a88b63357bb1c9dcef06709bb11fccc558c55265ff093a2248a015bfebc379",
+  "ran_at": "2026-12-23T07:22:39.072491+00:00",
+  "row_count": 100000,
+  "total_ato_n": 447,
+  "age_bands_definition": "18-29, 30-44, 45-59, 60+",
+  "state_grouping_definition": "top 5 states by row count (AL, CT, NE, SC, VA) + Other",
+  "framing": "Measured on synthetic third-party data with small ATO slice counts (total ATO n=447). Methodology demonstration only \u2014 NOT a fairness certification.",
+  "dimensions": {
+    "customer_gender": {
+      "slices": [
+        {
+          "slice": "Female",
+          "n": 50641,
+          "ato_n": 205,
+          "legit_n": 49600,
+          "ato_flagged": 166,
+          "legit_block": 3305,
+          "recall_step_up_or_block": 0.8098,
+          "false_block_rate": 0.0666
+        },
+        {
+          "slice": "Male",
+          "n": 47573,
+          "ato_n": 234,
+          "legit_n": 46601,
+          "ato_flagged": 183,
+          "legit_block": 3010,
+          "recall_step_up_or_block": 0.7821,
+          "false_block_rate": 0.0646
+        },
+        {
+          "slice": "Other",
+          "n": 1786,
+          "ato_n": 8,
+          "legit_n": 1744,
+          "ato_flagged": 7,
+          "legit_block": 112,
+          "recall_step_up_or_block": 0.875,
+          "false_block_rate": 0.0642
+        }
+      ],
+      "recall_delta_max_minus_min": 0.0929,
+      "false_block_rate_delta_max_minus_min": 0.0024
+    },
+    "customer_age_band": {
+      "slices": [
+        {
+          "slice": "18-29",
+          "n": 20140,
+          "ato_n": 96,
+          "legit_n": 19748,
+          "ato_flagged": 74,
+          "legit_block": 1267,
+          "recall_step_up_or_block": 0.7708,
+          "false_block_rate": 0.0642
+        },
+        {
+          "slice": "30-44",
+          "n": 37125,
+          "ato_n": 166,
+          "legit_n": 36358,
+          "ato_flagged": 137,
+          "legit_block": 2362,
+          "recall_step_up_or_block": 0.8253,
+          "false_block_rate": 0.065
+        },
+        {
+          "slice": "45-59",
+          "n": 30907,
+          "ato_n": 133,
+          "legit_n": 30250,
+          "ato_flagged": 105,
+          "legit_block": 2016,
+          "recall_step_up_or_block": 0.7895,
+          "false_block_rate": 0.0666
+        },
+        {
+          "slice": "60+",
+          "n": 11828,
+          "ato_n": 52,
+          "legit_n": 11589,
+          "ato_flagged": 40,
+          "legit_block": 782,
+          "recall_step_up_or_block": 0.7692,
+          "false_block_rate": 0.0675
+        }
+      ],
+      "recall_delta_max_minus_min": 0.0561,
+      "false_block_rate_delta_max_minus_min": 0.0033
+    },
+    "customer_state_grouped": {
+      "slices": [
+        {
+          "slice": "AL",
+          "n": 2791,
+          "ato_n": 14,
+          "legit_n": 2739,
+          "ato_flagged": 12,
+          "legit_block": 180,
+          "recall_step_up_or_block": 0.8571,
+          "false_block_rate": 0.0657
+        },
+        {
+          "slice": "CT",
+          "n": 2873,
+          "ato_n": 10,
+          "legit_n": 2831,
+          "ato_flagged": 6,
+          "legit_block": 172,
+          "recall_step_up_or_block": 0.6,
+          "false_block_rate": 0.0608
+        },
+        {
+          "slice": "NE",
+          "n": 2855,
+          "ato_n": 14,
+          "legit_n": 2778,
+          "ato_flagged": 8,
+          "legit_block": 206,
+          "recall_step_up_or_block": 0.5714,
+          "false_block_rate": 0.0742
+        },
+        {
+          "slice": "Other",
+          "n": 86019,
+          "ato_n": 379,
+          "legit_n": 84263,
+          "ato_flagged": 306,
+          "legit_block": 5527,
+          "recall_step_up_or_block": 0.8074,
+          "false_block_rate": 0.0656
+        },
+        {
+          "slice": "SC",
+          "n": 2753,
+          "ato_n": 17,
+          "legit_n": 2685,
+          "ato_flagged": 12,
+          "legit_block": 170,
+          "recall_step_up_or_block": 0.7059,
+          "false_block_rate": 0.0633
+        },
+        {
+          "slice": "VA",
+          "n": 2709,
+          "ato_n": 13,
+          "legit_n": 2649,
+          "ato_flagged": 12,
+          "legit_block": 172,
+          "recall_step_up_or_block": 0.9231,
+          "false_block_rate": 0.0649
+        }
+      ],
+      "recall_delta_max_minus_min": 0.3517,
+      "false_block_rate_delta_max_minus_min": 0.0134
+    }
+  }
+}

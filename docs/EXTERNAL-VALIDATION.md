@@ -103,6 +103,48 @@ Source aggregate: `out/external/paysim_drift.json`. Thresholds: `PSI >= 0.2` or 
 
 ---
 
+## P4 — Fairness Slice Audit (CC2026)
+
+Source aggregate: `out/external/cc2026_fairness.json`. **Honest frame:** Measured on synthetic third-party data with small ATO slice counts (total ATO `n=447`). This is a **methodology demonstration**, **not** a fairness certification — we never claim the model is "fair"; we publish measured slice metrics and max−min deltas.
+
+### `customer_gender`
+
+| Slice | Rows (`n`) | ATO (`ato_n`) | Recall (`STEP_UP` or `BLOCK`) | Legit False-Block Rate |
+|---|---:|---:|---:|---:|
+| Female | 50,641 | 205 | 0.8098 | 0.0666 |
+| Male | 47,573 | 234 | 0.7821 | 0.0646 |
+| Other *(small slice)* | 1,786 | 8 | 0.8750 | 0.0642 |
+
+Max−min deltas: recall Δ **`0.0929`**, false-block-rate Δ **`0.0024`**.
+
+### `customer_age_band` (`18-29`, `30-44`, `45-59`, `60+`)
+
+| Slice | Rows (`n`) | ATO (`ato_n`) | Recall (`STEP_UP` or `BLOCK`) | Legit False-Block Rate |
+|---|---:|---:|---:|---:|
+| 18-29 | 20,140 | 96 | 0.7708 | 0.0642 |
+| 30-44 | 37,125 | 166 | 0.8253 | 0.0650 |
+| 45-59 | 30,907 | 133 | 0.7895 | 0.0666 |
+| 60+ *(small slice)* | 11,828 | 52 | 0.7692 | 0.0675 |
+
+Max−min deltas: recall Δ **`0.0561`**, false-block-rate Δ **`0.0033`**.
+
+### `customer_state_grouped` (top 5 states: `AL, CT, NE, SC, VA` + `Other`)
+
+| Slice | Rows (`n`) | ATO (`ato_n`) | Recall (`STEP_UP` or `BLOCK`) | Legit False-Block Rate |
+|---|---:|---:|---:|---:|
+| AL *(small slice)* | 2,791 | 14 | 0.8571 | 0.0657 |
+| CT *(small slice)* | 2,873 | 10 | 0.6000 | 0.0608 |
+| NE *(small slice)* | 2,855 | 14 | 0.5714 | 0.0742 |
+| Other | 86,019 | 379 | 0.8074 | 0.0656 |
+| SC *(small slice)* | 2,753 | 17 | 0.7059 | 0.0633 |
+| VA *(small slice)* | 2,709 | 13 | 0.9231 | 0.0649 |
+
+Max−min deltas: recall Δ **`0.3517`**, false-block-rate Δ **`0.0134`**.
+
+*What this means:* False-block rates stay tightly clustered across gender (`Δ 0.0024`), age (`Δ 0.0033`), and state (`Δ 0.0134`). Larger recall deltas (especially across states: `0.3517`, and gender `Other`: `ato_n=8`) are dominated by tiny ATO slice sizes (`8–17` rows each) on synthetic third-party data.
+
+---
+
 ## Limitations
 
 - Neither dataset contains real user PII or live production traffic; both are third-party synthetic/simulator-calibrated datasets.

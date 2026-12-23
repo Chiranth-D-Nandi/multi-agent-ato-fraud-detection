@@ -1,0 +1,7 @@
+{
+  "tool": "GitHub CodeQL",
+  "status": "pending_first_workflow_run",
+  "ran_at": null,
+  "open_alerts": null,
+  "evidence_url": "https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/actions/workflows/codeql.yml"
+}

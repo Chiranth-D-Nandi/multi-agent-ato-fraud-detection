@@ -59,3 +59,18 @@ def test_external_validation_docs_match_jsons() -> None:
     assert f"{cw['features']['txns_per_day']['psi']:.4f}" in text
     assert f"{sw['features']['txns_per_day']['psi']:.4f}" in text
     assert f"{sw['features']['txns_per_day']['rel_delta']:.4f}" in text
+
+    # P4 Fairness slice audit figures + required disclosures
+    fair = _load("cc2026_fairness.json")
+    assert "synthetic" in text.lower()
+    assert "not a fairness certification" in text.lower().replace("*", "")
+    assert "small slice" in text.lower()
+    assert f"n={fair['total_ato_n']}" in text
+    for dim, ddata in fair["dimensions"].items():
+        assert f"{ddata['recall_delta_max_minus_min']:.4f}" in text, f"Missing recall delta for {dim}"
+        assert f"{ddata['false_block_rate_delta_max_minus_min']:.4f}" in text, f"Missing FBR delta for {dim}"
+        for sl in ddata["slices"]:
+            assert f"{sl['n']:,}" in text, f"Missing slice n for {dim}/{sl['slice']}"
+            assert f"{sl['ato_n']}" in text, f"Missing slice ato_n for {dim}/{sl['slice']}"
+            assert f"{sl['recall_step_up_or_block']:.4f}" in text, f"Missing recall for {dim}/{sl['slice']}"
+            assert f"{sl['false_block_rate']:.4f}" in text, f"Missing FBR for {dim}/{sl['slice']}"

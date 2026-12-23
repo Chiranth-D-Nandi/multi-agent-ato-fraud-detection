@@ -1,0 +1,78 @@
+............................................                             [100%]
+============================== warnings summary ===============================
+tests/test_resume.py::test_crash_and_resume_deep_equal
+  C:\Users\chiranth\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000028A8B2389A0>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_resume.py::test_crash_and_resume_deep_equal
+  C:\Users\chiranth\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000028A8B2388B0>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_scenarios.py::test_all_six_scenarios_pass
+  C:\Users\chiranth\Downloads\ATO Watchdog\src\watchtower\ids.py:14: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000028A8B2387C0>
+    return f"evt_{seed}_{seq:05d}"
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_scenarios.py::test_all_six_scenarios_pass
+  C:\Users\chiranth\Downloads\ATO Watchdog\src\watchtower\ids.py:14: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000028A8B2386D0>
+    return f"evt_{seed}_{seq:05d}"
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.5-final-0 _______________
+
+Name                                    Stmts   Miss  Cover
+-----------------------------------------------------------
+src\watchtower\__init__.py                  1      0   100%
+src\watchtower\access.py                   26      4    85%
+src\watchtower\adapters\__init__.py        26     13    50%
+src\watchtower\adapters\base.py            49      0   100%
+src\watchtower\adapters\cloud_meko.py     129     76    41%
+src\watchtower\adapters\llm.py             25     17    32%
+src\watchtower\adapters\local_meko.py     259     19    93%
+src\watchtower\agents\__init__.py           6      0   100%
+src\watchtower\agents\base.py              56      0   100%
+src\watchtower\agents\device.py            39      1    97%
+src\watchtower\agents\investigator.py     108      9    92%
+src\watchtower\agents\login.py             30      0   100%
+src\watchtower\agents\support.py           32      0   100%
+src\watchtower\agents\transaction.py       24      0   100%
+src\watchtower\bpv.py                     110     22    80%
+src\watchtower\config.py                   50      4    92%
+src\watchtower\db.py                      353    110    69%
+src\watchtower\drift.py                   151     10    93%
+src\watchtower\egap.py                     85      2    98%
+src\watchtower\feedback.py                119     30    75%
+src\watchtower\generator\events.py        209     14    93%
+src\watchtower\generator\sessions.py      136      0   100%
+src\watchtower\harness\report.py          133    108    19%
+src\watchtower\harness\sessions.py        291     90    69%
+src\watchtower\ids.py                      44      2    95%
+src\watchtower\learning.py                173     34    80%
+src\watchtower\lineage.py                  73     36    51%
+src\watchtower\pipeline.py                204     17    92%
+src\watchtower\quota.py                    52      3    94%
+src\watchtower\revocation.py               83     18    78%
+src\watchtower\rings.py                    28      0   100%
+src\watchtower\scenarios\__init__.py       18      0   100%
+src\watchtower\scenarios\__main__.py       20     20     0%
+src\watchtower\scenarios\s1.py             30      0   100%
+src\watchtower\scenarios\s2.py             29      0   100%
+src\watchtower\scenarios\s3.py             48      0   100%
+src\watchtower\scenarios\s4.py             44      0   100%
+src\watchtower\scenarios\s5.py             37      2    95%
+src\watchtower\scenarios\s6.py             36      0   100%
+src\watchtower\scenarios\s7.py             12      0   100%
+src\watchtower\scenarios\s8.py             50      0   100%
+src\watchtower\tombstones.py               70     17    76%
+src\watchtower\web\main.py                150     93    38%
+-----------------------------------------------------------
+TOTAL                                    3648    771    79%
+44 passed, 4 warnings in 97.89s (0:01:37)
