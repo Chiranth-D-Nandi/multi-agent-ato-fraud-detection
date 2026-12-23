@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ATO Watchtower — Control Room</title>
+  <title>ATO Watchtower: Control Room</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -15,10 +15,11 @@
       </svg>
       <div>
         <h1>ATO Watchtower</h1>
-        <p class="subtitle">Multi-agent account takeover detection · Governed shared memory</p>
+        <p class="subtitle">Account Takeover Watchtower: multi-agent fraud detection with governed shared memory</p>
       </div>
     </div>
     <nav class="tabs" aria-label="Control room sections">
+      <a href="#home" class="tab active" data-tab="home">Home</a>
       <a href="#replay" class="tab" data-tab="replay">Replay</a>
       <a href="#traces" class="tab" data-tab="traces">Traces</a>
       <a href="#memory" class="tab" data-tab="memory">Memory &amp; Audit</a>
@@ -29,13 +30,110 @@
   </header>
 
   <div class="honesty-strip" role="note">
-    <strong>SYNTHETIC</strong> — scripted events; results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
+    <strong>SYNTHETIC</strong>: scripted events. Results are policy points on seeded synthetic streams, not calibrated probabilities on real traffic.
   </div>
 
   <main id="app" tabindex="-1">
-    <section id="tab-replay" class="panel" aria-labelledby="heading-replay">
+    <section id="tab-home" class="panel" aria-labelledby="heading-home">
       <div class="panel-header">
-        <h2 id="heading-replay">Scenario Replay (S1–S9)</h2>
+        <div>
+          <h2 id="heading-home">Account Takeover Watchtower</h2>
+          <p class="meta-line">Multi-agent fraud detection with governed shared memory.</p>
+        </div>
+        <div class="controls">
+          <a class="btn-link" href="#home-tour">Open the 5-minute tour</a>
+          <a class="btn-link" href="#replay">Live Control Room tabs</a>
+        </div>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:1rem;">
+        <h3>The problem</h3>
+        <p>Attackers rarely break into an account in one obvious step. They try a few failed logins, add a new device, ask support for a reset, and then initiate a payout. Each clue lands in a different silo. Stateless filters judge every step alone, so the second victim gets no protection from the first.</p>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:1rem;">
+        <h3>How this solves it</h3>
+        <p>Five focused agents share one governed memory. What one agent sees and a human confirms becomes a <strong>pattern</strong> (a reusable warning rule with time bounds) that the next case finds automatically. Every decision is explained in a single sentence with a <strong>decision trace</strong> (the full clickable record of events, SQL checks, and memories) that an analyst can verify in two minutes.</p>
+        <div class="arch-diagram" style="margin:0.75rem 0;">
+          <svg viewBox="0 0 760 110" role="img" aria-label="Attack steps flow into five agents, governed shared memory datapacks, and a plain-English decision card">
+            <rect x="8" y="25" width="150" height="60" rx="8" class="node"/>
+            <text x="83" y="52" text-anchor="middle" class="node-text">Attack steps</text>
+            <text x="83" y="70" text-anchor="middle" class="node-sub">login, device, reset, pay</text>
+            <line x1="158" y1="55" x2="198" y2="55" class="edge"/>
+            <rect x="198" y="25" width="150" height="60" rx="8" class="node-accent"/>
+            <text x="273" y="52" text-anchor="middle" class="node-text">Five agents</text>
+            <text x="273" y="70" text-anchor="middle" class="node-sub">share verified clues</text>
+            <line x1="348" y1="55" x2="388" y2="55" class="edge"/>
+            <rect x="388" y="25" width="165" height="60" rx="8" class="node-dp"/>
+            <text x="470" y="52" text-anchor="middle" class="node-text">Shared memory</text>
+            <text x="470" y="70" text-anchor="middle" class="node-sub">signals + patterns</text>
+            <line x1="553" y1="55" x2="593" y2="55" class="edge"/>
+            <rect x="593" y="25" width="158" height="60" rx="8" class="node-accent"/>
+            <text x="672" y="52" text-anchor="middle" class="node-text">Decision card</text>
+            <text x="672" y="70" text-anchor="middle" class="node-sub">1-sentence explanation</text>
+          </svg>
+        </div>
+        <p class="meta-line"><strong>R1 to R4 in plain words (ablation: removing a piece to test if it matters):</strong> teach the system a confirmed attack, reuse the lesson on the next attack, erase the lesson, and prove interception drops back to zero.</p>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:1rem;">
+        <h3>How Meko is used</h3>
+        <ul>
+          <li>Context primitives: conversations, memory, knowledge, artifacts, and decision traces linked to <a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/MEKO-USAGE.md">docs/MEKO-USAGE.md</a>.</li>
+          <li>Two governed <strong>datapacks</strong> (isolated memory stores): <code>signals</code> for channel warnings and <code>patterns</code> for confirmed lessons.</li>
+          <li>Postgres-inside-the-datapack for velocity windows, entity joins, and point-in-time pattern checks.</li>
+          <li>Human-approval and anti-poisoning gate before anything enters shared memory. Defaults run locally (<code>MEKO_MODE=local</code>, <code>LLM_MODE=off</code>).</li>
+        </ul>
+      </div>
+
+      <div class="status-grid" style="margin-bottom:1rem;">
+        <div class="stat-card">
+          <div class="label">Research &amp; validation</div>
+          <p>External datasets CC2026 (CC0-1.0) and PaySim (CC BY-SA 4.0) are verified by SHA-256 with balance-leakage columns excluded, plus OpenPhish feed counts screened by the gate (non-commercial, no redistribution). These are independently generated synthetic or simulator datasets, not real customer records.</p>
+        </div>
+        <div class="stat-card">
+          <div class="label">What is new</div>
+          <p>Memory that is governed, not just stored: a 7-check anti-poisoning gate, bitemporal validity, tombstones with re-gated restore, revocation, and a measured learning loop where erasing memory drops interception to 0 of 3.</p>
+        </div>
+        <div class="stat-card">
+          <div class="label">Proof, not promises</div>
+          <p>Over 50 seeds: 12/12 planted ATOs stopped, $143,096.18 protected, 0 false blocks, median 8.08 lead steps. OSSF Scorecard 6.0 / 10, deterministic reruns, and five quality gates (fuzz, fault, mypy, mutation, determinism).</p>
+        </div>
+      </div>
+
+      <div id="home-tour" class="stat-card" style="margin-bottom:1rem;">
+        <h3>The 5-minute tour</h3>
+        <ol>
+          <li><a href="#benchmark">Results</a>: 3-arm, 50-seed comparison table in the Benchmark tab.</li>
+          <li><a href="#traces">One decision, end to end</a>: open Traces, inspect <code>dec_C_s5_01</code>, and toggle the 60-second view.</li>
+          <li><a href="#learning">The ablation</a>: Learning tab showing R1 to R4 (erase the lesson and interception reverts to 0).</li>
+          <li><a href="#architecture">Meko usage</a>: Architecture tab mapping all 7 Meko primitives.</li>
+          <li><a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/EXTERNAL-VALIDATION.md">External validation</a>: CC2026, PaySim, and OpenPhish results.</li>
+          <li><a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/HONESTY.md">Limits &amp; honesty</a>: everything this prototype cannot do.</li>
+        </ol>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Challenge objective</th>
+              <th scope="col">Where it is proved in this UI</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Share signals</td><td><a href="#memory">Memory &amp; Audit</a> (Signals subtab) and <a href="#replay">Replay</a></td></tr>
+            <tr><td>Connect the dots</td><td><a href="#replay">Replay</a> (S1 fast-burn ATO and S9 promo ring SVG)</td></tr>
+            <tr><td>Remember past attacks</td><td><a href="#learning">Learning</a> (feedback, candidate gate, reuse, R1 to R4)</td></tr>
+            <tr><td>Explain every decision</td><td><a href="#traces">Traces</a> (one-sentence cards and clickable evidence drawers)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-replay" class="panel hidden" aria-labelledby="heading-replay">
+      <div class="panel-header">
+        <h2 id="heading-replay">Scenario Replay (S1 to S9)</h2>
         <div class="controls">
           <label for="scenario-select" class="sr-only">Choose scenario</label>
           <select id="scenario-select"></select>
@@ -44,6 +142,7 @@
           <button id="btn-reset" type="button">Reset</button>
         </div>
       </div>
+      <p class="meta-line">Step through scripted attack and fraud-ring scenarios one event at a time to watch agents connect clues into a final decision.</p>
       <div id="scenario-status" class="status-grid"></div>
       <div class="split">
         <div>
@@ -65,6 +164,7 @@
           Show me the 60-second version
         </label>
       </div>
+      <p class="meta-line">Every decision the system made, each explained in one sentence, with the evidence behind it. Click any chip to inspect the source record.</p>
       <div id="traces-list" class="card-list"></div>
     </section>
 
@@ -77,6 +177,7 @@
           <button type="button" role="tab" aria-selected="false" class="subtab" data-subtab="tombstones">Tombstones</button>
         </div>
       </div>
+      <p class="meta-line">Inspect what was allowed into shared memory, which patterns are currently valid, and every rejected write kept in the discard audit.</p>
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
       <div id="memory-content"></div>
     </section>
@@ -85,15 +186,15 @@
       <div class="panel-header">
         <h2 id="heading-learning">Learning Loop Lifecycle</h2>
       </div>
-      <p class="meta-line">Feedback &rarr; Candidate &rarr; Gate &rarr; Approved Pattern &rarr; Reuse &amp; Drift across Sessions 1–6</p>
+      <p class="meta-line">Watch confirmed outcomes turn into gated patterns that later sessions reuse, plus drift monitoring across Sessions 1 to 6.</p>
       <div id="learning-summary" class="status-grid"></div>
       <div id="selflearning-card" class="stat-card" style="margin-bottom:1rem;">
         <div class="label">Meko Self-Learning (Cloud)</div>
-        <div id="selflearning-body" class="meta-line">Checking self-learning status…</div>
+        <div id="selflearning-body" class="meta-line">Checking self-learning status...</div>
       </div>
       <div id="interactive-learning-card" class="stat-card" style="margin-bottom:1rem;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-          <div class="label">Interactive Learning Loop (F1 — Live API)</div>
+          <div class="label">Interactive Learning Loop (F1, Live API)</div>
           <button id="btn-live-learning" type="button">Refresh live loop</button>
         </div>
         <div id="live-learning-panel" class="meta-line">Click "Confirm fraud" or "False positive" on any decision card, then refresh here to propose and approve a pattern through the real gate.</div>
@@ -118,6 +219,7 @@
         <h2 id="heading-benchmark">Benchmark Explorer (3 Arms)</h2>
         <a class="btn-link" href="./data/benchmark/results.csv" download>Download results.csv</a>
       </div>
+      <p class="meta-line">Compare stateless, vector-only, and full governed shared memory across 50 seeded trials with bootstrap confidence intervals.</p>
       <div id="benchmark-meta" class="meta-line"></div>
       <div class="table-wrap">
         <table id="benchmark-table">
@@ -134,14 +236,14 @@
       </div>
       <h3>Stopped Before Payout (Comparison)</h3>
       <div id="benchmark-chart" class="chart-box" aria-label="Comparison bar chart"></div>
-      <h3>Sessions Adaptive Gain (Sessions 1–2 vs 4–6)</h3>
+      <h3>Sessions Adaptive Gain (Sessions 1 to 2 vs 4 to 6)</h3>
       <div class="table-wrap">
         <table id="sessions-gain-table">
           <thead>
             <tr>
               <th scope="col">Arm</th>
-              <th scope="col">F1 (S1–S2, at ceiling)</th>
-              <th scope="col">F1 (S4–S6, at ceiling)</th>
+              <th scope="col">F1 (S1 to S2, at ceiling)</th>
+              <th scope="col">F1 (S4 to S6, at ceiling)</th>
               <th scope="col">Adaptive Gain</th>
               <th scope="col">V2 Intercepted Before Confirm</th>
             </tr>
@@ -155,6 +257,7 @@
       <div class="panel-header">
         <h2 id="heading-architecture">Architecture &amp; Meko Primitives</h2>
       </div>
+      <p class="meta-line">See how the five agents, the anti-poisoning gate, and the two Meko datapacks fit together.</p>
       <div class="arch-diagram">
         <svg viewBox="0 0 820 220" role="img" aria-label="Five agents sharing signals and patterns datapacks through EGAP gate">
           <rect x="10" y="20" width="140" height="40" rx="6" class="node"/>
@@ -205,16 +308,16 @@
             <tr><td>Hybrid Retrieval</td><td>BM25 FTS5 + deterministic BoW cosine + SQL Q6 liveness filter</td><td><code>local_meko.py</code>, <code>bpv.py</code></td></tr>
             <tr><td>Knowledge Base</td><td>Markdown playbooks only (.pdf/.json/.xml rejected)</td><td><code>docs/playbooks/*.md</code></td></tr>
             <tr><td>Decision Traces</td><td>Plain-language trace cards with clickable evidence drawer</td><td><code>pipeline.py</code>, <code>static/app.js</code></td></tr>
-            <tr><td>Separate Datapacks</td><td><code>signals</code> vs <code>patterns</code>; role-scoped access</td><td><code>access.py</code></td></tr>
+            <tr><td>Separate Datapacks</td><td><code>signals</code> vs <code>patterns</code> with role-scoped access</td><td><code>access.py</code></td></tr>
             <tr><td>Conversations (L0)</td><td>Immutable case log with read-after-write check</td><td><code>pipeline.py</code></td></tr>
-            <tr><td>Postgres-in-Context</td><td>Q1–Q6 velocity windows, entity joins, BPV, lineage</td><td><code>sql/schema.sql</code></td></tr>
+            <tr><td>Postgres-in-Context</td><td>Q1 to Q6 velocity windows, entity joins, BPV, lineage</td><td><code>sql/schema.sql</code></td></tr>
           </tbody>
         </table>
       </div>
       <div class="limits-box">
         <h3>Honest Limits &amp; Platform Notes</h3>
         <ul>
-          <li>All events are 100% synthetic (no real PII); metrics are policy points on seeded streams.</li>
+          <li>All events are 100% synthetic (no real PII). Metrics are policy points on seeded streams.</li>
           <li>Meko has no separate decision-log API: SQL <code>lineage</code> is the canonical audit log.</li>
           <li>Learnings promotion is one-way: supersession is modeled via BPV SQL + text header.</li>
           <li>Access scoping is datapack-level because conversations are shared within a datapack.</li>

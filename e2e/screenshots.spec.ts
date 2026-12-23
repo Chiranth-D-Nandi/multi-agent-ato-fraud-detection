@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
-const TABS = ['replay', 'traces', 'memory', 'learning', 'benchmark', 'architecture'];
+const TABS = ['home', 'replay', 'traces', 'memory', 'learning', 'benchmark', 'architecture'];
 
 test('capture screenshots of all Control Room tabs', async ({ page }) => {
   const outDir = path.resolve(__dirname, '../docs/screenshots');

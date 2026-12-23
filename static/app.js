@@ -13,6 +13,28 @@
     shortMode: false,
   };
 
+  const EVENT_KIND_LABELS = {
+    LOGIN_ANOMALY: "login anomaly",
+    SUPPORT_RISK: "support risk",
+    coupon_stack: "stacked coupon",
+    geo_change: "location change",
+    login_fail: "failed login",
+    login_success: "successful login",
+    new_device: "new device sign-in",
+    password_reset_confirm: "password reset confirmed",
+    password_reset_request: "password reset requested",
+    payout_attempt: "payout attempted",
+    promo_redeem: "promo code redeemed",
+    referral_bonus: "referral bonus claimed",
+    small_txn: "small probe transaction",
+    support_contact: "support contact",
+  };
+
+  function humanEventLabel(ev) {
+    const raw = ev.event_type || ev.kind || "event";
+    return EVENT_KIND_LABELS[raw] || raw.replace(/_/g, " ");
+  }
+
   function el(tag, attrs, children) {
     const node = document.createElement(tag);
     if (attrs) {
@@ -53,7 +75,7 @@
         const resp = await fetch(`/api/cases/${encodeURIComponent(accountId)}`);
         if (resp.ok) {
           const data = await resp.json();
-          openDrawer(`Case Timeline — ${accountId}`, data);
+          openDrawer(`Case Timeline: ${accountId}`, data);
           return;
         }
       } catch (_err) {
@@ -77,7 +99,7 @@
     nodes.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
     const first = nodes.find((n) => n.type === "event");
     const last = nodes[nodes.length - 1];
-    openDrawer(`Case Timeline — ${accountId}`, {
+    openDrawer(`Case Timeline: ${accountId}`, {
       account_id: accountId,
       mode: "static_replay",
       node_count: nodes.length,
@@ -266,7 +288,7 @@
     statusGrid.appendChild(
       el("div", { className: "stat-card" }, [
         el("div", { className: "label", textContent: "Scenario" }),
-        el("div", { className: "value", textContent: `${scenario.id} — ${scenario.name}` }),
+        el("div", { className: "value", textContent: `${scenario.id}: ${scenario.name}` }),
       ])
     );
     statusGrid.appendChild(
@@ -290,12 +312,13 @@
     tl.innerHTML = "";
     const evs = scenario.events || [];
     if (evs.length === 0) {
-      tl.appendChild(el("li", { textContent: "Governance scenario — see decision cards and assertions on the right." }));
+      tl.appendChild(el("li", { textContent: "Governance scenario: see decision cards and assertions on the right." }));
     } else {
       evs.forEach((ev, idx) => {
+        const human = humanEventLabel(ev);
         const label = ev.event_type
-          ? `#${ev.seq || idx + 1} · ${ev.channel || "gov"} · ${ev.event_type} · ${ev.account_id || ""}`
-          : `${ev.id || idx + 1} · ${ev.kind || "poison"} · expected=${ev.expected_reason || ""}`;
+          ? `${human} (#${ev.seq || idx + 1}, ${ev.channel || "gov"}, ${ev.event_type}, ${ev.account_id || ""})`
+          : `${human} (${ev.id || idx + 1}, ${ev.kind || "poison"}, expected=${ev.expected_reason || ""})`;
         tl.appendChild(
           el("li", {
             className: idx === state.stepIdx ? "current" : "",
@@ -653,7 +676,7 @@
     renderLearning();
     renderBenchmark();
     renderSessionsGain();
-    switchTab(location.hash.replace("#", "") || "replay");
+    switchTab(location.hash.replace("#", "") || "home");
   }
 
   async function refreshLiveLearning() {

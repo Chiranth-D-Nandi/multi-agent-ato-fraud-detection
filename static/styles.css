@@ -395,3 +395,11 @@ th {
   color: var(--text);
   cursor: pointer;
 }
+
+a {
+  color: #7dd3fc;
+}
+a:hover,
+a:focus-visible {
+  color: #bae6fd;
+}

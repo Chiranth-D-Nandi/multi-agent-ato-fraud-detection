@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const TABS = ['replay', 'traces', 'memory', 'learning', 'benchmark', 'architecture'];
+const TABS = ['home', 'replay', 'traces', 'memory', 'learning', 'benchmark', 'architecture'];
 
 for (const tab of TABS) {
   test(`axe scan zero critical/serious on tab #${tab}`, async ({ page }) => {

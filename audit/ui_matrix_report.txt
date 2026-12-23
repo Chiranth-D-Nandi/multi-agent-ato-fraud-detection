@@ -1,6 +1,6 @@
 UI QA MATRIX REPORT — LOCAL
 Target: http://127.0.0.1:8080
-Timestamp: 2026-12-23T07:43:10.189Z
+Timestamp: 2026-12-23T12:02:20.337Z
 
 [PASS] scenarios loaded: 9 (S1, S2, S3, S4, S5, S6, S7, S8, S9)
 [PASS] scenario=S1 replay_cards=5
@@ -16,19 +16,21 @@ Timestamp: 2026-12-23T07:43:10.189Z
 [PASS] ring chip drawer opened on S9 (len=2665)
 [PASS] case timeline drawer opened via acct: chip (len=3691)
 [PASS] replay controls (step, reset, play, reset) exercised
+[PASS] tab=home rendered
 [PASS] tab=replay rendered
 [PASS] tab=traces rendered
 [PASS] tab=memory rendered
 [PASS] tab=learning rendered
 [PASS] tab=benchmark rendered
 [PASS] tab=architecture rendered
-[PASS] toggle-60s claims: 52 -> 40
+[PASS] toggle-60s claims: 51 -> 39
 [PASS] memory subtab=signals
 [PASS] memory subtab=patterns
 [PASS] memory subtab=tombstones
 [PASS] tombstone restore toast visible
 [PASS] learning selflearning panel populated (len=140)
 [PASS] benchmark rows=6, sessions_gain_rows=3
+[PASS] mobile 375x812 tab=home scrollWidth=375 clientWidth=375
 [PASS] mobile 375x812 tab=replay scrollWidth=375 clientWidth=375
 [PASS] mobile 375x812 tab=traces scrollWidth=375 clientWidth=375
 [PASS] mobile 375x812 tab=memory scrollWidth=375 clientWidth=375
