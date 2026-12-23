@@ -148,3 +148,37 @@ def test_prose_semicolon_density_repo_wide() -> None:
         for ln in no_code.splitlines():
             if ln.lstrip().startswith("#"):
                 assert ";" not in ln, f"Semicolon in heading in {f.relative_to(ROOT)}: {ln}"
+
+
+def test_no_thick_side_borders() -> None:
+    for p in (STYLES_CSS, INDEX_HTML, APP_JS):
+        text = p.read_text(encoding="utf-8")
+        bad = re.findall(r"border-(?:left|right)\s*:\s*([2-9]|\d{2,})px", text, flags=re.IGNORECASE)
+        assert not bad, f"Thick decorative side border found in {p.name}: {bad}"
+
+
+def test_single_color_system_no_stray_hex_after_root() -> None:
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    _, after_root = css.split("}", 1)
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", after_root), "Found stray hex color after :root in styles.css"
+    assert "rgb(" not in after_root.lower() and "hsl(" not in after_root.lower()
+
+
+def test_border_radius_discipline() -> None:
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    for m in re.finditer(r"border-radius\s*:\s*(\d+)px", css):
+        val = int(m.group(1))
+        assert val <= 6 or val == 999, f"Disallowed border-radius {val}px in styles.css"
+
+
+def test_no_box_shadow_in_css() -> None:
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    for ln in css.splitlines():
+        if "box-shadow" in ln and "none" not in ln:
+            raise AssertionError(f"Disallowed box-shadow in styles.css: {ln}")
+
+
+def test_no_emoji_in_ui_sources() -> None:
+    emoji_rx = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+    for p in (INDEX_HTML, APP_JS):
+        assert not emoji_rx.search(p.read_text(encoding="utf-8")), f"Found emoji in {p.name}"

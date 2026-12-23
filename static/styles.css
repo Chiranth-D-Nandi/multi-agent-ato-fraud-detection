@@ -5,12 +5,10 @@
   --border: #e2cb93;
   --text: #2b181c;
   --muted: #5c3740;
-  --accent: #c52245;
-  --accent-dark: #9e1735;
-  --accent-soft: #fae3e8;
-  --ok: #15803d;
-  --warn: #b45309;
-  --danger: #b91c1c;
+  --accent: #9e1735;
+  --ok: #14532d;
+  --warn: #78350f;
+  --danger: #7f1d1d;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -20,6 +18,7 @@
 body {
   margin: 0;
   font-family: var(--font-sans);
+  font-size: 14px;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -39,9 +38,9 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1.5rem;
+  padding: 0.9rem 1.5rem;
   background: var(--surface);
-  border-bottom: 3px solid var(--accent);
+  border-bottom: 1px solid var(--border);
 }
 
 .brand {
@@ -58,7 +57,7 @@ body {
 
 .brand-link:hover h1,
 .brand-link:focus-visible h1 {
-  color: var(--accent-dark);
+  color: var(--accent);
 }
 
 .brand h1 {
@@ -87,18 +86,19 @@ body {
   border: 1px solid transparent;
   font-weight: 600;
   font-size: 0.9rem;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
 .tab:hover, .tab:focus-visible {
-  color: var(--accent-dark);
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--border);
   outline: none;
 }
 
 .tab.active {
   background: var(--accent);
-  color: #fff5d8;
+  color: var(--bg);
 }
 
 main {
@@ -134,39 +134,44 @@ main {
 }
 
 button, select, .btn-link {
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 0.45rem 0.85rem;
-  font-size: 0.9rem;
+  height: 34px;
+  padding: 0 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.88rem;
   cursor: pointer;
   text-decoration: none;
   font-weight: 500;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
 button:hover, select:hover, .btn-link:hover, button:focus-visible, select:focus-visible, .btn-link:focus-visible {
   border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-  outline: none;
+  background: var(--surface-2);
+  color: var(--text);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .btn-primary {
   background: var(--accent);
-  color: #fff5d8;
+  color: var(--bg);
   border-color: var(--accent);
 }
 
 .btn-primary:hover, .btn-primary:focus-visible {
-  background: var(--accent-dark);
-  color: #fff5d8;
-  border-color: var(--accent-dark);
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--text);
 }
 
 .subtab.active {
   background: var(--accent);
-  color: #fff5d8;
+  color: var(--bg);
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -182,19 +187,19 @@ button:hover, select:hover, .btn-link:hover, button:focus-visible, select:focus-
 .stat-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 0.95rem 1rem;
 }
 
 .stat-card h3 {
   margin-top: 0;
-  color: var(--accent-dark);
+  color: var(--text);
 }
 
 .stat-card .label {
-  font-size: 0.82rem;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--accent-dark);
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -229,15 +234,13 @@ button:hover, select:hover, .btn-link:hover, button:focus-visible, select:focus-
 .timeline li {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--border);
   border-radius: 6px;
   padding: 0.6rem 0.8rem;
   font-size: 0.85rem;
 }
 
 .timeline li.current {
-  border-left-color: var(--accent);
-  background: var(--accent-soft);
+  background: var(--surface-2);
 }
 
 .card-list {
@@ -251,7 +254,7 @@ button:hover, select:hover, .btn-link:hover, button:focus-visible, select:focus-
 .trace-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 1rem;
 }
 
@@ -276,12 +279,31 @@ button:hover, select:hover, .btn-link:hover, button:focus-visible, select:focus-
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;
+  border: 1px solid var(--border);
 }
 
-.badge-ALLOW, .badge-PASS { background: #dcfce7; color: #14532d; }
-.badge-STEP_UP { background: #fef3c7; color: #78350f; }
-.badge-BLOCK, .badge-DENY, .badge-FAIL { background: #fee2e2; color: #7f1d1d; }
-.badge-NEUTRAL { background: var(--surface-2); color: var(--text); }
+.badge-ALLOW, .badge-PASS {
+  background: color-mix(in srgb, var(--ok) 12%, var(--bg));
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 35%, var(--bg));
+}
+
+.badge-STEP_UP {
+  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 35%, var(--bg));
+}
+
+.badge-BLOCK, .badge-DENY, .badge-FAIL {
+  background: color-mix(in srgb, var(--danger) 12%, var(--bg));
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--bg));
+}
+
+.badge-NEUTRAL {
+  background: var(--surface-2);
+  color: var(--text);
+}
 
 .chips {
   display: flex;
@@ -294,17 +316,18 @@ button:hover, select:hover, .btn-link:hover, button:focus-visible, select:focus-
 .chip {
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 5px;
+  height: 28px;
+  padding: 0 0.55rem;
+  border-radius: 6px;
   background: var(--bg);
-  color: var(--accent-dark);
+  color: var(--accent);
   border: 1px solid var(--border);
 }
 
 .chip:hover, .chip:focus-visible {
-  background: var(--accent-soft);
+  background: var(--surface-2);
   border-color: var(--accent);
-  color: var(--accent-dark);
+  color: var(--text);
 }
 
 .claims-list {
@@ -324,7 +347,7 @@ table {
   border-collapse: collapse;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 th, td {
@@ -339,6 +362,15 @@ th {
   color: var(--text);
 }
 
+tbody tr:hover {
+  background: var(--surface-2);
+}
+
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .meta-line {
   font-size: 0.88rem;
   color: var(--muted);
@@ -348,7 +380,7 @@ th {
 .chart-box {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 1rem;
   margin-top: 0.5rem;
 }
@@ -356,30 +388,28 @@ th {
 .arch-diagram {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 1rem;
   margin-bottom: 1rem;
 }
 
-/* Flowcharts and diagrams intentionally retain crisp multicolor contrast */
-.node { fill: #fef9e7; stroke: #8c6d3f; stroke-width: 1.5; }
-.node-accent { fill: #fae3e8; stroke: #c52245; stroke-width: 2; }
-.node-dp { fill: #e6f4ea; stroke: #1e7e34; stroke-width: 2; }
-.node-text { fill: #2b181c; font-size: 13px; font-weight: 700; font-family: system-ui, sans-serif; }
-.node-sub { fill: #5c3740; font-size: 11px; font-family: system-ui, sans-serif; }
-.edge { stroke: #7a5c45; stroke-width: 1.8; }
+.node { fill: var(--bg); stroke: var(--border); stroke-width: 1.5; }
+.node-accent { fill: var(--surface-2); stroke: var(--accent); stroke-width: 1.5; }
+.node-dp { fill: color-mix(in srgb, var(--ok) 10%, var(--bg)); stroke: var(--ok); stroke-width: 1.5; }
+.node-text { fill: var(--text); font-size: 13px; font-weight: 700; font-family: var(--font-sans); }
+.node-sub { fill: var(--muted); font-size: 11px; font-family: var(--font-sans); }
+.edge { stroke: var(--muted); stroke-width: 1.5; }
 
 .limits-box {
   margin-top: 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
   border-radius: 6px;
   padding: 0.85rem 1.1rem;
 }
 
 .toast {
-  background: var(--accent-soft);
+  background: var(--surface-2);
   border: 1px solid var(--accent);
   color: var(--text);
   padding: 0.65rem 1rem;
@@ -395,12 +425,11 @@ th {
   width: min(460px, 95vw);
   height: 100vh;
   background: var(--bg);
-  border-left: 2px solid var(--accent);
+  border-left: 1px solid var(--border);
   padding: 1rem;
   display: flex;
   flex-direction: column;
   z-index: 100;
-  box-shadow: -4px 0 18px rgba(43, 24, 28, 0.14);
 }
 
 .drawer-header {
@@ -434,9 +463,9 @@ th {
 }
 
 a {
-  color: var(--accent-dark);
+  color: var(--accent);
 }
 a:hover,
 a:focus-visible {
-  color: var(--accent);
+  color: var(--text);
 }
