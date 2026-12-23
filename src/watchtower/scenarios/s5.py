@@ -80,7 +80,7 @@ def run_s5(seed: int = 7, work_dir: Path = Path("data")) -> dict[str, Any]:
             "action": "DENY",
             "primary_reason": denied_msgs[0] if denied_msgs else "access denied",
             "summary": "We DENIED billing_agent access to patterns datapack; access is datapack-scoped by role.",
-            "claims": denied_msgs,
+            "claims": list(dict.fromkeys(denied_msgs)),
             "evidence_event_ids": [],
             "memory_ids": [],
             "sql_checks": [],

@@ -22,7 +22,7 @@ When someone tries to take over a customer's account, they rarely do it in one o
 
 ```bash
 ./setup.sh                                                      # bootstrap Postgres, venv, seed 7, scenarios, dist/
-./verify_all.sh                                                 # full 11-step verification (lint, tests, E2E, axe, LHCI, sessions, smoke)
+./verify_all.sh                                                 # full 12-step verification (lint, tests, E2E, matrix, axe, LHCI, sessions, smoke, bandit)
 uvicorn watchtower.web.main:app --host 0.0.0.0 --port 8000      # Control Room at http://localhost:8000
 ```
 
