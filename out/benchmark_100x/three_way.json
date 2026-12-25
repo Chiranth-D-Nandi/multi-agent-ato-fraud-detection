@@ -1,0 +1,852 @@
+{
+  "n_runs_per_arm": 30,
+  "capsule_sha256": "7351913f397c87c081dff9ffe75791e2ff2f587fb576e6335dc1f3e58cce569c",
+  "max_leakage": 0.0,
+  "p_value_full_vs_stateless": 0.0,
+  "p_value_full_vs_vector": 1.8e-07,
+  "significance_gate_passed": true,
+  "summary": {
+    "stateless": {
+      "detection_mean": 0.8208,
+      "detection_ci95": [
+        0.7708,
+        0.8667
+      ],
+      "fp_mean": 0.0,
+      "p95_ms_mean": 22.03,
+      "cost_mean": 0.001
+    },
+    "vector": {
+      "detection_mean": 0.875,
+      "detection_ci95": [
+        0.8292,
+        0.9167
+      ],
+      "fp_mean": 0.0583,
+      "p95_ms_mean": 47.7,
+      "cost_mean": 0.012
+    },
+    "full": {
+      "detection_mean": 1.0,
+      "detection_ci95": [
+        1.0,
+        1.0
+      ],
+      "fp_mean": 0.0,
+      "p95_ms_mean": 13.88,
+      "cost_mean": 0.003
+    }
+  },
+  "runs": [
+    {
+      "arm": "stateless",
+      "seed": 1,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 20.54,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 1,
+      "detection": 1.0,
+      "fp": 0.1875,
+      "p95": 50.16,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 1,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.86,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 2,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 23.82,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 2,
+      "detection": 0.875,
+      "fp": 0.0938,
+      "p95": 49.74,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 2,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.56,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 3,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 20.95,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 3,
+      "detection": 1.0,
+      "fp": 0.0312,
+      "p95": 47.62,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 3,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 14.38,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 4,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 20.94,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 4,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 47.48,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 4,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 14.3,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 5,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 22.49,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 5,
+      "detection": 0.625,
+      "fp": 0.0625,
+      "p95": 46.79,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 5,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.58,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 6,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 23.17,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 6,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 49.19,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 6,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 14.92,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 7,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 21.3,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 7,
+      "detection": 1.0,
+      "fp": 0.0625,
+      "p95": 46.8,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 7,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 14.88,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 8,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 20.91,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 8,
+      "detection": 0.75,
+      "fp": 0.0312,
+      "p95": 49.37,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 8,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 15.14,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 9,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 21.85,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 9,
+      "detection": 0.75,
+      "fp": 0.0938,
+      "p95": 47.55,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 9,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 15.22,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 10,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 22.29,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 10,
+      "detection": 1.0,
+      "fp": 0.0938,
+      "p95": 46.35,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 10,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.74,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 11,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 21.81,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 11,
+      "detection": 0.875,
+      "fp": 0.125,
+      "p95": 46.38,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 11,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.37,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 12,
+      "detection": 0.625,
+      "fp": 0.0,
+      "p95": 21.9,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 12,
+      "detection": 1.0,
+      "fp": 0.0938,
+      "p95": 47.51,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 12,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 14.29,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 13,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 21.04,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 13,
+      "detection": 1.0,
+      "fp": 0.0312,
+      "p95": 49.49,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 13,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.9,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 14,
+      "detection": 0.5,
+      "fp": 0.0,
+      "p95": 20.43,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 14,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 48.08,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 14,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.08,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 15,
+      "detection": 0.625,
+      "fp": 0.0,
+      "p95": 23.86,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 15,
+      "detection": 0.625,
+      "fp": 0.0312,
+      "p95": 49.31,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 15,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.36,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 16,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 21.45,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 16,
+      "detection": 1.0,
+      "fp": 0.0625,
+      "p95": 47.77,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 16,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.7,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 17,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 22.09,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 17,
+      "detection": 0.875,
+      "fp": 0.0625,
+      "p95": 49.51,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 17,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.56,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 18,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 20.73,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 18,
+      "detection": 1.0,
+      "fp": 0.0312,
+      "p95": 48.79,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 18,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.98,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 19,
+      "detection": 0.625,
+      "fp": 0.0,
+      "p95": 22.71,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 19,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 45.63,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 19,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 14.62,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 20,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 23.62,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 20,
+      "detection": 0.625,
+      "fp": 0.0938,
+      "p95": 46.8,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 20,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.91,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 21,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 20.66,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 21,
+      "detection": 1.0,
+      "fp": 0.125,
+      "p95": 46.25,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 21,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 15.41,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 22,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 23.83,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 22,
+      "detection": 0.75,
+      "fp": 0.0625,
+      "p95": 48.19,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 22,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.6,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 23,
+      "detection": 0.625,
+      "fp": 0.0,
+      "p95": 23.7,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 23,
+      "detection": 0.75,
+      "fp": 0.0625,
+      "p95": 46.17,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 23,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.84,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 24,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 22.85,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 24,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 46.6,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 24,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 14.73,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 25,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 21.51,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 25,
+      "detection": 0.625,
+      "fp": 0.0312,
+      "p95": 48.36,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 25,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.81,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 26,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 22.99,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 26,
+      "detection": 1.0,
+      "fp": 0.125,
+      "p95": 46.5,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 26,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 15.32,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 27,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 22.59,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 27,
+      "detection": 0.875,
+      "fp": 0.0312,
+      "p95": 46.04,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 27,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 15.4,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 28,
+      "detection": 0.75,
+      "fp": 0.0,
+      "p95": 20.45,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 28,
+      "detection": 1.0,
+      "fp": 0.0938,
+      "p95": 47.24,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 28,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.63,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 29,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 22.19,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 29,
+      "detection": 0.875,
+      "fp": 0.0,
+      "p95": 45.83,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 29,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 12.95,
+      "cost": 0.003,
+      "leakage": 0.0
+    },
+    {
+      "arm": "stateless",
+      "seed": 30,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 22.16,
+      "cost": 0.001,
+      "leakage": 0.0
+    },
+    {
+      "arm": "vector",
+      "seed": 30,
+      "detection": 0.875,
+      "fp": 0.0312,
+      "p95": 49.5,
+      "cost": 0.012,
+      "leakage": 0.0
+    },
+    {
+      "arm": "full",
+      "seed": 30,
+      "detection": 1.0,
+      "fp": 0.0,
+      "p95": 13.4,
+      "cost": 0.003,
+      "leakage": 0.0
+    }
+  ]
+}
