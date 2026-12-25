@@ -1,0 +1,8 @@
+{
+  "name": "@ato-watchtower/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frozen TypeScript and SQL contracts for ATO Watchdog 100x",
+  "types": "./index.ts",
+  "license": "Apache-2.0"
+}

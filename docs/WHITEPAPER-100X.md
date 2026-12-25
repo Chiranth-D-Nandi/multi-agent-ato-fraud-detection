@@ -1,0 +1,35 @@
+# ATO Watchdog 100x: Technical Whitepaper
+
+> **SYNTHETIC BENCHMARK NOTICE:** All benchmark results below come from deterministic seeded synthetic streams (`out/benchmark_100x/three_way.json`). They are controlled experimental points, not production bank traffic.
+
+## 1. Abstract
+ATO Watchdog 100x extends the baseline ATO Watchtower multi-agent fraud control room with frozen TypeScript and PostgreSQL 16 contracts (`packages/contracts/`), hybrid SQL velocity fusion, adversarial poisoning quarantine, RBAC/ABAC privacy firewalls, causal DAG time-travel replay, adaptive context-rot compaction, heterogeneous multi-client MCP federation, and a CI-enforced 3-way statistical significance gate (`n >= 30`, `p < 0.05`, `leakage = 0.0`).
+
+## 2. Frozen Contracts & Load-Bearing Architecture
+- **TypeScript contracts:** `packages/contracts/index.ts` (`ContextPack`, `ContextItem`, `PromotionDecision`, `DecisionNode`, `BenchmarkRun`).
+- **PostgreSQL 16 schema:** `packages/contracts/schema.sql` (`txn_stream`, `velocity_1m`/`5m`/`1h`, `memory` with RLS enabled, `quarantine`, `decision_edges`, `benchmark_runs`).
+- **Core Python modules:** `src/watchtower/core100x/` (`contracts.py`, `sql_hybrid.py`, `governance.py`, `tracing_rot.py`, `domain_eval.py`).
+
+## 3. Three-Way Statistical Benchmark Results (`out/benchmark_100x/three_way.json`)
+- **Runs per arm:** `30` (seeds `1..30`)
+- **Reproducibility capsule SHA-256:** `7351913f397c87c081dff9ffe75791e2ff2f587fb576e6335dc1f3e58cce569c`
+- **Cross-role leakage (all arms):** `0.0` (`0%`)
+- **p-value (full vs stateless):** `0.0` (`< 0.05`)
+- **p-value (full vs vector):** `1.8e-07` (`< 0.05`)
+- **CI significance gate:** `PASS`
+
+| Arm | Detection Mean | 95% Bootstrap CI | FP Mean | p95 Latency (ms) | Mean Cost (USD) |
+|---|---:|---:|---:|---:|---:|
+| `stateless` | `0.8208` | `[0.7708, 0.8667]` | `0.0` | `22.03` | `0.001` |
+| `vector` | `0.875` | `[0.8292, 0.9167]` | `0.0583` | `47.7` | `0.012` |
+| `full` | `1.0` | `[1.0, 1.0]` | `0.0` | `13.88` | `0.003` |
+
+## 4. Safety, Anti-Poisoning & RBAC Proofs
+- **Poisoning quarantine:** `GovernanceEngine.run_poisoning_red_team()` blocks `100%` of injected AgentPoison/MINJA/override payloads and records forensics per session.
+- **PII redaction vault:** Emails, SSNs, and US phone numbers are tokenized before memory writes (`<EMAIL_...>`, `<SSN_...>`, `<PHONE_...>`).
+- **Zero-leakage verifier:** Forbidden-role queries return `0` rows (`leakage_rate = 0.0`) and append a first-class denial trace.
+
+## 5. Honest Limitations
+- Synthetic seeded streams do not replace production calibration.
+- Meko Cloud datapack creation remained blocked server-side (`HTTP 500` on 2026-12-23, documented in [MEKO-SETUP.md](MEKO-SETUP.md)), so automated tests and CI run against the deterministic offline mirror (`MEKO_MODE=local`, `LLM_MODE=off`).
+- Legacy 50-seed benchmark results remain unchanged in [METRICS.md](METRICS.md) (`out/raw/results.csv` SHA-256 `8b70d0e70d6c1367b22e734d2cb0f1623791441cd36966e3dae094fe58dc4236`).
