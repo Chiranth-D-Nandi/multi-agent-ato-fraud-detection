@@ -35,7 +35,7 @@ class HybridSQLContext:
     """Offline SQLite mirror of the frozen Postgres-in-Context schema."""
 
     def __init__(self, conn: sqlite3.Connection | None = None) -> None:
-        self.conn = conn or sqlite3.connect(":memory:")
+        self.conn = conn or sqlite3.connect(":memory:", check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self._init_schema()
 

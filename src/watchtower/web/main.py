@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from watchtower.adapters.local_meko import LocalMekoAdapter
@@ -23,6 +26,14 @@ DIST_DIR = REPO_ROOT / "dist"
 OUT_DIR = REPO_ROOT / "out"
 
 app = FastAPI(title="ATO Watchtower", version="0.1.0")
+_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_origins or ["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def _load_replay() -> dict[str, Any]:
@@ -524,6 +535,53 @@ def post_100x_inject(mode: str) -> dict[str, Any]:
         return inject_failure_mode(mode)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/live/state")
+def get_live_state() -> dict[str, Any]:
+    from watchtower.web.live import get_live_engine
+
+    return get_live_engine().snapshot()
+
+
+@app.post("/api/live/event")
+def post_live_event(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.live import get_live_engine
+
+    return get_live_engine().process_event(payload)
+
+
+@app.post("/api/live/attack/{kind}")
+def post_live_attack(kind: str) -> dict[str, Any]:
+    from watchtower.web.live import get_live_engine
+
+    try:
+        return get_live_engine().trigger_attack(kind)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/live/stream")
+async def stream_live_events() -> StreamingResponse:
+    from watchtower.web.live import get_live_engine
+
+    engine = get_live_engine()
+    queue = engine.subscribe()
+
+    async def event_gen():
+        try:
+            snap = engine.snapshot()
+            yield f"data: {json.dumps({'type': 'snapshot', 'backend': snap['backend'], 'neon_connected': snap['neon_connected']})}\n\n"
+            while True:
+                try:
+                    ev = await asyncio.wait_for(queue.get(), timeout=15.0)
+                    yield f"data: {json.dumps({'type': 'decision', 'event': ev})}\n\n"
+                except TimeoutError:
+                    yield ": keepalive\n\n"
+        finally:
+            engine.unsubscribe(queue)
+
+    return StreamingResponse(event_gen(), media_type="text/event-stream")
 
 
 # Keep static assets mounted cleanly without shadowing /api routes

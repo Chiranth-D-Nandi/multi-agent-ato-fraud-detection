@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ato-watchtower-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && pip install --no-build-isolation -e .
+    startCommand: uvicorn watchtower.web.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/100x/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: LLM_MODE
+        value: "off"
+      - key: MEKO_MODE
+        value: "cloud"
+      - key: DATABASE_URL
+        sync: false
+      - key: MEKO_API_KEY
+        sync: false
+      - key: MEKO_DATAPACK_SIGNALS_ID
+        sync: false
+      - key: MEKO_DATAPACK_PATTERNS_ID
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: "*"

@@ -6,7 +6,7 @@
   <title>ATO Watchtower: Control Room</title>
   <meta name="description" content="ATO Watchtower explains every account-takeover decision in one sentence: five fraud agents sharing one governed memory, with a 50-seed benchmark, external dataset validation, and a live control room.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239e1735'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EAW%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="./styles.css?v=7">
 </head>
 <body>
   <header class="topbar">
@@ -137,6 +137,27 @@
         </div>
       </div>
       <p class="meta-line">Step through scripted attack and fraud-ring scenarios one event at a time to watch agents connect clues into a final decision.</p>
+      <div class="live-box">
+        <div class="panel-header">
+          <h3>Live Execution Sandbox (Real-Time)</h3>
+          <span id="live-status" class="meta-line">Connecting to live backend...</span>
+        </div>
+        <div class="live-form">
+          <input id="live-account" type="text" value="acct_live_01" aria-label="Account ID" placeholder="Account ID">
+          <input id="live-device" type="text" value="dev_live_01" aria-label="Device ID" placeholder="Device ID">
+          <input id="live-amount" type="number" value="2400" aria-label="Amount USD" placeholder="Amount">
+          <label class="toggle-label"><input id="live-sim-changed" type="checkbox"> SIM changed</label>
+          <label class="toggle-label"><input id="live-new-device" type="checkbox"> New device</label>
+          <button id="btn-live-submit" type="button">Send Live Event</button>
+        </div>
+        <div class="sandbox-actions">
+          <button id="btn-live-simswap" type="button">Trigger SIM-Swap</button>
+          <button id="btn-live-poison" type="button">Inject Poisoning</button>
+          <button id="btn-live-leakage" type="button">Test RBAC Leakage</button>
+          <button id="btn-live-autostream" type="button">Start Auto-Stream</button>
+        </div>
+        <ol id="live-feed" class="live-feed" aria-label="Live real-time decision stream"></ol>
+      </div>
       <div id="scenario-status" class="status-grid"></div>
       <div class="split">
         <div>

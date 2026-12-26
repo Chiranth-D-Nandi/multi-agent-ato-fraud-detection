@@ -822,5 +822,141 @@
   const liveBtn = document.getElementById("btn-live-learning");
   if (liveBtn) liveBtn.addEventListener("click", refreshLiveLearning);
 
+  // Real-time SSE Live Sandbox (Vercel -> Render -> Neon)
+  const API_BASE = window.WATCHTOWER_API_BASE || "";
+  let liveStreamTimer = null;
+  let liveEventSource = null;
+
+  function appendLiveFeed(ev) {
+    const feed = document.getElementById("live-feed");
+    if (!feed || !ev) return;
+    const item = el("li", {
+      textContent: `[${ev.verdict}] ${ev.account} $${ev.amount} | vel_5m=${ev.vel_5m} | ${ev.latency_ms} ms | ${ev.one_sentence || ""}`,
+    });
+    feed.prepend(item);
+    while (feed.children.length > 20) feed.removeChild(feed.lastChild);
+  }
+
+  async function initLiveSandbox() {
+    const statusEl = document.getElementById("live-status");
+    if (!statusEl) return;
+    if (isStaticHost() && !API_BASE) {
+      statusEl.textContent = "Static replay mode (deploy FastAPI on Render for real-time SSE)";
+      return;
+    }
+    try {
+      const resp = await fetch(`${API_BASE}/api/live/state`);
+      if (!resp.ok) {
+        statusEl.textContent = "Live backend unavailable (HTTP " + resp.status + ")";
+        return;
+      }
+      const snap = await resp.json();
+      statusEl.textContent = `Connected: ${snap.backend}${snap.neon_connected ? " (Neon Postgres)" : ""} | events=${snap.total_events} | quarantine=${snap.quarantine_count}`;
+      (snap.recent_events || []).slice(0, 10).reverse().forEach(appendLiveFeed);
+      if (typeof EventSource !== "undefined") {
+        liveEventSource = new EventSource(`${API_BASE}/api/live/stream`);
+        liveEventSource.onmessage = (msg) => {
+          try {
+            const parsed = JSON.parse(msg.data);
+            if (parsed.type === "decision" && parsed.event) appendLiveFeed(parsed.event);
+          } catch (_) {}
+        };
+      }
+    } catch (_) {
+      statusEl.textContent = "Waking live backend...";
+    }
+  }
+
+  async function sendLiveEvent(payload) {
+    const statusEl = document.getElementById("live-status");
+    if (isStaticHost() && !API_BASE) {
+      appendLiveFeed({
+        verdict: payload.sim_changed && payload.new_device ? "BLOCK" : "ALLOW",
+        account: payload.account,
+        amount: payload.amount,
+        vel_5m: 1,
+        latency_ms: 0.0,
+        one_sentence: "Preview only in static replay mode. Connect Render backend for real execution.",
+      });
+      return;
+    }
+    const resp = await fetch(`${API_BASE}/api/live/event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (resp.ok) {
+      const ev = await resp.json();
+      if (!liveEventSource) appendLiveFeed(ev);
+      if (statusEl) statusEl.textContent = `Live: last=${ev.verdict} (${ev.latency_ms} ms) via ${ev.backend}`;
+    }
+  }
+
+  async function sendLiveAttack(kind) {
+    const statusEl = document.getElementById("live-status");
+    if (isStaticHost() && !API_BASE) {
+      appendLiveFeed({
+        verdict: kind === "poisoning" ? "QUARANTINED" : kind === "leakage" ? "DENY" : "BLOCK",
+        account: kind,
+        amount: 0,
+        vel_5m: 3,
+        latency_ms: 0.0,
+        one_sentence: "Preview only in static replay mode. Connect Render backend for real execution.",
+      });
+      return;
+    }
+    const resp = await fetch(`${API_BASE}/api/live/attack/${encodeURIComponent(kind)}`, { method: "POST" });
+    if (resp.ok) {
+      const data = await resp.json();
+      if (!liveEventSource && data.final) appendLiveFeed(data.final);
+      if (statusEl && data.final) statusEl.textContent = `Live attack ${kind}: ${data.final.verdict}`;
+    }
+  }
+
+  const liveSubmitBtn = document.getElementById("btn-live-submit");
+  if (liveSubmitBtn) {
+    liveSubmitBtn.addEventListener("click", () => {
+      sendLiveEvent({
+        account: document.getElementById("live-account")?.value || "acct_live_01",
+        device: document.getElementById("live-device")?.value || "dev_live_01",
+        sim: "sim_live_01",
+        amount: Number(document.getElementById("live-amount")?.value || 0),
+        geo: "US",
+        sim_changed: Boolean(document.getElementById("live-sim-changed")?.checked),
+        new_device: Boolean(document.getElementById("live-new-device")?.checked),
+      });
+    });
+  }
+  const lsSim = document.getElementById("btn-live-simswap");
+  if (lsSim) lsSim.addEventListener("click", () => sendLiveAttack("sim_swap"));
+  const lsPoi = document.getElementById("btn-live-poison");
+  if (lsPoi) lsPoi.addEventListener("click", () => sendLiveAttack("poisoning"));
+  const lsLeak = document.getElementById("btn-live-leakage");
+  if (lsLeak) lsLeak.addEventListener("click", () => sendLiveAttack("leakage"));
+  const lsAuto = document.getElementById("btn-live-autostream");
+  if (lsAuto) {
+    lsAuto.addEventListener("click", () => {
+      if (liveStreamTimer) {
+        clearInterval(liveStreamTimer);
+        liveStreamTimer = null;
+        lsAuto.textContent = "Start Auto-Stream";
+      } else {
+        lsAuto.textContent = "Stop Auto-Stream";
+        liveStreamTimer = setInterval(() => {
+          sendLiveEvent({
+            account: `acct_stream_${Math.floor(Math.random() * 5)}`,
+            device: `dev_${Math.floor(Math.random() * 4)}`,
+            sim: "sim_01",
+            amount: Math.round(50 + Math.random() * 3500),
+            geo: "US",
+            sim_changed: Math.random() < 0.25,
+            new_device: Math.random() < 0.35,
+          });
+        }, 2500);
+      }
+    });
+  }
+
+  initLiveSandbox();
   init();
 })();
