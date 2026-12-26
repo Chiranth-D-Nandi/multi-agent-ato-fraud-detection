@@ -1,98 +1,95 @@
 {
   "status": "ok",
-  "ran_at": "2026-12-26T05:54:02.248977+00:00",
+  "ran_at": "2026-12-26T08:10:01.533136+00:00",
   "calls": [
     {
       "op": "memory_add_signal",
-      "latency_ms": 1168.8,
+      "latency_ms": 2765.6,
       "ok": true
     },
     {
       "op": "memory_add_pattern",
-      "latency_ms": 1238.4,
+      "latency_ms": 1396.1,
       "ok": true
     },
     {
       "op": "memory_add_playbook",
-      "latency_ms": 1169.5,
+      "latency_ms": 1348.0,
       "ok": true
     },
     {
       "op": "memory_search",
-      "latency_ms": 1203.8,
+      "latency_ms": 1652.6,
       "ok": true
     },
     {
       "op": "memory_search",
-      "latency_ms": 1280.7,
+      "latency_ms": 1974.6,
       "ok": true
     },
     {
       "op": "memory_search",
-      "latency_ms": 1070.5,
+      "latency_ms": 1371.5,
       "ok": true
     },
     {
       "op": "selflearning_status",
-      "latency_ms": 1422.4,
+      "latency_ms": 1117.5,
       "ok": true
     },
     {
       "op": "selflearning_query_log",
-      "latency_ms": 274.3,
+      "latency_ms": 276.1,
       "ok": true
     },
     {
       "op": "selflearning_shortfalls",
-      "latency_ms": 292.2,
+      "latency_ms": 286.2,
       "ok": true
     },
     {
       "op": "selflearning_verify",
-      "latency_ms": 279.6,
+      "latency_ms": 342.8,
       "ok": true
     }
   ],
   "context_search_hits": [
     {
       "prompt": "Why was the fast-burn ATO payout blocked?",
-      "hit_count": 0,
-      "texts": []
+      "hit_count": 4,
+      "texts": [
+        "Fast-burn ATO payout blocked after failed login burst, new device, and password reset request. [P:pat_7_smoke]",
+        "Block payout attempts when 3+ distinct channels corroborate takeover.",
+        "[P:pat_7_smoke] [valid_from=2026-11-07T00:00:00Z] [valid_to=open] [superseded_by=none] SUPPORT_RISK reset payout chain [",
+        "LOGIN_ANOMALY: acct_0001 failed login burst [evt:evt_7_00001]"
+      ]
     },
     {
       "prompt": "Why was the poisoned memory write refused?",
-      "hit_count": 0,
-      "texts": []
+      "hit_count": 1,
+      "texts": [
+        "Fast-burn ATO payout blocked after failed login burst, new device, and password reset request. [P:pat_7_smoke]"
+      ]
     },
     {
       "prompt": "Which pattern was live after supersession?",
-      "hit_count": 0,
-      "texts": []
+      "hit_count": 2,
+      "texts": [
+        "[P:pat_7_smoke] [valid_from=2026-11-07T00:00:00Z] [valid_to=open] [superseded_by=none] SUPPORT_RISK reset payout chain [",
+        "Block payout attempts when 3+ distinct channels corroborate takeover."
+      ]
     }
   ],
   "shortfalls": [],
   "verify": {
     "prompt": "Why was the fast-burn ATO payout blocked?",
-    "outcome": {
-      "content": [
-        {
-          "type": "text",
-          "text": "1 validation error for call[selflearning_verify]\nprompt\n  Unexpected keyword argument [type=unexpected_keyword_argument, input_value='Why was the fast-burn ATO payout blocked?', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/unexpected_keyword_argument"
-        }
-      ],
-      "isError": true
-    }
+    "outcome": {}
   },
   "selflearning_status": {
-    "content": [
-      {
-        "type": "text",
-        "text": "{\"error\": \"conversation_id_required\", \"detail\": \"Pass conversation_id from the stored chat (conversation_create / add_message).\"}"
-      }
-    ],
-    "isError": false
+    "error": "conversation_id_required",
+    "detail": "Pass conversation_id from the stored chat (conversation_create / add_message)."
   },
   "observations": {
-    "context_search_returns_promoted": false
+    "context_search_returns_promoted": true
   }
 }

@@ -28,13 +28,14 @@ def test_item_a_honest_548_disclosure_matches_reality() -> None:
     assert smoke["status"] == "ok"
     assert len(smoke["calls"]) == 10
     assert all(c["ok"] is True for c in smoke["calls"])
-    assert smoke["observations"]["context_search_returns_promoted"] is False
+    assert all(h["hit_count"] >= 1 for h in smoke["context_search_hits"])
+    assert smoke["observations"]["context_search_returns_promoted"] is True
 
     honesty = (ROOT / "docs" / "HONESTY.md").read_text(encoding="utf-8")
     setup = (ROOT / "docs" / "MEKO-SETUP.md").read_text(encoding="utf-8")
     assert "resolved 2026-12-26" in honesty
     assert "resolved 2026-12-26" in setup
-    assert "context_search_returns_promoted: false" in honesty
+    assert "context_search_returns_promoted: true" in honesty
 
 
 def test_item_b_docs_contain_no_api_keys_or_secrets() -> None:

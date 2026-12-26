@@ -60,6 +60,7 @@ class CloudMekoAdapter(MekoAdapter):
         self.lineage = lineage
         self._dp_names: dict[str, str] = dict(dp_names or {})
         self._tool_map: dict[str, str] = {}
+        self._conv_ids: dict[str, str] = {}
         self._client = httpx.Client(
             headers={
                 "Authorization": f"Bearer {api_key}",
@@ -153,6 +154,16 @@ class CloudMekoAdapter(MekoAdapter):
         self._dp_names[dp_id] = name
         return dp_id
 
+    def _ensure_conversation(self, datapack_id: str) -> str:
+        """Lazily create a trace-nesting conversation_id required by live Meko MCP."""
+        if datapack_id in self._conv_ids:
+            return self._conv_ids[datapack_id]
+        res = self._call_tool("conversation_create", datapack_id, {"title": "watchtower_session"})
+        conv_id = str(res.get("id") or res.get("conversation_id") or "")
+        if conv_id:
+            self._conv_ids[datapack_id] = conv_id
+        return conv_id
+
     def memory_add(
         self,
         datapack_id: str,
@@ -162,12 +173,19 @@ class CloudMekoAdapter(MekoAdapter):
         tags: list[str],
         evidence: list[str],
     ) -> str:
+        conv_id = self._ensure_conversation(datapack_id)
+        meta = json.dumps({"kind": kind, "tags": tags, "evidence": evidence})
         res = self._call_tool(
             "memory_add",
             datapack_id,
-            {"text": text, "kind": kind, "tags": tags, "evidence": evidence},
+            {"conversation_id": conv_id, "text": text, "metadata": meta},
         )
-        return str(res.get("memory_id", ""))
+        if res.get("memory_id"):
+            return str(res["memory_id"])
+        results = res.get("results")
+        if isinstance(results, list) and results and isinstance(results[0], dict):
+            return str(results[0].get("id", ""))
+        return ""
 
     def memory_search(
         self,
@@ -177,25 +195,34 @@ class CloudMekoAdapter(MekoAdapter):
         top_k: int = 5,
         hybrid: bool = True,
     ) -> list[MemoryHit]:
+        del hybrid  # Live Meko MCP schema uses server-side hybrid search without a `hybrid` arg.
+        conv_id = self._ensure_conversation(datapack_id)
         res = self._call_tool(
             "memory_search",
             datapack_id,
-            {"query": query, "top_k": top_k, "hybrid": hybrid},
+            {"conversation_id": conv_id, "query": query, "limit": top_k},
         )
         hits: list[MemoryHit] = []
         raw_hits = res.get("hits") if isinstance(res.get("hits"), list) else res.get("results", [])
         for item in raw_hits:
             if not isinstance(item, dict):
                 continue
+            meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
             hits.append(
                 MemoryHit(
                     memory_id=str(item.get("memory_id") or item.get("id") or ""),
                     datapack_id=datapack_id,
-                    text=str(item.get("text") or item.get("body") or item.get("content") or ""),
-                    kind=str(item.get("kind", "")),
-                    tags=list(item.get("tags", [])),
-                    evidence=list(item.get("evidence", [])),
-                    score=float(item.get("score", 0.0)),
+                    text=str(
+                        item.get("text")
+                        or item.get("memory")
+                        or item.get("body")
+                        or item.get("content")
+                        or ""
+                    ),
+                    kind=str(item.get("kind") or meta.get("kind") or ""),
+                    tags=list(item.get("tags") or meta.get("tags") or []),
+                    evidence=list(item.get("evidence") or meta.get("evidence") or []),
+                    score=float(item.get("raw_similarity_score") or item.get("score") or 0.0),
                 )
             )
         return hits

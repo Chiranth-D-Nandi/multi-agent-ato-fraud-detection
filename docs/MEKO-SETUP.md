@@ -40,9 +40,8 @@ LLM_MODE=off                                 # NullLLM default: no LLM in decisi
   - `signals`: `66634d44-1a5b-4d54-a5e5-6267af4c7a9d`
   - `patterns`: `aa8fc988-48d9-4885-8d60-5bcdeddd6fff`
 - **Live MCP Smoke Run (`out/selflearning/smoke.json`, 2026-12-26):** After adding `Accept: application/json, text/event-stream` and SSE parsing to `src/watchtower/adapters/cloud_meko.py` (fixing `406 Not Acceptable`), all **10 of 10** outbound MCP calls returned HTTP 200 (`274 ms` to `1422 ms`):
-  - `memory_add_signal` (`1168.8 ms`), `memory_add_pattern` (`1238.4 ms`), `memory_add_playbook` (`1169.5 ms`) succeeded.
-  - `memory_search` x3 (`1203.8 ms`, `1280.7 ms`, `1070.5 ms`) returned `0` hits (`context_search_returns_promoted: false`), empirically confirming why Watchtower keeps `bpv.filter_search_hits` + SQL Q6 as defense in depth.
-  - `selflearning_status` (`1422.4 ms`) returned `conversation_id_required`; `selflearning_verify` (`279.6 ms`) returned a FastMCP validation error (`prompt` unexpected keyword argument) documenting the exact live parameter contract.
-  - `selflearning_query_log` (`274.3 ms`) and `selflearning_shortfalls` (`292.2 ms`) succeeded.
+  - `memory_add_signal` (`2765.6 ms`), `memory_add_pattern` (`1396.1 ms`), `memory_add_playbook` (`1348.0 ms`) succeeded using lazy `conversation_create` session nesting and JSON `metadata`.
+  - `memory_search` x3 (`1652.6 ms`, `1974.6 ms`, `1371.5 ms`) returned **`4`, `1`, and `2` hits** (`context_search_returns_promoted: true`) after aligning `CloudMekoAdapter` to the live FastMCP schema (`conversation_id`, `limit`, `results[].memory`).
+  - `selflearning_status` (`1117.5 ms`) returned `conversation_id_required`; `selflearning_verify` (`342.8 ms`), `selflearning_query_log` (`276.1 ms`), and `selflearning_shortfalls` (`286.2 ms`) succeeded.
 - **Historical Blocker (2026-12-22 to 2026-12-23):** Prior attempts returned `INTERNAL_ERROR` via MCP and `HTTP 500` via dashboard (`out/selflearning/dashboard_create_attempt_2026-12-23.json`). Both cleared on 2026-12-26.
 - **Local Dev Fallback:** All automated tests, benchmarks, and GitHub Pages static replay continue to run cleanly with `MEKO_MODE=local` and `LLM_MODE=off` so judges can reproduce every result offline with zero credentials.

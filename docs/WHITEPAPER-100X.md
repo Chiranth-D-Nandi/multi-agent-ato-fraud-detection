@@ -31,7 +31,7 @@ ATO Watchdog 100x extends the baseline ATO Watchtower multi-agent fraud control 
 
 ## 5. Honest Limitations
 - Synthetic seeded streams do not replace production calibration.
-- On 2026-12-26, both Meko Cloud datapacks (`signals`, `patterns`) were provisioned (`HTTP 201`), all 10/10 live MCP calls returned HTTP 200, and `CloudMekoAdapter._unwrap_mcp_result()` was added to parse FastMCP `content[0].text` JSON envelopes. Live `memory_search` returned `0` hits (`context_search_returns_promoted: false`), so SQL Q6 + `bpv.filter_search_hits` remain load-bearing defense in depth.
+- On 2026-12-26, both Meko Cloud datapacks (`signals`, `patterns`) were provisioned (`HTTP 201`) and all 10/10 live MCP calls returned HTTP 200. Earlier smoke runs returned 0 hits because live Meko Cloud FastMCP requires `conversation_id` on both `memory_add` and `memory_search`, rejects the legacy `kind`/`tags`/`evidence`/`top_k`/`hybrid` keyword arguments with `isError: true` inside an HTTP 200 response, and returns hits under `results[].memory` (with metadata nested in `results[].metadata` and similarity in `raw_similarity_score`). After adding lazy `conversation_create` session nesting (`_ensure_conversation`), aligning the request parameters to `metadata` JSON and `limit`, and extracting `results[].memory` in `CloudMekoAdapter`, the fresh live smoke (`out/selflearning/smoke.json`) returned `4`, `1`, and `2` hits across all three prompts (`context_search_returns_promoted: true`). SQL Q6 and `bpv.filter_search_hits` remain in place as defense in depth.
 - Legacy 50-seed benchmark results remain unchanged in [METRICS.md](METRICS.md) (`out/raw/results.csv` SHA-256 `8b70d0e70d6c1367b22e734d2cb0f1623791441cd36966e3dae094fe58dc4236`).
 
 ## 6. Jury Defense Q&A (Condensed)

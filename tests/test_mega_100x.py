@@ -64,6 +64,76 @@ def test_p0_cloud_mcp_envelope_unwrap_regression() -> None:
     assert unwrapped["hits"][0]["memory_id"] == "mem_1"
 
 
+def test_live_cloud_memory_search_shape_roundtrip() -> None:
+    """Regression test using the exact SSE JSON shape captured from a live Meko Cloud call."""
+    import httpx
+
+    adapter = CloudMekoAdapter(
+        mcp_url="https://mcp.mekodata.ai/mcp",
+        rest_url="https://api.mekodata.ai",
+        api_key="placeholder-not-a-key",
+    )
+    conv_id = "acb31a44c7664818ba48b3a80c3b4ab3"
+    dp_id = "66634d44-1a5b-4d54-a5e5-6267af4c7a9d"
+    adapter._conv_ids[dp_id] = conv_id
+
+    live_payload = {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(
+                        {
+                            "results": [
+                                {
+                                    "id": "d20ec49b-16a0-48ac-b4a8-a3c2304f1c50",
+                                    "memory": "Fast-burn ATO payout blocked after failed login burst, new device, and password reset request. [P:pat_7_smoke]",
+                                    "hash": "fa7f019650b7ce87a4b87e78d68e92d4",
+                                    "metadata": {
+                                        "kind": "PATTERN",
+                                        "tags": ["smoke", "ato"],
+                                        "meko_datapack_id": dp_id,
+                                    },
+                                    "score": 0.33528044731481327,
+                                    "created_at": "2026-12-26T08:08:24.736014+00:00",
+                                    "updated_at": "2026-12-26T08:08:24.736014+00:00",
+                                    "raw_similarity_score": 0.6548876065635779,
+                                    "user_id": "3acddbeb-4fc2-4db2-ad08-12d51493b155",
+                                    "agent_id": "meko_agent",
+                                    "run_id": conv_id,
+                                    "role": "user",
+                                }
+                            ]
+                        }
+                    ),
+                }
+            ],
+            "isError": False,
+        },
+    }
+
+    def fake_post(url: str, json: dict) -> httpx.Response:
+        del url, json
+        sse_body = f"event: message\ndata: {__import__('json').dumps(live_payload)}\n\n"
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=sse_body.encode("utf-8"),
+            request=httpx.Request("POST", "https://mcp.mekodata.ai/mcp"),
+        )
+
+    adapter._client.post = fake_post  # type: ignore[method-assign]
+    hits = adapter.memory_search(dp_id, "Why was the fast-burn ATO payout blocked?", top_k=5)
+    assert len(hits) == 1
+    assert hits[0].memory_id == "d20ec49b-16a0-48ac-b4a8-a3c2304f1c50"
+    assert "pat_7_smoke" in hits[0].text
+    assert hits[0].kind == "PATTERN"
+    assert hits[0].tags == ["smoke", "ato"]
+    assert hits[0].score == 0.6548876065635779
+
+
 def test_p0_local_memory_write_and_search_roundtrip(tmp_path: Path) -> None:
     adapter = LocalMekoAdapter(tmp_path / "local")
     dp = adapter.datapack_create("signals")
