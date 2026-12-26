@@ -96,6 +96,26 @@ class CloudMekoAdapter(MekoAdapter):
             return {}
         return resp.json()
 
+    def _unwrap_mcp_result(self, res: dict[str, Any]) -> dict[str, Any]:
+        """Unwrap FastMCP `content[0].text` JSON envelope when present."""
+        if not isinstance(res, dict):
+            return {}
+        if "hits" in res or "results" in res or "memory_id" in res or "datapack_id" in res:
+            return res
+        content = res.get("content")
+        if isinstance(content, list) and content:
+            first = content[0]
+            if isinstance(first, dict) and isinstance(first.get("text"), str):
+                try:
+                    parsed = json.loads(first["text"])
+                    if isinstance(parsed, dict):
+                        return parsed
+                    if isinstance(parsed, list):
+                        return {"hits": parsed}
+                except json.JSONDecodeError:
+                    return {}
+        return res
+
     def _call_tool(self, tool_name: str, datapack_id: str, arguments: dict[str, Any]) -> Any:
         args = dict(arguments)
         if datapack_id:
@@ -108,7 +128,7 @@ class CloudMekoAdapter(MekoAdapter):
             resp = self._client.post(self.mcp_url, json=payload)
         resp.raise_for_status()
         self._record_quota(tool_name, datapack_id)
-        return self._parse_mcp_response(resp).get("result", {})
+        return self._unwrap_mcp_result(self._parse_mcp_response(resp).get("result", {}))
 
     def _discover_tools(self) -> None:
         payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
@@ -163,12 +183,15 @@ class CloudMekoAdapter(MekoAdapter):
             {"query": query, "top_k": top_k, "hybrid": hybrid},
         )
         hits: list[MemoryHit] = []
-        for item in res.get("hits", []):
+        raw_hits = res.get("hits") if isinstance(res.get("hits"), list) else res.get("results", [])
+        for item in raw_hits:
+            if not isinstance(item, dict):
+                continue
             hits.append(
                 MemoryHit(
-                    memory_id=str(item.get("memory_id", "")),
+                    memory_id=str(item.get("memory_id") or item.get("id") or ""),
                     datapack_id=datapack_id,
-                    text=str(item.get("text", "")),
+                    text=str(item.get("text") or item.get("body") or item.get("content") or ""),
                     kind=str(item.get("kind", "")),
                     tags=list(item.get("tags", [])),
                     evidence=list(item.get("evidence", [])),

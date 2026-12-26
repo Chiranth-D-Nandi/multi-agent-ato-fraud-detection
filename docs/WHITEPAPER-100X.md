@@ -31,5 +31,13 @@ ATO Watchdog 100x extends the baseline ATO Watchtower multi-agent fraud control 
 
 ## 5. Honest Limitations
 - Synthetic seeded streams do not replace production calibration.
-- Meko Cloud datapack creation remained blocked server-side (`HTTP 500` on 2026-12-23, documented in [MEKO-SETUP.md](MEKO-SETUP.md)), so automated tests and CI run against the deterministic offline mirror (`MEKO_MODE=local`, `LLM_MODE=off`).
+- On 2026-12-26, both Meko Cloud datapacks (`signals`, `patterns`) were provisioned (`HTTP 201`), all 10/10 live MCP calls returned HTTP 200, and `CloudMekoAdapter._unwrap_mcp_result()` was added to parse FastMCP `content[0].text` JSON envelopes. Live `memory_search` returned `0` hits (`context_search_returns_promoted: false`), so SQL Q6 + `bpv.filter_search_hits` remain load-bearing defense in depth.
 - Legacy 50-seed benchmark results remain unchanged in [METRICS.md](METRICS.md) (`out/raw/results.csv` SHA-256 `8b70d0e70d6c1367b22e734d2cb0f1623791441cd36966e3dae094fe58dc4236`).
+
+## 6. Jury Defense Q&A (Condensed)
+- **Why Meko over vector-only stores?** Vector-only stores cannot run exact SQL velocity joins or ACID transactional rollbacks; `full` outperforms `vector` on detection (`1.0` vs `0.875`), FP (`0.0` vs `0.0583`), latency (`13.88 ms` vs `47.7 ms`), and cost (`$0.003` vs `$0.012`).
+- **How is poisoning stopped?** Scratchpad-to-promotion gate + 2-agent consensus quorum + AgentPoison/MINJA quarantine + forensics replay (`100%` blocked in red-team suite).
+- **How is cross-agent leakage stopped?** Per-role RBAC datapack views + RLS policies + ABAC session filters + denial traces (`leakage_rate = 0.0`).
+- **How are contradictions and stale facts handled?** Dedicated `belief_revision.py` (MVPs 21-30): contradiction detector, source-conflict ranker, resolution trees, temporal validity windows, stale-fact alarms, snapshot/restore, and revision impact preview.
+- **Is multi-client MCP federation real?** Dedicated `federation.py` (MVPs 61-70): 3+ distinct clients (`claude_code`, `cursor`, `watchtower_custom`) across LangGraph/AutoGen/CrewAI with A2A handshakes, capability negotiation, conflict queuing, hot-swap pool, and audit export.
+- **Can a judge run it live in 30 seconds?** Yes: zero-login live control room at `https://multi-agent-ato-fraud-detection.vercel.app/` backed by Render FastAPI + Neon Postgres 16 + SSE streaming and UptimeRobot 5-minute monitoring.

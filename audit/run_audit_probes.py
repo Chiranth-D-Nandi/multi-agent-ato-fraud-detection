@@ -9,7 +9,6 @@ import math
 import random
 import re
 import statistics
-import subprocess
 import time
 from pathlib import Path
 
