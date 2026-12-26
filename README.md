@@ -1,7 +1,7 @@
 # ATO Watchtower
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection)
 
-**Live Control Room:** https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/: **no sign-in, no keys, runs offline by default.**
+**Live Control Room:** https://multi-agent-ato-fraud-detection.vercel.app/: **no sign-in, no keys, runs offline by default.**
 
 **Result: 12/12 planted ATOs stopped, \$143,096.18 protected, 0 false blocks across 50 seeds: and remove the memory → 0 of 3 follow-up attacks intercepted.**
 
@@ -16,7 +16,7 @@ Judging focus: *can a judge who has never seen the system explain one decision f
 ## For judges: 5-minute tour (no keys needed)
 
 1. **Results**: open [docs/METRICS.md](docs/METRICS.md) to inspect the 3-arm, 50-seed table (Arm C vs stateless baseline).
-2. **One decision, end to end**: open the [Control Room `#traces`](https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/#traces), pick `dec_C_s5_01`, read the one-sentence explanation, and toggle the 60-second full trace.
+2. **One decision, end to end**: open the [Control Room `#traces`](https://multi-agent-ato-fraud-detection.vercel.app/#traces), pick `dec_C_s5_01`, read the one-sentence explanation, and toggle the 60-second full trace.
 
 ![Decision Traces view showing plain-language cards and clickable evidence chips](docs/screenshots/traces.png)
 
@@ -35,7 +35,7 @@ Judging focus: *can a judge who has never seen the system explain one decision f
 | **Impact (25%)** | 50-seed benchmark ([out/summary.json](out/summary.json), [docs/METRICS.md](docs/METRICS.md)): **12/12** ATOs stopped, **\$143,096.18** protected, **0** false blocks, median **8.08** lead steps `[measured]` |
 | **Technical execution (20%)** | Full test suite (`tests/`), five quality gates in [docs/SCOREBOARD.md](docs/SCOREBOARD.md) (fuzz / fault / mypy / mutation / determinism), and CI on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)) `[test]` |
 | **Innovation (15%)** | 7-check EGAP anti-poisoning gate ([src/watchtower/egap.py](src/watchtower/egap.py)), bitemporal pattern validity ([src/watchtower/bpv.py](src/watchtower/bpv.py)), and explainable SQL fraud rings (`S9`, [sql/queries/q9_promo_ring.sql](sql/queries/q9_promo_ring.sql)) `[test]` |
-| **Presentation (10%)** | Live [Control Room](https://chiranth-d-nandi.github.io/multi-agent-ato-fraud-detection/), 2-minute walkthroughs ([docs/TRACE-WALKTHROUGHS.md](docs/TRACE-WALKTHROUGHS.md)), and social card ([docs/assets/og-card.png](docs/assets/og-card.png)) `[doc]` |
+| **Presentation (10%)** | Live [Control Room](https://multi-agent-ato-fraud-detection.vercel.app/), 2-minute walkthroughs ([docs/TRACE-WALKTHROUGHS.md](docs/TRACE-WALKTHROUGHS.md)), and social card ([docs/assets/og-card.png](docs/assets/og-card.png)) `[doc]` |
 
 ![ATO Watchtower Learning Loop tab showing feedback, candidate gate, and reuse](docs/screenshots/learning.png)
 
