@@ -48,7 +48,7 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict[str, Any]:
     settings = load_settings()
     return {"ok": True, "mode": settings.meko_mode, "llm_mode": settings.llm_mode}
@@ -520,7 +520,7 @@ def get_100x_sandbox(case_id: str = Query(default="sandbox_001")) -> dict[str, A
     }
 
 
-@app.get("/api/100x/health")
+@app.api_route("/api/100x/health", methods=["GET", "HEAD"])
 def get_100x_health() -> dict[str, Any]:
     from watchtower.core100x.domain_eval import health_probe
 
