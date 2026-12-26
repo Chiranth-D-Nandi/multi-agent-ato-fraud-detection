@@ -5,6 +5,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://ato-watchtower-api.onrender.com/api/:path*"
+    },
+    {
+      "source": "/data/:path*",
+      "destination": "https://ato-watchtower-api.onrender.com/data/:path*"
     }
   ]
 }
