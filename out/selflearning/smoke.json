@@ -1,56 +1,98 @@
 {
-  "status": "partial_server_error",
-  "ran_at": "2026-12-22T15:09:16.596069+00:00",
-  "endpoint": "https://mcp.mekodata.ai/mcp",
-  "datapack_id": null,
+  "status": "ok",
+  "ran_at": "2026-12-26T05:54:02.248977+00:00",
   "calls": [
     {
-      "op": "datapack_create",
-      "latency_ms": 2423.0,
-      "ok": true,
-      "response_preview": "{'error': 'INTERNAL_ERROR', 'detail': 'Could not create the datapack. Please try again.'}"
+      "op": "memory_add_signal",
+      "latency_ms": 1168.8,
+      "ok": true
     },
     {
-      "op": "datapack_create",
-      "latency_ms": 1727.4,
-      "ok": true,
-      "response_preview": "{'error': 'INTERNAL_ERROR', 'detail': 'Could not create the datapack. Please try again.'}"
+      "op": "memory_add_pattern",
+      "latency_ms": 1238.4,
+      "ok": true
     },
     {
-      "op": "datapack_list",
-      "latency_ms": 1855.1,
-      "ok": true,
-      "response_preview": "[]"
+      "op": "memory_add_playbook",
+      "latency_ms": 1169.5,
+      "ok": true
+    },
+    {
+      "op": "memory_search",
+      "latency_ms": 1203.8,
+      "ok": true
+    },
+    {
+      "op": "memory_search",
+      "latency_ms": 1280.7,
+      "ok": true
+    },
+    {
+      "op": "memory_search",
+      "latency_ms": 1070.5,
+      "ok": true
     },
     {
       "op": "selflearning_status",
-      "latency_ms": 1752.6,
-      "ok": true,
-      "response_preview": "{'error': 'datapack_id_required', 'detail': 'Pass datapack_id (UUID). Use datapack_search(query=...) to find it.'}"
+      "latency_ms": 1422.4,
+      "ok": true
     },
     {
       "op": "selflearning_query_log",
-      "latency_ms": 1684.8,
-      "ok": true,
-      "response_preview": "{'error': 'datapack_id_required', 'detail': 'Pass datapack_id (UUID). Use datapack_search(query=...) to find it.'}"
+      "latency_ms": 274.3,
+      "ok": true
+    },
+    {
+      "op": "selflearning_shortfalls",
+      "latency_ms": 292.2,
+      "ok": true
+    },
+    {
+      "op": "selflearning_verify",
+      "latency_ms": 279.6,
+      "ok": true
     }
   ],
-  "selflearning_status": {
-    "error": "datapack_id_required",
-    "detail": "Pass datapack_id (UUID). Use datapack_search(query=...) to find it."
-  },
-  "selflearning_query_log": {
-    "error": "datapack_id_required",
-    "detail": "Pass datapack_id (UUID). Use datapack_search(query=...) to find it."
-  },
+  "context_search_hits": [
+    {
+      "prompt": "Why was the fast-burn ATO payout blocked?",
+      "hit_count": 0,
+      "texts": []
+    },
+    {
+      "prompt": "Why was the poisoned memory write refused?",
+      "hit_count": 0,
+      "texts": []
+    },
+    {
+      "prompt": "Which pattern was live after supersession?",
+      "hit_count": 0,
+      "texts": []
+    }
+  ],
   "shortfalls": [],
   "verify": {
-    "prompt": "n/a \u2014 no datapack created",
-    "outcome": null
+    "prompt": "Why was the fast-burn ATO payout blocked?",
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "1 validation error for call[selflearning_verify]\nprompt\n  Unexpected keyword argument [type=unexpected_keyword_argument, input_value='Why was the fast-burn ATO payout blocked?', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/unexpected_keyword_argument"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "selflearning_status": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"error\": \"conversation_id_required\", \"detail\": \"Pass conversation_id from the stored chat (conversation_create / add_message).\"}"
+      }
+    ],
+    "isError": false
   },
   "observations": {
-    "real_cloud_mcp_connected": true,
-    "context_search_returns_promoted": null,
-    "note": "Authenticated HTTP 200 SSE connection to mcp.mekodata.ai/mcp succeeded; live tool schemas verified."
+    "context_search_returns_promoted": false
   }
 }

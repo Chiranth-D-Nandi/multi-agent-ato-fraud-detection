@@ -9,7 +9,7 @@
 | **Separate Datapacks** | `datapack_create("signals")`, `datapack_create("patterns")`, `check_access` | `src/watchtower/access.py` | `tests/test_access.py` | [architecture.png](screenshots/architecture.png) |
 | **Conversations (Layer-0)** | `conversation_create`, `conversation_add_message`, `conversation_get` (RAW check) | `src/watchtower/pipeline.py` | `tests/test_smoke_adapter.py::test_local_adapter_round_trip` | [replay.png](screenshots/replay.png) |
 | **Postgres-in-Context** | Named velocity & bitemporal queries `Q1`–`Q8` | `sql/schema.sql`, `sql/queries/*.sql`, `src/watchtower/db.py`, `src/watchtower/rings.py` | `tests/test_schema.py`, `tests/test_bpv.py`, `tests/test_rings.py` | [benchmark.png](screenshots/benchmark.png) |
-| **Self-Learning (Cloud)** | `selflearning_status`, `selflearning_query_log`, `selflearning_shortfalls`, `selflearning_verify` | `src/watchtower/adapters/cloud_meko.py`, `scripts/selflearning_smoke.py` | `tests/test_selflearning_stub.py` | Live MCP verified (`out/selflearning/smoke.json`; `datapack_create` returned server `INTERNAL_ERROR` on empty account) |
+| **Self-Learning (Cloud)** | `selflearning_status`, `selflearning_query_log`, `selflearning_shortfalls`, `selflearning_verify` | `src/watchtower/adapters/cloud_meko.py`, `scripts/selflearning_smoke.py` | `tests/test_selflearning_stub.py` | Live 2026-12-26 (`out/selflearning/smoke.json`): 10/10 HTTP 200 (`274–1422 ms`); `context_search_returns_promoted: false`; `selflearning_status` requires `conversation_id` |
 
 ## Platform Semantics & Workarounds
 - **Issue #548 (stale/keyword-only index on promoted memories):** Defense-in-depth `bpv.filter_search_hits` cross-checks both `[P:...]` text header and SQL Q6.

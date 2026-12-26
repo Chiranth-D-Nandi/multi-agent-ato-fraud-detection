@@ -65,6 +65,7 @@ class CloudMekoAdapter(MekoAdapter):
                 "Authorization": f"Bearer {api_key}",
                 "User-Agent": "ato-watchtower/1.0",
                 "Content-Type": "application/json",
+                "Accept": "application/json, text/event-stream",
             },
             timeout=30.0,
         )
@@ -84,6 +85,17 @@ class CloudMekoAdapter(MekoAdapter):
         }
         return strip_forbidden_scope(payload)
 
+    def _parse_mcp_response(self, resp: httpx.Response) -> dict[str, Any]:
+        ctype = resp.headers.get("content-type", "")
+        if "text/event-stream" in ctype:
+            for line in resp.text.splitlines():
+                if line.startswith("data:"):
+                    raw = line[5:].strip()
+                    if raw:
+                        return json.loads(raw)
+            return {}
+        return resp.json()
+
     def _call_tool(self, tool_name: str, datapack_id: str, arguments: dict[str, Any]) -> Any:
         args = dict(arguments)
         if datapack_id:
@@ -96,7 +108,7 @@ class CloudMekoAdapter(MekoAdapter):
             resp = self._client.post(self.mcp_url, json=payload)
         resp.raise_for_status()
         self._record_quota(tool_name, datapack_id)
-        return resp.json().get("result", {})
+        return self._parse_mcp_response(resp).get("result", {})
 
     def _discover_tools(self) -> None:
         payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}

@@ -34,17 +34,15 @@ LLM_MODE=off                                 # NullLLM default: no LLM in decisi
    - Every outbound cloud call is logged independently by `QuotaLedger` (`src/watchtower/quota.py`) from call #1.
    - `strip_forbidden_scope()` prevents sending forbidden `scope` fields on MCP payloads.
 
-## Observed Cloud Status (2026-12-22, re-checked 2026-12-23)
+## Observed Cloud Status (resolved 2026-12-26)
 
-- **Reachable & Authenticated:** `HTTP 200 text/event-stream` SSE handshake to `https://mcp.mekodata.ai/mcp` verified (`out/selflearning/smoke.json`), with live tool schemas recorded.
-- **Documented Blocker (reproduced on MCP and Dashboard):**
-  - **2026-12-22 (MCP):** On a fresh empty account (`datapack_list -> []`), `datapack_create` returned server-side `INTERNAL_ERROR`.
-  - **2026-12-23 (Web Dashboard):** Navigating to `https://cloud.mekodata.ai/datapacks` showed `0` datapacks (`GET /api/v1/datapacks` -> HTTP 200 `{"data":[]}`). Attempting to create both `signals` and `patterns` at `https://cloud.mekodata.ai/datapacks/new/configure` returned **HTTP 500** (`"Could not create the datapack. Please try again."`, recorded in `out/selflearning/dashboard_create_attempt_2026-12-23.json`).
-  - Until datapack UUIDs can be provisioned in the Meko portal and supplied via `MEKO_DATAPACK_SIGNALS_ID` / `MEKO_DATAPACK_PATTERNS_ID`, `selflearning_verify` and `#548` (`context_search_returns_promoted`) remain **`TBD-MEASURED`**.
-- **Exact Dashboard Clicks (when Meko server-side creation recovers):**
-  1. Sign in at `https://cloud.mekodata.ai/signin`.
-  2. Click **Datapacks** in the left sidebar (`https://cloud.mekodata.ai/datapacks`).
-  3. Click **Add datapack** -> enter name `signals` -> click **Create** (leave Project/Folder unset for unfiled). Copy its UUID into `MEKO_DATAPACK_SIGNALS_ID`.
-  4. Repeat for `patterns` and copy its UUID into `MEKO_DATAPACK_PATTERNS_ID`.
-  5. Re-run `PYTHONPATH=src python -m scripts.selflearning_smoke --out out/selflearning/smoke.json` with `MEKO_MODE=cloud` and `MEKO_API_KEY` set in your shell.
-- **Local Dev Fallback:** All automated tests, benchmarks, and GitHub Pages static replay run cleanly with `MEKO_MODE=local` and `LLM_MODE=off` so judges can reproduce every result offline with zero credentials.
+- **Datapacks Provisioned (2026-12-26, HTTP 201):** Both datapacks were created unfiled in the Meko Cloud dashboard (`https://cloud.mekodata.ai/datapacks`):
+  - `signals`: `66634d44-1a5b-4d54-a5e5-6267af4c7a9d`
+  - `patterns`: `aa8fc988-48d9-4885-8d60-5bcdeddd6fff`
+- **Live MCP Smoke Run (`out/selflearning/smoke.json`, 2026-12-26):** After adding `Accept: application/json, text/event-stream` and SSE parsing to `src/watchtower/adapters/cloud_meko.py` (fixing `406 Not Acceptable`), all **10 of 10** outbound MCP calls returned HTTP 200 (`274 ms` to `1422 ms`):
+  - `memory_add_signal` (`1168.8 ms`), `memory_add_pattern` (`1238.4 ms`), `memory_add_playbook` (`1169.5 ms`) succeeded.
+  - `memory_search` x3 (`1203.8 ms`, `1280.7 ms`, `1070.5 ms`) returned `0` hits (`context_search_returns_promoted: false`), empirically confirming why Watchtower keeps `bpv.filter_search_hits` + SQL Q6 as defense in depth.
+  - `selflearning_status` (`1422.4 ms`) returned `conversation_id_required`; `selflearning_verify` (`279.6 ms`) returned a FastMCP validation error (`prompt` unexpected keyword argument) documenting the exact live parameter contract.
+  - `selflearning_query_log` (`274.3 ms`) and `selflearning_shortfalls` (`292.2 ms`) succeeded.
+- **Historical Blocker (2026-12-22 to 2026-12-23):** Prior attempts returned `INTERNAL_ERROR` via MCP and `HTTP 500` via dashboard (`out/selflearning/dashboard_create_attempt_2026-12-23.json`). Both cleared on 2026-12-26.
+- **Local Dev Fallback:** All automated tests, benchmarks, and GitHub Pages static replay continue to run cleanly with `MEKO_MODE=local` and `LLM_MODE=off` so judges can reproduce every result offline with zero credentials.

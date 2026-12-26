@@ -22,18 +22,19 @@ HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
 def test_item_a_honest_548_disclosure_matches_reality() -> None:
-    artifact = ROOT / "out" / "selflearning" / "dashboard_create_attempt_2026-12-23.json"
-    assert artifact.exists(), "Missing dashboard create failure artifact"
-    data = json.loads(artifact.read_text(encoding="utf-8"))
-    assert data["outcome"] == "blocked_server_side_500"
-    assert all(a["http_status"] == 500 for a in data["attempts"])
-    assert data["uuids_created"] == {"signals": None, "patterns": None}
+    smoke_path = ROOT / "out" / "selflearning" / "smoke.json"
+    assert smoke_path.exists(), "Missing live selflearning smoke artifact"
+    smoke = json.loads(smoke_path.read_text(encoding="utf-8"))
+    assert smoke["status"] == "ok"
+    assert len(smoke["calls"]) == 10
+    assert all(c["ok"] is True for c in smoke["calls"])
+    assert smoke["observations"]["context_search_returns_promoted"] is False
 
     honesty = (ROOT / "docs" / "HONESTY.md").read_text(encoding="utf-8")
     setup = (ROOT / "docs" / "MEKO-SETUP.md").read_text(encoding="utf-8")
-    assert "TBD-MEASURED" in honesty
-    assert "TBD-MEASURED" in setup
-    assert "500" in setup
+    assert "resolved 2026-12-26" in honesty
+    assert "resolved 2026-12-26" in setup
+    assert "context_search_returns_promoted: false" in honesty
 
 
 def test_item_b_docs_contain_no_api_keys_or_secrets() -> None:
