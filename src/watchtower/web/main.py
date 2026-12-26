@@ -537,6 +537,158 @@ def post_100x_inject(mode: str) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+def _build_federation():
+    from watchtower.core100x.contracts import ContextItem, ContextPack
+    from watchtower.core100x.federation import FederatedClient, MultiClientFederation
+
+    fed = MultiClientFederation()
+    fed.register(FederatedClient("claude_code", "langgraph", "login_agent", {"sql", "memory"}))
+    fed.register(FederatedClient("cursor", "autogen", "device_agent", {"memory", "trace"}))
+    fed.register(
+        FederatedClient(
+            "watchtower_custom",
+            "crewai",
+            "lead_investigator",
+            {"sql", "memory", "trace"},
+        )
+    )
+    pack = ContextPack(
+        caseId="fed_case_001",
+        role="login_agent",
+        items=[
+            ContextItem("sql", "velocity_5m:acct_0001", 1.0, "postgres"),
+            ContextItem("memory", "pat_7_smoke", 0.91, "meko"),
+            ContextItem("trace", "dec_C_7_00220", 0.88, "dag"),
+        ],
+        rotScore=0.08,
+    )
+    fed.a2a_handshake("claude_code", "cursor", pack)
+    fed.a2a_handshake("cursor", "watchtower_custom", pack)
+    fed.write_shared_fact("claude_code", "acct_0001", "high_risk_sim_swap")
+    return fed, pack
+
+
+_FEDERATION_STATE: tuple[Any, Any] | None = None
+
+
+def _get_federation():
+    global _FEDERATION_STATE
+    if _FEDERATION_STATE is None:
+        _FEDERATION_STATE = _build_federation()
+    return _FEDERATION_STATE
+
+
+def _serialize_federation(fed) -> dict[str, Any]:
+    return {
+        "clients": [
+            {
+                "client_id": c.client_id,
+                "framework": c.framework,
+                "role": c.role,
+                "capabilities": sorted(c.capabilities),
+                "latency_ms": c.latency_ms,
+                "error_rate": c.error_rate,
+                "active": c.active,
+            }
+            for c in fed.clients.values()
+        ],
+        "frameworks": sorted({c.framework for c in fed.clients.values()}),
+        "handshakes": list(fed.handshakes),
+        "conflicts": list(fed.conflict_queue),
+        "shared_facts": dict(fed.shared_facts),
+        "session_log": list(fed.session_log),
+    }
+
+
+@app.get("/api/100x/federation")
+def get_100x_federation() -> dict[str, Any]:
+    fed, _ = _get_federation()
+    return _serialize_federation(fed)
+
+
+@app.post("/api/100x/federation/handshake")
+def post_100x_federation_handshake(payload: dict[str, Any]) -> dict[str, Any]:
+    fed, pack = _get_federation()
+    sender = str(payload.get("sender") or "claude_code")
+    receiver = str(payload.get("receiver") or "watchtower_custom")
+    if sender not in fed.clients or receiver not in fed.clients:
+        raise HTTPException(status_code=400, detail="Unknown federated client")
+    hs = fed.a2a_handshake(sender, receiver, pack)
+    return {"handshake": hs, "state": _serialize_federation(fed)}
+
+
+@app.post("/api/100x/federation/conflict")
+def post_100x_federation_conflict(payload: dict[str, Any]) -> dict[str, Any]:
+    fed, _ = _get_federation()
+    client_id = str(payload.get("client_id") or "cursor")
+    key = str(payload.get("key") or "acct_0001")
+    value = str(payload.get("value") or "benign_override_attempt")
+    status = fed.write_shared_fact(client_id, key, value)
+    return {"status": status, "state": _serialize_federation(fed)}
+
+
+@app.post("/api/100x/federation/swap")
+def post_100x_federation_swap(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.core100x.federation import FederatedClient
+
+    fed, _ = _get_federation()
+    old_id = str(payload.get("old_id") or "cursor")
+    new_id = str(payload.get("new_id") or "cursor_v2")
+    new_client = FederatedClient(
+        new_id,
+        str(payload.get("framework") or "autogen"),
+        str(payload.get("role") or "device_agent"),
+        {"memory", "trace"},
+    )
+    fed.swap_client(old_id, new_client)
+    return {"swapped": old_id, "new_client": new_id, "state": _serialize_federation(fed)}
+
+
+@app.get("/api/100x/federation/export")
+def get_100x_federation_export() -> JSONResponse:
+    fed, _ = _get_federation()
+    return JSONResponse(json.loads(fed.export_audit_json()))
+
+
+@app.post("/api/100x/fork")
+def post_100x_fork(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.core100x.contracts import DecisionNode
+    from watchtower.core100x.domain_eval import detect_sim_swap_ato
+    from watchtower.core100x.tracing_rot import CausalDAG
+
+    decision_id = str(payload.get("decision_id") or "dec_fork_01")
+    orig_sim = bool(payload.get("orig_sim_changed", True))
+    orig_vel = int(payload.get("orig_vel_5m", 5))
+    orig_dev = bool(payload.get("orig_new_device", True))
+    fork_sim = bool(payload.get("sim_changed", False))
+    fork_vel = int(payload.get("vel_5m", 2))
+    fork_dev = bool(payload.get("new_device", True))
+
+    orig_res = detect_sim_swap_ato(sim_changed=orig_sim, vel_5m=orig_vel, new_device=orig_dev)
+    fork_res = detect_sim_swap_ato(sim_changed=fork_sim, vel_5m=fork_vel, new_device=fork_dev)
+
+    dag = CausalDAG(decision_id)
+    dag.add_node(DecisionNode(f"{decision_id}_n1", "sql", "transaction_agent", [], 2.4, 0))
+    dag.add_node(DecisionNode(f"{decision_id}_n2", "retrieval", "lead_investigator", [f"{decision_id}_n1"], 4.2, 0))
+    fork_diff = dag.fork_and_rerun(f"{decision_id}_n2", override_latency_ms=2.8, override_tokens=0)
+
+    return {
+        "decision_id": decision_id,
+        "original": {
+            "verdict": payload.get("original_verdict") or orig_res["verdict"],
+            "score": orig_res["score"],
+            "evidence": orig_res["evidence"],
+        },
+        "forked": {
+            "verdict": fork_res["verdict"],
+            "score": fork_res["score"],
+            "evidence": fork_res["evidence"],
+        },
+        "changed": (payload.get("original_verdict") or orig_res["verdict"]) != fork_res["verdict"],
+        "dag_fork": fork_diff,
+    }
+
+
 @app.get("/api/live/state")
 def get_live_state() -> dict[str, Any]:
     from watchtower.web.live import get_live_engine

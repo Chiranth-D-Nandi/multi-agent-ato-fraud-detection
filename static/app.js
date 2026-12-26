@@ -254,6 +254,15 @@
       );
     }
 
+    chips.push(
+      el("button", {
+        type: "button",
+        className: "chip",
+        textContent: "Fork this decision",
+        onClick: () => openForkPanel(card),
+      })
+    );
+
     return el("article", { className: "trace-card" }, [
       el("div", { className: "card-head" }, [
         el("span", { className: "card-id", textContent: card.decision_id }),
@@ -263,6 +272,44 @@
       claimsEl,
       el("div", { className: "chips" }, chips),
     ]);
+  }
+
+  async function openForkPanel(card) {
+    const isBlock = (card.action || "").toUpperCase() === "BLOCK";
+    const payload = {
+      decision_id: card.decision_id,
+      original_verdict: card.action || "BLOCK",
+      orig_sim_changed: isBlock,
+      orig_vel_5m: isBlock ? 5 : 1,
+      orig_new_device: true,
+      sim_changed: false,
+      vel_5m: 1,
+      new_device: true,
+    };
+    if (isStaticHost()) {
+      openDrawer(`Fork Decision: ${card.decision_id}`, {
+        decision_id: card.decision_id,
+        original: { verdict: card.action || "BLOCK" },
+        forked: { verdict: "ALLOW", score: 0.2 },
+        changed: (card.action || "BLOCK") !== "ALLOW",
+        note: "Static replay preview. Deploy FastAPI backend for live counterfactual rerun.",
+      });
+      return;
+    }
+    try {
+      const resp = await fetch("/api/100x/fork", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      openDrawer(
+        `Fork Diff (${data.original.verdict} -> ${data.forked.verdict}): ${card.decision_id}`,
+        data
+      );
+    } catch (err) {
+      openDrawer(`Fork Error: ${card.decision_id}`, { error: String(err) });
+    }
   }
 
   function findEvent(eid) {
@@ -333,6 +380,21 @@
     (scenario.cards || []).slice(0, 12).forEach((c) => cardsWrap.appendChild(renderCard(c)));
     if ((scenario.cards || []).length === 0) {
       cardsWrap.appendChild(el("p", { textContent: "Metrics: " + JSON.stringify(scenario.metrics || {}) }));
+    }
+
+    // Update Trace Scrubber slider & state diff
+    const scrubber = document.getElementById("trace-scrubber");
+    const scLabel = document.getElementById("scrubber-label");
+    const scDiff = document.getElementById("scrubber-diff");
+    if (scrubber && scLabel && scDiff) {
+      const maxIdx = Math.max(0, evs.length - 1);
+      scrubber.max = String(maxIdx);
+      scrubber.value = String(Math.min(state.stepIdx, maxIdx));
+      const curEv = evs[Math.min(state.stepIdx, maxIdx)];
+      scLabel.textContent = evs.length > 0 ? `Step ${state.stepIdx + 1} / ${evs.length}` : "Governance (no stream steps)";
+      scDiff.textContent = curEv
+        ? `State diff: ${humanEventLabel(curEv)} | channel=${curEv.channel || "gov"} | account=${curEv.account_id || "n/a"} | seq=${curEv.seq || state.stepIdx + 1}`
+        : "Governance scenario assertion view.";
     }
   }
 
@@ -574,7 +636,7 @@
   }
 
   function switchTab(tabName) {
-    const valid = ["home", "replay", "traces", "memory", "learning", "benchmark", "architecture"];
+    const valid = ["home", "replay", "traces", "memory", "learning", "federation", "benchmark", "architecture"];
     const target = tabName === "home-tour" ? "home" : (valid.includes(tabName) ? tabName : "home");
     valid.forEach((t) => {
       const panel = document.getElementById(`tab-${t}`);
@@ -607,6 +669,13 @@
       state.stepIdx = (state.stepIdx + 1) % s.events.length;
       renderReplay();
     });
+    const scrubberEl = document.getElementById("trace-scrubber");
+    if (scrubberEl) {
+      scrubberEl.addEventListener("input", (e) => {
+        state.stepIdx = Number(e.target.value || 0);
+        renderReplay();
+      });
+    }
     document.getElementById("btn-reset").addEventListener("click", () => {
       if (state.playTimer) {
         clearInterval(state.playTimer);
@@ -682,7 +751,138 @@
     renderBenchmark();
     renderSessionsGain();
     renderBench100x();
+    renderFederation();
     switchTab(location.hash.replace("#", "") || "home");
+  }
+
+  function renderParetoChart(data) {
+    const wrap = document.getElementById("pareto-chart");
+    if (!wrap || !data || !data.summary) return;
+    const arms = ["stateless", "vector", "full"]
+      .filter((k) => data.summary[k])
+      .map((k) => ({ arm: k, ...data.summary[k] }));
+    if (arms.length === 0) return;
+    const w = 640;
+    const h = 220;
+    const padL = 62;
+    const padR = 40;
+    const padT = 26;
+    const padB = 40;
+    const maxCost = Math.max(0.015, ...arms.map((a) => a.cost_mean * 1.15));
+    const minDet = Math.min(0.7, ...arms.map((a) => a.detection_mean - 0.05));
+    const maxDet = 1.04;
+    const xOf = (c) => padL + (c / maxCost) * (w - padL - padR);
+    const yOf = (d) => padT + ((maxDet - d) / (maxDet - minDet)) * (h - padT - padB);
+
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.setAttribute("class", "pareto-svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Cost versus detection Pareto plot showing full arm top-left dominant");
+
+    const add = (tag, attrs, text) => {
+      const n = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, String(v)));
+      if (text) n.textContent = text;
+      svg.appendChild(n);
+    };
+
+    add("line", { x1: padL, y1: h - padB, x2: w - padR, y2: h - padB, class: "edge" });
+    add("line", { x1: padL, y1: padT, x2: padL, y2: h - padB, class: "edge" });
+    add("text", { x: (padL + w - padR) / 2, y: h - 10, "text-anchor": "middle", class: "node-sub" }, "Cost per decision (USD, lower is better)");
+    add("text", { x: 14, y: (padT + h - padB) / 2, "text-anchor": "middle", class: "node-sub", transform: `rotate(-90 14 ${(padT + h - padB) / 2})` }, "Detection rate");
+
+    arms.forEach((a) => {
+      const cx = xOf(a.cost_mean);
+      const cy = yOf(a.detection_mean);
+      const isFull = a.arm === "full";
+      add("circle", {
+        cx: cx.toFixed(1),
+        cy: cy.toFixed(1),
+        r: isFull ? "9" : "6",
+        class: isFull ? "node-dp" : "node-accent",
+      });
+      const ci = Array.isArray(a.detection_ci95) ? ` CI[${a.detection_ci95[0]},${a.detection_ci95[1]}]` : "";
+      const dx = a.cost_mean > maxCost * 0.65 ? -10 : 12;
+      const anchor = a.cost_mean > maxCost * 0.65 ? "end" : "start";
+      add("text", { x: (cx + dx).toFixed(1), y: (cy + 4).toFixed(1), "text-anchor": anchor, class: "node-text" }, `${a.arm}: det=${a.detection_mean} ($${a.cost_mean})${isFull ? ci : ""}`);
+    });
+
+    add("text", { x: w - padR, y: padT - 8, "text-anchor": "end", class: "node-sub" }, `p(full vs stateless)=${data.p_value_full_vs_stateless}, p(full vs vector)=${data.p_value_full_vs_vector}`);
+    wrap.innerHTML = "";
+    wrap.appendChild(svg);
+  }
+
+  function renderFederationData(data) {
+    const sum = document.getElementById("federation-summary");
+    const tbody = document.querySelector("#federation-clients-table tbody");
+    const hsEl = document.getElementById("federation-handshakes");
+    const cfEl = document.getElementById("federation-conflicts");
+    if (!sum || !tbody || !hsEl || !cfEl || !data) return;
+
+    sum.innerHTML = "";
+    [
+      ["Connected Clients", String((data.clients || []).length)],
+      ["Frameworks", (data.frameworks || []).join(", ")],
+      ["A2A Handshakes", String((data.handshakes || []).length)],
+      ["Queued Conflicts", String((data.conflicts || []).length)],
+    ].forEach(([label, val]) => {
+      sum.appendChild(
+        el("div", { className: "stat-card" }, [
+          el("div", { className: "label", textContent: label }),
+          el("div", { className: "value", textContent: val }),
+        ])
+      );
+    });
+
+    tbody.innerHTML = "";
+    (data.clients || []).forEach((c) => {
+      tbody.appendChild(
+        el("tr", {}, [
+          el("td", { textContent: c.client_id }),
+          el("td", { textContent: c.framework }),
+          el("td", { textContent: c.role }),
+          el("td", { textContent: (c.capabilities || []).join(", ") }),
+          el("td", { textContent: c.active ? "active" : "degraded" }),
+        ])
+      );
+    });
+
+    hsEl.innerHTML = "";
+    (data.handshakes || []).slice(-6).reverse().forEach((h) => {
+      hsEl.appendChild(el("li", { textContent: `${h.sender} -> ${h.receiver} (${h.items_sent} items, ${h.case_id})` }));
+    });
+
+    cfEl.innerHTML = "";
+    if ((data.conflicts || []).length === 0) {
+      cfEl.appendChild(el("li", { textContent: "No conflicts queued yet. Click Test Conflict Queue to trigger." }));
+    } else {
+      (data.conflicts || []).slice(-6).reverse().forEach((cf) => {
+        cfEl.appendChild(el("li", { textContent: `${cf.key}: ${cf.existing.value} vs ${cf.incoming.value}` }));
+      });
+    }
+  }
+
+  async function renderFederation() {
+    try {
+      const url = isStaticHost() ? "./data/federation.json" : "/api/100x/federation";
+      const resp = await fetch(url);
+      if (resp.ok) {
+        renderFederationData(await resp.json());
+        return;
+      }
+      const fallback = await fetch("./data/federation.json");
+      if (fallback.ok) renderFederationData(await fallback.json());
+    } catch (_) {}
+  }
+
+  function pulseMemoryFlow() {
+    document.querySelectorAll("#memory-flow-svg .flow-edge").forEach((edge, idx) => {
+      edge.classList.remove("pulsing");
+      void edge.getBoundingClientRect();
+      setTimeout(() => edge.classList.add("pulsing"), idx * 120);
+    });
   }
 
   async function renderBench100x() {
@@ -713,6 +913,7 @@
           ])
         );
       });
+      renderParetoChart(data);
     } catch (err) {
       metaEl.textContent = `Could not load 100x benchmark: ${String(err)}`;
     }
@@ -910,12 +1111,14 @@
       const data = await resp.json();
       if (!liveEventSource && data.final) appendLiveFeed(data.final);
       if (statusEl && data.final) statusEl.textContent = `Live attack ${kind}: ${data.final.verdict}`;
+      pulseMemoryFlow();
     }
   }
 
   const liveSubmitBtn = document.getElementById("btn-live-submit");
   if (liveSubmitBtn) {
     liveSubmitBtn.addEventListener("click", () => {
+      pulseMemoryFlow();
       sendLiveEvent({
         account: document.getElementById("live-account")?.value || "acct_live_01",
         device: document.getElementById("live-device")?.value || "dev_live_01",
@@ -933,6 +1136,52 @@
   if (lsPoi) lsPoi.addEventListener("click", () => sendLiveAttack("poisoning"));
   const lsLeak = document.getElementById("btn-live-leakage");
   if (lsLeak) lsLeak.addEventListener("click", () => sendLiveAttack("leakage"));
+  const lsRot = document.getElementById("btn-live-rot");
+  if (lsRot) {
+    lsRot.addEventListener("click", async () => {
+      pulseMemoryFlow();
+      if (isStaticHost() && !API_BASE) {
+        appendLiveFeed({ verdict: "COMPACTED", account: "rot_check", amount: 0, vel_5m: 0, latency_ms: 0.0, one_sentence: "Context rot alert triggered: relevance-gated compaction ran." });
+        return;
+      }
+      const resp = await fetch(`${API_BASE}/api/100x/inject/rot`, { method: "POST" });
+      if (resp.ok) {
+        const d = await resp.json();
+        appendLiveFeed({ verdict: "COMPACTED", account: "rot_check", amount: 0, vel_5m: 0, latency_ms: 0.4, one_sentence: `Context rot alert: caught=${d.caught}, action=${d.action}.` });
+      }
+    });
+  }
+
+  // Multi-Client Federation interactive controls
+  async function fedAction(path, body, label) {
+    const out = document.getElementById("federation-action-out");
+    if (isStaticHost()) {
+      if (out) out.textContent = `${label}: static replay mode (deploy FastAPI backend for live mutations).`;
+      return;
+    }
+    try {
+      const resp = await fetch(path, {
+        method: body ? "POST" : "GET",
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await resp.json();
+      if (data.state) renderFederationData(data.state);
+      if (label === "Export Audit JSON") openDrawer("Federation Audit Export", data);
+      if (out) out.textContent = `${label}: OK (HTTP ${resp.status})`;
+    } catch (err) {
+      if (out) out.textContent = `${label} error: ${String(err)}`;
+    }
+  }
+
+  const fedHsBtn = document.getElementById("btn-fed-handshake");
+  if (fedHsBtn) fedHsBtn.addEventListener("click", () => fedAction("/api/100x/federation/handshake", { sender: "claude_code", receiver: "watchtower_custom" }, "A2A Handshake"));
+  const fedCfBtn = document.getElementById("btn-fed-conflict");
+  if (fedCfBtn) fedCfBtn.addEventListener("click", () => fedAction("/api/100x/federation/conflict", { client_id: "cursor", key: "acct_0001", value: "benign_override_attempt" }, "Conflict Queue"));
+  const fedSwBtn = document.getElementById("btn-fed-swap");
+  if (fedSwBtn) fedSwBtn.addEventListener("click", () => fedAction("/api/100x/federation/swap", { old_id: "cursor", new_id: "cursor_v2", framework: "autogen", role: "device_agent" }, "Hot-Swap Client"));
+  const fedExBtn = document.getElementById("btn-fed-export");
+  if (fedExBtn) fedExBtn.addEventListener("click", () => fedAction("/api/100x/federation/export", null, "Export Audit JSON"));
   const lsAuto = document.getElementById("btn-live-autostream");
   if (lsAuto) {
     lsAuto.addEventListener("click", () => {

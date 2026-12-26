@@ -6,7 +6,7 @@
   <title>ATO Watchtower: Control Room</title>
   <meta name="description" content="ATO Watchtower explains every account-takeover decision in one sentence: five fraud agents sharing one governed memory, with a 50-seed benchmark, external dataset validation, and a live control room.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239e1735'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EAW%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +21,7 @@
       <a href="#traces" class="tab" data-tab="traces">Traces</a>
       <a href="#memory" class="tab" data-tab="memory">Memory &amp; Audit</a>
       <a href="#learning" class="tab" data-tab="learning">Learning</a>
+      <a href="#federation" class="tab" data-tab="federation">Federation</a>
       <a href="#benchmark" class="tab" data-tab="benchmark">Benchmark</a>
       <a href="#architecture" class="tab" data-tab="architecture">Architecture</a>
     </nav>
@@ -35,6 +36,7 @@
         </div>
         <div class="controls">
           <a class="btn-link" href="#home-tour">Open the 5-minute tour</a>
+          <a class="btn-link" href="#federation">Multi-Client Federation</a>
           <a class="btn-link btn-primary" href="#replay">Live Control Room tabs</a>
         </div>
       </div>
@@ -152,11 +154,35 @@
         </div>
         <div class="sandbox-actions">
           <button id="btn-live-simswap" type="button">Trigger SIM-Swap</button>
-          <button id="btn-live-poison" type="button">Inject Poisoning</button>
-          <button id="btn-live-leakage" type="button">Test RBAC Leakage</button>
+          <button id="btn-live-poison" type="button">Inject poisoning attack</button>
+          <button id="btn-live-leakage" type="button">Inject leakage attempt</button>
+          <button id="btn-live-rot" type="button">Inject context rot</button>
           <button id="btn-live-autostream" type="button">Start Auto-Stream</button>
         </div>
+        <div class="arch-diagram" style="margin:0.65rem 0;">
+          <svg id="memory-flow-svg" viewBox="0 0 760 120" role="img" aria-label="Animated memory flow graph showing agents reading and writing shared memory datapacks">
+            <rect x="10" y="14" width="130" height="36" rx="6" class="node" id="mf-login"/>
+            <text x="75" y="37" text-anchor="middle" class="node-text">login_agent</text>
+            <rect x="10" y="68" width="130" height="36" rx="6" class="node" id="mf-device"/>
+            <text x="75" y="91" text-anchor="middle" class="node-text">device_agent</text>
+            <rect x="260" y="14" width="170" height="36" rx="6" class="node-dp" id="mf-signals"/>
+            <text x="345" y="37" text-anchor="middle" class="node-text">signals datapack</text>
+            <rect x="260" y="68" width="170" height="36" rx="6" class="node-dp" id="mf-patterns"/>
+            <text x="345" y="91" text-anchor="middle" class="node-text">patterns datapack</text>
+            <rect x="570" y="40" width="175" height="40" rx="6" class="node-accent" id="mf-lead"/>
+            <text x="657" y="65" text-anchor="middle" class="node-text">lead_investigator</text>
+            <line id="edge-login-sig" x1="140" y1="32" x2="260" y2="32" class="edge flow-edge"/>
+            <line id="edge-dev-sig" x1="140" y1="86" x2="260" y2="36" class="edge flow-edge"/>
+            <line id="edge-sig-lead" x1="430" y1="32" x2="570" y2="56" class="edge flow-edge"/>
+            <line id="edge-pat-lead" x1="430" y1="86" x2="570" y2="64" class="edge flow-edge"/>
+          </svg>
+        </div>
         <ol id="live-feed" class="live-feed" aria-label="Live real-time decision stream"></ol>
+      </div>
+      <div class="scrubber-box">
+        <label for="trace-scrubber" class="label">Trace Scrubber: <span id="scrubber-label">Step 1</span></label>
+        <input id="trace-scrubber" type="range" min="0" max="0" value="0" aria-label="Scrub replay timeline step">
+        <div id="scrubber-diff" class="meta-line">Step through or drag the slider to inspect the event state diff.</div>
       </div>
       <div id="scenario-status" class="status-grid"></div>
       <div class="split">
@@ -181,6 +207,46 @@
       </div>
       <p class="meta-line">Every decision the system made, each explained in one sentence, with the evidence behind it. Click any chip to inspect the source record.</p>
       <div id="traces-list" class="card-list"></div>
+    </section>
+
+    <section id="tab-federation" class="panel hidden" aria-labelledby="heading-federation">
+      <div class="panel-header">
+        <h2 id="heading-federation">Multi-Client MCP Federation</h2>
+        <div class="controls">
+          <button id="btn-fed-handshake" type="button">Send A2A Handshake</button>
+          <button id="btn-fed-conflict" type="button">Test Conflict Queue</button>
+          <button id="btn-fed-swap" type="button">Hot-Swap Client</button>
+          <button id="btn-fed-export" type="button">Export Audit JSON</button>
+        </div>
+      </div>
+      <p class="meta-line">Three distinct MCP clients (Claude Code, Cursor, watchtower_custom) across LangGraph, AutoGen, and CrewAI sharing one live governed Meko brain.</p>
+      <div id="federation-summary" class="status-grid"></div>
+      <h3>Connected Clients &amp; Capability Negotiation</h3>
+      <div class="table-wrap">
+        <table id="federation-clients-table">
+          <thead>
+            <tr>
+              <th scope="col">Client</th>
+              <th scope="col">Framework</th>
+              <th scope="col">Role</th>
+              <th scope="col">Capabilities</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="split" style="margin-top:1rem;">
+        <div class="stat-card">
+          <h3>A2A Handshakes</h3>
+          <ul id="federation-handshakes"></ul>
+        </div>
+        <div class="stat-card">
+          <h3>Shared-Brain Conflict Queue</h3>
+          <ul id="federation-conflicts"></ul>
+        </div>
+      </div>
+      <p id="federation-action-out" class="meta-line"></p>
     </section>
 
     <section id="tab-memory" class="panel hidden" aria-labelledby="heading-memory">
@@ -268,6 +334,7 @@
       </div>
       <h3>100x Three-Way Statistical Benchmark (30 Seeds, Zero Leakage)</h3>
       <p id="bench100x-meta" class="meta-line">Loading 100x benchmark artifact...</p>
+      <div id="pareto-chart" class="chart-box" aria-label="Cost versus detection Pareto plot"></div>
       <div class="table-wrap">
         <table id="bench100x-table">
           <thead>

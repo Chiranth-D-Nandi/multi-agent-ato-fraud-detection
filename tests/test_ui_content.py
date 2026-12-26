@@ -82,7 +82,7 @@ def test_index_html_hash_links_and_default_home() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
     ids = set(re.findall(r'\bid="([^"]+)"', html))
     for href in re.findall(r'href="#([^"]+)"', html):
-        if href in ("home", "replay", "traces", "memory", "learning", "benchmark", "architecture"):
+        if href in ("home", "replay", "traces", "memory", "learning", "federation", "benchmark", "architecture"):
             assert f"tab-{href}" in ids, f"Missing tab panel for #{href}"
         else:
             assert href in ids, f"Broken in-page anchor: #{href}"

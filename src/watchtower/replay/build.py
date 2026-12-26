@@ -108,6 +108,60 @@ def build_replay(
     if three_way_src.exists():
         shutil.copyfile(three_way_src, dist / "data" / "benchmark" / "three_way_100x.json")
 
+    # Emit serialized multi-client federation state for offline/static replay
+    from watchtower.core100x.contracts import ContextItem, ContextPack
+    from watchtower.core100x.federation import FederatedClient, MultiClientFederation
+
+    fed = MultiClientFederation()
+    fed.register(FederatedClient("claude_code", "langgraph", "login_agent", {"sql", "memory"}))
+    fed.register(FederatedClient("cursor", "autogen", "device_agent", {"memory", "trace"}))
+    fed.register(
+        FederatedClient(
+            "watchtower_custom",
+            "crewai",
+            "lead_investigator",
+            {"sql", "memory", "trace"},
+        )
+    )
+    fed_pack = ContextPack(
+        caseId="fed_case_001",
+        role="login_agent",
+        items=[
+            ContextItem("sql", "velocity_5m:acct_0001", 1.0, "postgres"),
+            ContextItem("memory", "pat_7_smoke", 0.91, "meko"),
+            ContextItem("trace", "dec_C_7_00220", 0.88, "dag"),
+        ],
+        rotScore=0.08,
+    )
+    fed.a2a_handshake("claude_code", "cursor", fed_pack)
+    fed.a2a_handshake("cursor", "watchtower_custom", fed_pack)
+    fed.write_shared_fact("claude_code", "acct_0001", "high_risk_sim_swap")
+    (dist / "data" / "federation.json").write_text(
+        json.dumps(
+            {
+                "clients": [
+                    {
+                        "client_id": c.client_id,
+                        "framework": c.framework,
+                        "role": c.role,
+                        "capabilities": sorted(c.capabilities),
+                        "latency_ms": c.latency_ms,
+                        "error_rate": c.error_rate,
+                        "active": c.active,
+                    }
+                    for c in fed.clients.values()
+                ],
+                "frameworks": sorted({c.framework for c in fed.clients.values()}),
+                "handshakes": list(fed.handshakes),
+                "conflicts": list(fed.conflict_queue),
+                "shared_facts": dict(fed.shared_facts),
+                "session_log": list(fed.session_log),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
     # Copy sessionized adaptive benchmark outputs if present (Phase 2)
     sess_sum_src = out / "sessions" / "summary_sessions.json"
     if sess_sum_src.exists():
