@@ -104,6 +104,9 @@ def build_replay(
     csv_src = out / "raw" / "results.csv"
     if csv_src.exists():
         shutil.copyfile(csv_src, dist / "data" / "benchmark" / "results.csv")
+    three_way_src = out / "benchmark_100x" / "three_way.json"
+    if three_way_src.exists():
+        shutil.copyfile(three_way_src, dist / "data" / "benchmark" / "three_way_100x.json")
 
     # Copy sessionized adaptive benchmark outputs if present (Phase 2)
     sess_sum_src = out / "sessions" / "summary_sessions.json"

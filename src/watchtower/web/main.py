@@ -486,6 +486,46 @@ def get_case_timeline(account_id: str) -> dict[str, Any]:
     }
 
 
+@app.get("/api/100x/benchmark")
+def get_100x_benchmark() -> JSONResponse:
+    p = OUT_DIR / "benchmark_100x" / "three_way.json"
+    if not p.exists():
+        p = DIST_DIR / "data" / "benchmark" / "three_way_100x.json"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="100x benchmark not generated yet")
+    return JSONResponse(json.loads(p.read_text(encoding="utf-8")))
+
+
+@app.get("/api/100x/sandbox")
+def get_100x_sandbox(case_id: str = Query(default="sandbox_001")) -> dict[str, Any]:
+    from watchtower.core100x.domain_eval import run_sandbox_case
+
+    res = run_sandbox_case(case_id=case_id)
+    return {
+        "case_id": res.case_id,
+        "verdict": res.verdict,
+        "flow_edges": res.flow_edges,
+        "health": res.health,
+    }
+
+
+@app.get("/api/100x/health")
+def get_100x_health() -> dict[str, Any]:
+    from watchtower.core100x.domain_eval import health_probe
+
+    return health_probe()
+
+
+@app.post("/api/100x/inject/{mode}")
+def post_100x_inject(mode: str) -> dict[str, Any]:
+    from watchtower.core100x.domain_eval import inject_failure_mode
+
+    try:
+        return inject_failure_mode(mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 # Keep static assets mounted cleanly without shadowing /api routes
 if (STATIC_DIR).exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

@@ -681,8 +681,76 @@
     renderLearning();
     renderBenchmark();
     renderSessionsGain();
+    renderBench100x();
     switchTab(location.hash.replace("#", "") || "home");
   }
+
+  async function renderBench100x() {
+    const metaEl = document.getElementById("bench100x-meta");
+    const tbody = document.querySelector("#bench100x-table tbody");
+    if (!metaEl || !tbody) return;
+    try {
+      const url = isStaticHost() ? "./data/benchmark/three_way_100x.json" : "/api/100x/benchmark";
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        metaEl.textContent = "100x benchmark artifact not available in this build.";
+        return;
+      }
+      const data = await resp.json();
+      metaEl.textContent = `Runs/arm: ${data.n_runs_per_arm} | Max leakage: ${data.max_leakage} | p(full vs stateless): ${data.p_value_full_vs_stateless} | p(full vs vector): ${data.p_value_full_vs_vector} | Gate: ${data.significance_gate_passed ? "PASS" : "FAIL"} | Capsule: ${String(data.capsule_sha256 || "").slice(0, 12)}`;
+      tbody.innerHTML = "";
+      ["stateless", "vector", "full"].forEach((arm) => {
+        const s = (data.summary || {})[arm];
+        if (!s) return;
+        const ci = Array.isArray(s.detection_ci95) ? `[${s.detection_ci95[0]}, ${s.detection_ci95[1]}]` : "";
+        tbody.appendChild(
+          el("tr", {}, [
+            el("td", { textContent: arm }),
+            el("td", { textContent: `${s.detection_mean} ${ci}` }),
+            el("td", { textContent: String(s.fp_mean) }),
+            el("td", { textContent: String(s.p95_ms_mean) }),
+            el("td", { textContent: String(s.cost_mean) }),
+          ])
+        );
+      });
+    } catch (err) {
+      metaEl.textContent = `Could not load 100x benchmark: ${String(err)}`;
+    }
+  }
+
+  async function runSandbox100x(mode) {
+    const out = document.getElementById("sandbox100x-output");
+    if (!out) return;
+    if (isStaticHost()) {
+      const localMap = {
+        sandbox: "Sandbox case sandbox_001: verdict BLOCK (sim_swap + vel_5m=5 + new_device, static replay).",
+        poisoning: "Failure injection (poisoning): caught=true, action=quarantine (static replay).",
+        leakage: "Failure injection (leakage): caught=true, leakage_rate=0.0 (static replay).",
+        rot: "Failure injection (rot): caught=true, action=compact (static replay).",
+      };
+      out.textContent = localMap[mode] || "";
+      return;
+    }
+    try {
+      const resp =
+        mode === "sandbox"
+          ? await fetch("/api/100x/sandbox")
+          : await fetch(`/api/100x/inject/${encodeURIComponent(mode)}`, { method: "POST" });
+      const data = await resp.json();
+      out.textContent = JSON.stringify(data);
+    } catch (err) {
+      out.textContent = `100x API error: ${String(err)}`;
+    }
+  }
+
+  const sbRun = document.getElementById("btn-sandbox-run");
+  if (sbRun) sbRun.addEventListener("click", () => runSandbox100x("sandbox"));
+  const sbPoison = document.getElementById("btn-inject-poison");
+  if (sbPoison) sbPoison.addEventListener("click", () => runSandbox100x("poisoning"));
+  const sbLeak = document.getElementById("btn-inject-leak");
+  if (sbLeak) sbLeak.addEventListener("click", () => runSandbox100x("leakage"));
+  const sbRot = document.getElementById("btn-inject-rot");
+  if (sbRot) sbRot.addEventListener("click", () => runSandbox100x("rot"));
 
   async function refreshLiveLearning() {
     const panel = document.getElementById("live-learning-panel");
