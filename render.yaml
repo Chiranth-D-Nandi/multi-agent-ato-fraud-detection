@@ -3,7 +3,7 @@ services:
     name: ato-watchtower-api
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && pip install --no-build-isolation -e .
+    buildCommand: pip install -r requirements.txt && pip install setuptools && pip install --no-build-isolation -e .
     startCommand: uvicorn watchtower.web.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/100x/health
     envVars:
