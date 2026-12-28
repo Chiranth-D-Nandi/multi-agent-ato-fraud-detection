@@ -17,6 +17,7 @@
       </div>
     </a>
     <nav class="tabs" aria-label="Control room sections">
+      <a href="#home" class="tab" data-tab="home">Home</a>
       <a href="#replay" class="tab" data-tab="replay">Replay</a>
       <a href="#traces" class="tab" data-tab="traces">Traces</a>
       <a href="#memory" class="tab" data-tab="memory">Memory &amp; Audit</a>
@@ -132,13 +133,13 @@
         <h2 id="heading-replay">Scenario Replay (S1 to S9)</h2>
         <div class="controls">
           <label for="scenario-select" class="sr-only">Choose scenario</label>
-          <select id="scenario-select"></select>
-          <button id="btn-play" type="button">Play</button>
-          <button id="btn-step" type="button">Step</button>
-          <button id="btn-reset" type="button">Reset</button>
+          <select id="scenario-select" title="Pick a scripted fraud scenario (S1 to S9) to replay"></select>
+          <button id="btn-play" type="button" title="Auto-advance through events every 0.65 seconds">Play</button>
+          <button id="btn-step" type="button" title="Advance one event forward in the timeline">Next Event</button>
+          <button id="btn-reset" type="button" title="Stop playback and return to the first event">Reset</button>
         </div>
       </div>
-      <p class="meta-line">Step through scripted attack and fraud-ring scenarios one event at a time to watch agents connect clues into a final decision.</p>
+      <p class="meta-line">Pick a scenario above, then click <strong>Play</strong> (auto-advance), <strong>Next Event</strong> (move one event forward), or <strong>Reset</strong> (back to event 1) to watch agents connect clues into a final decision.</p>
       <div class="live-box">
         <div class="panel-header">
           <h3>Live Execution Sandbox (Real-Time)</h3>
