@@ -1153,10 +1153,25 @@
   }
 
   // Multi-Client Federation interactive controls
+  let fedToastTimer = null;
+  function showFedToast(message) {
+    const toast = document.getElementById("federation-toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.remove("hidden");
+    if (fedToastTimer) clearTimeout(fedToastTimer);
+    fedToastTimer = setTimeout(() => toast.classList.add("hidden"), 5500);
+  }
+
   async function fedAction(path, body, label) {
     const out = document.getElementById("federation-action-out");
+    const pendingMsg = `${label}: running...`;
+    showFedToast(pendingMsg);
+    if (out) out.textContent = pendingMsg;
     if (isStaticHost()) {
-      if (out) out.textContent = `${label}: static replay mode (deploy FastAPI backend for live mutations).`;
+      const msg = `${label}: static replay mode (deploy FastAPI backend for live mutations).`;
+      showFedToast(msg);
+      if (out) out.textContent = msg;
       return;
     }
     try {
@@ -1167,10 +1182,23 @@
       });
       const data = await resp.json();
       if (data.state) renderFederationData(data.state);
-      if (label === "Export Audit JSON") openDrawer("Federation Audit Export", data);
-      if (out) out.textContent = `${label}: OK (HTTP ${resp.status})`;
+      let summary = `${label}: completed (HTTP ${resp.status}).`;
+      if (label === "A2A Handshake" && data.handshake) {
+        summary = `A2A Handshake sent: ${data.handshake.sender} -> ${data.handshake.receiver} (${data.handshake.items_sent} items transferred). Check A2A Handshakes below.`;
+      } else if (label === "Conflict Queue") {
+        summary = `Conflict test submitted: status=${data.status || "queued"}. A conflicting write was added to the Shared-Brain Conflict Queue below.`;
+      } else if (label === "Hot-Swap Client" && data.new_client) {
+        summary = `Hot-Swap complete: ${data.swapped} replaced by ${data.new_client} with zero lost context. See Connected Clients table below.`;
+      } else if (label === "Export Audit JSON") {
+        summary = "Audit JSON exported and opened in the Evidence Drawer on the right.";
+        openDrawer("Federation Audit Export", data);
+      }
+      showFedToast(summary);
+      if (out) out.textContent = summary;
     } catch (err) {
-      if (out) out.textContent = `${label} error: ${String(err)}`;
+      const msg = `${label} error: ${String(err)}`;
+      showFedToast(msg);
+      if (out) out.textContent = msg;
     }
   }
 
