@@ -77,18 +77,21 @@ body {
 
 .tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .tab {
   color: var(--muted);
   text-decoration: none;
-  padding: 0.45rem 0.85rem;
+  padding: 0.4rem 0.68rem;
   border-radius: 6px;
   border: 1px solid transparent;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
+  white-space: nowrap;
   transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
