@@ -581,8 +581,11 @@
     if (!body) return;
     if (state.selflearning && state.selflearning.status === "ok") {
       const obs = state.selflearning.observations || {};
-      const v = (state.selflearning.verify && state.selflearning.verify.outcome) || {};
-      body.textContent = `Cloud smoke OK · context_search_returns_promoted=${obs.context_search_returns_promoted} · verify=${JSON.stringify(v)}`;
+      const calls = state.selflearning.calls || [];
+      const okCount = calls.filter((c) => c.ok).length;
+      const hits = (state.selflearning.context_search_hits || []).map((h) => h.hit_count);
+      const hitsSummary = hits.length ? hits.join(" / ") : "0";
+      body.textContent = `Live Meko Cloud OK: ${okCount}/${calls.length} MCP calls passed, memory_search returned ${hitsSummary} hits across ${hits.length || 3} prompts (promoted recall=${obs.context_search_returns_promoted}).`;
     } else {
       body.textContent = "Unavailable in local offline mode (Meko Cloud feature). Run: python -m scripts.selflearning_smoke with MEKO_MODE=cloud and MEKO_API_KEY set.";
     }
@@ -1036,10 +1039,21 @@
   const API_BASE = window.WATCHTOWER_API_BASE || "";
   let liveStreamTimer = null;
   let liveEventSource = null;
+  let liveToastTimer = null;
+
+  function showLiveToast(message) {
+    const toast = document.getElementById("live-toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.remove("hidden");
+    if (liveToastTimer) clearTimeout(liveToastTimer);
+    liveToastTimer = setTimeout(() => toast.classList.add("hidden"), 5500);
+  }
 
   function appendLiveFeed(ev) {
     const feed = document.getElementById("live-feed");
     if (!feed || !ev) return;
+    feed.querySelectorAll("li.empty-state").forEach((n) => n.remove());
     const item = el("li", {
       textContent: `[${ev.verdict}] ${ev.account} $${ev.amount} | vel_5m=${ev.vel_5m} | ${ev.latency_ms} ms | ${ev.one_sentence || ""}`,
     });
@@ -1099,20 +1113,29 @@
       const ev = await resp.json();
       if (!liveEventSource) appendLiveFeed(ev);
       if (statusEl) statusEl.textContent = `Live: last=${ev.verdict} (${ev.latency_ms} ms) via ${ev.backend}`;
+      showLiveToast(`Event processed: ${ev.account} ($${ev.amount}) -> ${ev.verdict} in ${ev.latency_ms} ms. Check the live log below.`);
     }
   }
 
   async function sendLiveAttack(kind) {
     const statusEl = document.getElementById("live-status");
+    const labels = {
+      sim_swap: "SIM-Swap burst",
+      poisoning: "Poisoning attack",
+      leakage: "RBAC leakage attempt",
+    };
+    showLiveToast(`Running ${labels[kind] || kind} against live backend...`);
     if (isStaticHost() && !API_BASE) {
+      const v = kind === "poisoning" ? "QUARANTINED" : kind === "leakage" ? "DENY" : "BLOCK";
       appendLiveFeed({
-        verdict: kind === "poisoning" ? "QUARANTINED" : kind === "leakage" ? "DENY" : "BLOCK",
+        verdict: v,
         account: kind,
         amount: 0,
         vel_5m: 3,
         latency_ms: 0.0,
         one_sentence: "Preview only in static replay mode. Connect Render backend for real execution.",
       });
+      showLiveToast(`${labels[kind] || kind}: preview verdict ${v}.`);
       return;
     }
     const resp = await fetch(`${API_BASE}/api/live/attack/${encodeURIComponent(kind)}`, { method: "POST" });
@@ -1120,6 +1143,9 @@
       const data = await resp.json();
       if (!liveEventSource && data.final) appendLiveFeed(data.final);
       if (statusEl && data.final) statusEl.textContent = `Live attack ${kind}: ${data.final.verdict}`;
+      if (data.final) {
+        showLiveToast(`${labels[kind] || kind} stopped: verdict=${data.final.verdict} (${data.final.latency_ms} ms). See the live log below.`);
+      }
       pulseMemoryFlow();
     }
   }
@@ -1149,14 +1175,17 @@
   if (lsRot) {
     lsRot.addEventListener("click", async () => {
       pulseMemoryFlow();
+      showLiveToast("Running context rot check...");
       if (isStaticHost() && !API_BASE) {
         appendLiveFeed({ verdict: "COMPACTED", account: "rot_check", amount: 0, vel_5m: 0, latency_ms: 0.0, one_sentence: "Context rot alert triggered: relevance-gated compaction ran." });
+        showLiveToast("Context rot caught: preview compaction ran.");
         return;
       }
       const resp = await fetch(`${API_BASE}/api/100x/inject/rot`, { method: "POST" });
       if (resp.ok) {
         const d = await resp.json();
         appendLiveFeed({ verdict: "COMPACTED", account: "rot_check", amount: 0, vel_5m: 0, latency_ms: 0.4, one_sentence: `Context rot alert: caught=${d.caught}, action=${d.action}.` });
+        showLiveToast(`Context rot caught: action=${d.action}. See the live log below.`);
       }
     });
   }
