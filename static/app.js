@@ -531,40 +531,49 @@
     const arms = ["A", "B", "C"].filter((x) => pa[x]);
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("viewBox", "0 0 600 180");
+    const armNames = { A: "Arm A (Stateless)", B: "Arm B (Vector)", C: "Arm C (Watchtower)" };
+    svg.setAttribute("viewBox", "0 0 720 180");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Mean ATOs stopped before payout per arm");
+    svg.setAttribute("aria-label", "Mean ATOs stopped before payout per arm with lead steps");
     const maxVal = 12;
     arms.forEach((arm, idx) => {
       const val = pa[arm].metrics.stopped_before_payout.mean;
-      const barW = Math.max(4, Math.round((val / maxVal) * 380));
+      const lead = pa[arm].metrics.lead_steps_median.mean;
+      const barW = Math.max(4, Math.round((val / maxVal) * 320));
       const y = 25 + idx * 50;
       const label = document.createElementNS(svgNS, "text");
       label.setAttribute("x", "10");
       label.setAttribute("y", String(y + 20));
-      label.setAttribute("fill", "#f1f5f9");
-      label.setAttribute("font-size", "14");
-      label.textContent = `Arm ${arm}`;
+      label.setAttribute("class", "node-text");
+      label.setAttribute("font-size", "13");
+      label.textContent = armNames[arm] || `Arm ${arm}`;
       svg.appendChild(label);
 
       const rect = document.createElementNS(svgNS, "rect");
-      rect.setAttribute("x", "80");
+      rect.setAttribute("x", "165");
       rect.setAttribute("y", String(y));
       rect.setAttribute("width", String(barW));
       rect.setAttribute("height", "28");
       rect.setAttribute("rx", "4");
-      rect.setAttribute("fill", arm === "C" ? "#22c55e" : arm === "B" ? "#f59e0b" : "#64748b");
+      rect.setAttribute("fill", arm === "C" ? "#14532d" : arm === "B" ? "#b45309" : "#5c3740");
       svg.appendChild(rect);
 
       const num = document.createElementNS(svgNS, "text");
-      num.setAttribute("x", String(90 + barW));
+      num.setAttribute("x", String(176 + barW));
       num.setAttribute("y", String(y + 20));
-      num.setAttribute("fill", "#cbd5e1");
+      num.setAttribute("class", "node-text");
       num.setAttribute("font-size", "13");
-      num.textContent = `${val.toFixed(2)} / 12`;
+      num.textContent = `${val.toFixed(2)} / 12 (median lead: ${lead.toFixed(2)} steps)`;
       svg.appendChild(num);
     });
     chartEl.appendChild(svg);
+    chartEl.appendChild(
+      el("p", {
+        className: "meta-line",
+        textContent:
+          "All three arms stop 12 of 12 planted ATOs before final payout. The difference is speed: lower median lead steps means earlier interception (Arm C catches the chain much sooner than Arm A or B).",
+      })
+    );
   }
 
   function renderSelfLearning() {
