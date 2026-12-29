@@ -48,6 +48,16 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/styles.css")
+def root_styles() -> FileResponse:
+    return FileResponse(STATIC_DIR / "styles.css", media_type="text/css")
+
+
+@app.get("/app.js")
+def root_app_js() -> FileResponse:
+    return FileResponse(STATIC_DIR / "app.js", media_type="application/javascript")
+
+
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict[str, Any]:
     settings = load_settings()
@@ -689,6 +699,67 @@ def post_100x_fork(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+@app.get("/api/agents")
+def get_agents() -> list[dict[str, Any]]:
+    from watchtower.web.live import get_live_engine
+
+    return get_live_engine().agent_registry()
+
+
+@app.get("/api/100x/federation/executions")
+def get_100x_federation_executions() -> dict[str, Any]:
+    from watchtower.web.frameworks import list_executions
+
+    return list_executions()
+
+
+@app.post("/api/100x/federation/run/autogen")
+def post_100x_federation_run_autogen(payload: dict[str, Any] | None = None) -> JSONResponse:
+    from watchtower.web.frameworks import run_autogen_session
+
+    body = payload or {}
+    code, result = run_autogen_session(case_id=str(body.get("case_id") or "fed_case_001"))
+    return JSONResponse(status_code=code, content=result)
+
+
+@app.post("/api/100x/federation/run/crewai")
+def post_100x_federation_run_crewai(payload: dict[str, Any] | None = None) -> JSONResponse:
+    from watchtower.web.frameworks import run_crewai_investigation
+
+    body = payload or {}
+    code, result = run_crewai_investigation(decision_id=str(body.get("decision_id") or "latest"))
+    return JSONResponse(status_code=code, content=result)
+
+
+@app.post("/api/100x/demo/run")
+def post_100x_demo_run() -> dict[str, Any]:
+    from watchtower.web.live import get_live_engine
+
+    return get_live_engine().run_60s_demo()
+
+
+@app.post("/api/live/memory/clear")
+def post_live_memory_clear(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.live import get_live_engine
+
+    body = payload or {}
+    account = str(body.get("account") or "").strip()
+    if not account:
+        raise HTTPException(status_code=400, detail="account is required")
+    return get_live_engine().clear_account_memory(account)
+
+
+@app.post("/api/live/memory/restore")
+def post_live_memory_restore(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.live import get_live_engine
+
+    body = payload or {}
+    account = str(body.get("account") or "").strip()
+    if not account:
+        raise HTTPException(status_code=400, detail="account is required")
+    return get_live_engine().restore_account_memory(account)
+
+
 @app.get("/api/live/state")
 def get_live_state() -> dict[str, Any]:
     from watchtower.web.live import get_live_engine
@@ -723,11 +794,14 @@ async def stream_live_events() -> StreamingResponse:
     async def event_gen():
         try:
             snap = engine.snapshot()
-            yield f"data: {json.dumps({'type': 'snapshot', 'backend': snap['backend'], 'neon_connected': snap['neon_connected']})}\n\n"
+            yield f"data: {json.dumps({'type': 'snapshot', 'backend': snap['backend'], 'neon_connected': snap['neon_connected'], 'stopped_amount_usd': snap['stopped_amount_usd'], 'total_events': snap['total_events']})}\n\n"
             while True:
                 try:
                     ev = await asyncio.wait_for(queue.get(), timeout=15.0)
-                    yield f"data: {json.dumps({'type': 'decision', 'event': ev})}\n\n"
+                    if ev.get("type") == "agent_step":
+                        yield f"data: {json.dumps(ev)}\n\n"
+                    else:
+                        yield f"data: {json.dumps({'type': 'decision', 'event': ev})}\n\n"
                 except TimeoutError:
                     yield ": keepalive\n\n"
         finally:

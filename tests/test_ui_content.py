@@ -88,7 +88,39 @@ def test_index_html_hash_links_and_default_home() -> None:
             assert href in ids, f"Broken in-page anchor: #{href}"
 
     js = APP_JS.read_text(encoding="utf-8")
-    assert 'switchTab(location.hash.replace("#", "") || "home")' in js
+    assert 'switchTab(location.hash.replace("#", "") || "replay")' in js
+
+
+def test_prompt10_console_surface_clean_and_slim_nav() -> None:
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    # Slim top nav has exactly 5 links
+    nav_m = re.search(r'<nav class="tabs"[^>]*>(.*?)</nav>', html, flags=re.DOTALL)
+    assert nav_m, "Missing main tabs nav"
+    nav_links = re.findall(r'<a\b[^>]*class="tab[^"]*"[^>]*>([^<]+)</a>', nav_m.group(1))
+    assert nav_links == ["Console", "Traces", "Federation", "Benchmark", "Docs"]
+
+    # Prompt 10 interactive elements present
+    for elem_id in (
+        "btn-demo-60s",
+        "agent-inspector",
+        "clients-strip",
+        "verdict-panel",
+        "demo-stepper",
+        "fed-exec-grid",
+        "btn-run-autogen",
+        "btn-run-crewai",
+    ):
+        assert f'id="{elem_id}"' in html, f"Missing Prompt 10 element #{elem_id}"
+
+    # No raw debug tokens visible inside the console shell before user opens raw expanders
+    shell_m = re.search(r'<div class="console-shell">(.*?)<!-- 6-BEAT DEMO STEPPER -->', html, flags=re.DOTALL)
+    assert shell_m, "Missing console-shell block"
+    without_details = re.sub(r"<details\b[^>]*>.*?</details>", "", shell_m.group(1), flags=re.DOTALL)
+    for banned in ("vel_5m", "sim_swap_detected", "new_device_seen", "acct_sim", "acct_poison", "evt_", "mem_", "dec_C_", "sql:q"):
+        assert banned not in without_details, f"Banned debug token on initial console surface: {banned}"
+
+    # No "How to read a card" clutter inside Traces
+    assert "How to read a card" not in html
 
 
 def test_all_replay_event_kinds_have_human_labels() -> None:

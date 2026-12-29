@@ -38,7 +38,8 @@ test('replay loads 6 scenarios and blocks external requests', async ({ page }) =
   expect(afterCount).toBeLessThanOrEqual(beforeCount);
 
   // Memory -> Tombstones restore button shows re-gate toast
-  await page.locator('a[data-tab="memory"]').click();
+  await page.locator('a[data-tab="docs"]').click();
+  await page.locator('#tab-home a[data-doc="memory"]').click();
   await page.locator('button[data-subtab="tombstones"]').click();
   const restoreBtn = page.locator('#memory-content button', { hasText: 'Restore' }).first();
   if (await restoreBtn.isVisible()) {

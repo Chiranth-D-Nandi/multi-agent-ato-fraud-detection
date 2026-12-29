@@ -45,8 +45,7 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   await page.goto(target, { waitUntil: 'networkidle' });
   await page.waitForSelector('#scenario-select option', { state: 'attached' });
 
-  // 1. Switch to Replay tab (Home is default landing view) and exercise S1-S9
-  await page.locator('a[data-tab="replay"]').click();
+  // 1. Console (#replay) is default landing view and exercises S1-S9
   await page.waitForSelector('#tab-replay:not(.hidden)');
   const scenarioValues = await page.locator('#scenario-select option').evaluateAll((els) =>
     els.map((e) => (e as HTMLOptionElement).value)
@@ -99,6 +98,10 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   await page.waitForTimeout(100);
   const acctChip = page.locator('#replay-cards .chip', { hasText: 'acct:' }).first();
   if ((await acctChip.count()) > 0) {
+    const firstRawDetails = page.locator('#replay-cards details.raw-details summary').first();
+    if (await firstRawDetails.isVisible()) {
+      await firstRawDetails.click();
+    }
     await acctChip.click();
     await expect(page.locator('#evidence-drawer')).toBeVisible();
     const caseBody = (await page.locator('#drawer-body').textContent()) || '';
@@ -113,16 +116,27 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   await page.locator('#btn-reset').click();
   recordLine(lines, '[PASS] replay controls (step, reset, play, reset) exercised');
 
+  async function openTab(tab: string) {
+    if (tab === 'home' || tab === 'memory' || tab === 'learning' || tab === 'architecture') {
+      await page.locator('a[data-tab="docs"]').click();
+      await page.waitForSelector('#tab-home:not(.hidden)');
+      if (tab !== 'home') {
+        await page.locator(`#tab-home a[data-doc="${tab}"]`).click();
+      }
+    } else {
+      await page.locator(`a[data-tab="${tab}"]`).click();
+    }
+    await page.waitForSelector(`#tab-${tab}:not(.hidden)`);
+  }
+
   // 3. Visit every tab + check Traces 60s toggle
   for (const tab of TABS) {
-    const sel = tab === 'home' ? 'a.brand-link' : `a[data-tab="${tab}"]`;
-    await page.locator(sel).click();
-    await page.waitForSelector(`#tab-${tab}:not(.hidden)`);
+    await openTab(tab);
     recordLine(lines, `[PASS] tab=${tab} rendered`);
   }
 
   // Traces 60-second toggle
-  await page.locator('a[data-tab="traces"]').click();
+  await openTab('traces');
   const beforeClaims = await page.locator('#traces-list .claims-list li').count();
   await page.locator('#toggle-60s').check();
   await page.waitForTimeout(100);
@@ -132,7 +146,7 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   recordLine(lines, `[PASS] toggle-60s claims: ${beforeClaims} -> ${afterClaims}`);
 
   // Memory subtabs + tombstone restore
-  await page.locator('a[data-tab="memory"]').click();
+  await openTab('memory');
   for (const st of ['signals', 'patterns', 'tombstones']) {
     await page.locator(`button[data-subtab="${st}"]`).click();
     await page.waitForTimeout(100);
@@ -146,12 +160,12 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   }
 
   // Benchmark tables + Learning table
-  await page.locator('a[data-tab="learning"]').click();
+  await openTab('learning');
   const slText = (await page.locator('#selflearning-body').textContent()) || '';
   expect(slText.length).toBeGreaterThan(5);
   recordLine(lines, `[PASS] learning selflearning panel populated (len=${slText.length})`);
 
-  await page.locator('a[data-tab="benchmark"]').click();
+  await openTab('benchmark');
   const bmRows = await page.locator('#benchmark-table tbody tr').count();
   const sgRows = await page.locator('#sessions-gain-table tbody tr').count();
   expect(bmRows).toBeGreaterThanOrEqual(1);
@@ -161,11 +175,7 @@ test('full UI control matrix + mobile 375x812 (local or deployed)', async ({ pag
   // 4. Mobile 375x812 viewport check - zero horizontal overflow on every tab
   await page.setViewportSize({ width: 375, height: 812 });
   for (const tab of TABS) {
-    const sel = tab === 'home' ? 'a.brand-link' : `a[data-tab="${tab}"]`;
-    const tabLink = page.locator(sel);
-    await expect(tabLink).toBeVisible();
-    await tabLink.click();
-    await page.waitForSelector(`#tab-${tab}:not(.hidden)`);
+    await openTab(tab);
     await page.waitForTimeout(120);
     const overflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,

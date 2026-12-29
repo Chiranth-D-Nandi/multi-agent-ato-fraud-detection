@@ -6,235 +6,243 @@
   <title>ATO Watchtower: Control Room</title>
   <meta name="description" content="ATO Watchtower explains every account-takeover decision in one sentence: five fraud agents sharing one governed memory, with a 50-seed benchmark, external dataset validation, and a live control room.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239e1735'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EAW%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=10">
+  <link rel="stylesheet" href="./styles.css?v=11">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand brand-link" href="#home">
-      <div>
+    <div class="topbar-left">
+      <a class="brand-link" href="#replay">
         <h1>ATO Watchtower: Multi-Step Account Takeover Detection</h1>
         <p class="subtitle">Five fraud agents share one memory across logins, devices, and resets, connect the clues, and explain every decision in one sentence.</p>
+      </a>
+      <div class="header-metrics" aria-label="Live runtime counters">
+        <span class="hdr-pill"><span id="live-dot" class="status-dot"></span><span id="live-status">Connecting...</span></span>
+        <span class="hdr-pill">Events <strong id="hdr-events">0</strong></span>
+        <span class="hdr-pill">Stopped <strong id="hdr-stopped">$0</strong></span>
       </div>
-    </a>
+    </div>
     <nav class="tabs" aria-label="Control room sections">
-      <a href="#home" class="tab" data-tab="home">Home</a>
-      <a href="#replay" class="tab" data-tab="replay">Replay</a>
+      <a href="#replay" class="tab active" data-tab="replay">Console</a>
       <a href="#traces" class="tab" data-tab="traces">Traces</a>
-      <a href="#memory" class="tab" data-tab="memory">Memory &amp; Audit</a>
-      <a href="#learning" class="tab" data-tab="learning">Learning</a>
       <a href="#federation" class="tab" data-tab="federation">Federation</a>
       <a href="#benchmark" class="tab" data-tab="benchmark">Benchmark</a>
-      <a href="#architecture" class="tab" data-tab="architecture">Architecture</a>
+      <a href="#home" class="tab" data-tab="docs">Docs</a>
     </nav>
   </header>
 
   <main id="app" tabindex="-1">
-    <section id="tab-home" class="panel" aria-labelledby="heading-home">
-      <div class="panel-header">
-        <div>
-          <h2 id="heading-home">Watch what the agents remember, and why each decision fired</h2>
-          <p class="meta-line">Multi-agent fraud detection with governed shared memory.</p>
-        </div>
-        <div class="controls">
-          <a class="btn-link btn-primary" href="#replay">Try Live Sandbox</a>
-          <a class="btn-link" href="#traces">2-Min Decision Test</a>
-          <a class="btn-link" href="#federation">Multi-Client Federation</a>
-          <a class="btn-link" href="#home-tour">5-minute tour</a>
-        </div>
-      </div>
+    <!-- =====================================================
+         CONSOLE (DEFAULT LANDING VIEW, SINGLE-SCREEN 1440x900)
+         ===================================================== -->
+    <section id="tab-replay" class="panel" aria-labelledby="heading-replay">
+      <h2 id="heading-replay" class="sr-only">Live Multi-Agent Console</h2>
+      <div id="live-toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-      <div class="kpi-strip" aria-label="Headline benchmark results">
-        <div class="kpi-card">
-          <div class="kpi-num ok">12 / 12</div>
-          <div class="kpi-sub">Planted account takeovers stopped before payout</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-num">$143,096.18</div>
-          <div class="kpi-sub">Protected per stream (50 seeded trials, <a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/METRICS.md">METRICS.md</a> · <a href="./data/benchmark/summary.json">summary.json</a>)</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-num ok">0</div>
-          <div class="kpi-sub">False blocks on legitimate users</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-num">0 / 3</div>
-          <div class="kpi-sub">Follow-up attacks caught if memory is erased</div>
-        </div>
-      </div>
-
-      <div class="launch-grid" aria-label="Start here in 3 clicks">
-        <div class="launch-card">
-          <h3><span class="step-badge">1</span> Watch it stop fraud live</h3>
-          <p>Trigger a fake SIM-swap, poisoning, or leakage attack against the live Neon Postgres backend and see the defense fire in real time.</p>
-          <a class="btn-link btn-primary" href="#replay">Open Live Sandbox</a>
-        </div>
-        <div class="launch-card">
-          <h3><span class="step-badge">2</span> Explain one decision fast</h3>
-          <p>Read any verdict in one plain-English sentence, inspect clickable SQL proof, or click Fork this decision to test a what-if.</p>
-          <a class="btn-link" href="#traces">Open Decision Traces</a>
-        </div>
-        <div class="launch-card">
-          <h3><span class="step-badge">3</span> See 3 AI tools share 1 brain</h3>
-          <p>Claude Code, Cursor, and our custom agent exchanging verified context over Meko across LangGraph, AutoGen, and CrewAI.</p>
-          <a class="btn-link" href="#federation">Open Federation</a>
-        </div>
-      </div>
-
-      <div class="stat-card" style="margin-bottom:1rem;">
-        <h3>The problem</h3>
-        <p>Attackers rarely break into an account in one obvious step. They spread a takeover across multiple channels: a handful of failed logins, a sign-in from a new device, a polite password-reset request to support, and then a payout attempt once they are inside. Because each step lands in a separate system with its own isolated logs, no single tool sees the full chain. Traditional stateless filters evaluate every event in isolation, so weak clues look harmless and the same playbook can be reused on the next victim with zero protection learned from the first.</p>
-      </div>
-
-      <div class="stat-card" style="margin-bottom:1rem;">
-        <h3>How this solves it</h3>
-        <p>Five specialized agents monitor login, device, support, transactions, and overall risk while sharing one governed memory. When an agent spots a suspicious event, it passes an evidence-gated anti-poisoning check before writing a signal that the other agents can read right away. Once a human confirms an attack, the system promotes it into a <strong>pattern</strong> (a reusable warning rule with explicit validity dates) so future cases catch the same tactic earlier. Every action is paired with a single-sentence explanation and a <strong>decision trace</strong> (the complete clickable record of events, SQL velocity checks, and memory hits) so an analyst can audit the exact reasoning in under two minutes.</p>
-        <div class="arch-diagram" style="margin:0.75rem 0;">
-          <svg viewBox="0 0 760 110" role="img" aria-label="Attack steps flow into five agents, governed shared memory datapacks, and a plain-English decision card">
-            <rect x="8" y="25" width="150" height="60" rx="8" class="node"/>
-            <text x="83" y="52" text-anchor="middle" class="node-text">Attack steps</text>
-            <text x="83" y="70" text-anchor="middle" class="node-sub">login, device, reset, pay</text>
-            <line x1="158" y1="55" x2="198" y2="55" class="edge"/>
-            <rect x="198" y="25" width="150" height="60" rx="8" class="node-accent"/>
-            <text x="273" y="52" text-anchor="middle" class="node-text">Five agents</text>
-            <text x="273" y="70" text-anchor="middle" class="node-sub">share verified clues</text>
-            <line x1="348" y1="55" x2="388" y2="55" class="edge"/>
-            <rect x="388" y="25" width="165" height="60" rx="8" class="node-dp"/>
-            <text x="470" y="52" text-anchor="middle" class="node-text">Shared memory</text>
-            <text x="470" y="70" text-anchor="middle" class="node-sub">signals + patterns</text>
-            <line x1="553" y1="55" x2="593" y2="55" class="edge"/>
-            <rect x="593" y="25" width="158" height="60" rx="8" class="node-accent"/>
-            <text x="672" y="52" text-anchor="middle" class="node-text">Decision card</text>
-            <text x="672" y="70" text-anchor="middle" class="node-sub">1-sentence explanation</text>
-          </svg>
-        </div>
-        <p class="meta-line"><strong>R1 to R4 in plain words (ablation: removing a piece to test if it matters):</strong> teach the system a confirmed attack, reuse the lesson on the next attack, erase the lesson, and prove interception drops back to zero.</p>
-      </div>
-
-      <div class="stat-card" style="margin-bottom:1rem;">
-        <h3>How Meko is used</h3>
-        <ul>
-          <li>Context primitives: conversations, memory, knowledge, artifacts, and decision traces linked to <a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/MEKO-USAGE.md">docs/MEKO-USAGE.md</a>.</li>
-          <li>Two governed <strong>datapacks</strong> (isolated memory stores): <code>signals</code> for channel warnings and <code>patterns</code> for confirmed lessons.</li>
-          <li>Postgres-inside-the-datapack for velocity windows, entity joins, and point-in-time pattern checks.</li>
-          <li>Human-approval and anti-poisoning gate before anything enters shared memory. Defaults run locally (<code>MEKO_MODE=local</code>, <code>LLM_MODE=off</code>).</li>
-        </ul>
-      </div>
-
-      <div class="status-grid" style="margin-bottom:0.5rem;">
-        <div class="stat-card">
-          <div class="label">Research &amp; validation</div>
-          <p>External datasets CC2026 (CC0-1.0) and PaySim (CC BY-SA 4.0) are independently generated synthetic or simulator datasets, verified by SHA-256 with balance-leakage columns excluded, plus OpenPhish feed counts screened by the gate (non-commercial, no redistribution).</p>
-        </div>
-        <div class="stat-card">
-          <div class="label">What is new</div>
-          <p>Memory that is governed, not just stored: a 7-check anti-poisoning gate, bitemporal validity, tombstones with re-gated restore, revocation, and a measured learning loop where erasing memory drops interception to 0 of 3.</p>
-        </div>
-        <div class="stat-card">
-          <div class="label">Proof, not promises</div>
-          <p>Over 50 seeds: 12/12 planted ATOs stopped, $143,096.18 protected, 0 false blocks, median 8.08 lead steps. OSSF Scorecard 6.0 / 10, deterministic reruns, and five quality gates (fuzz, fault, mypy, mutation, determinism).</p>
-        </div>
-      </div>
-      <p class="meta-line" style="margin-bottom:1.25rem;">All events are scripted and seeded. Scores are policy points on those streams, not calibrated probabilities.</p>
-
-      <div id="home-tour" class="stat-card" style="margin-bottom:1rem;">
-        <h3>The 5-minute tour</h3>
-        <ol>
-          <li><a href="#benchmark">Results</a>: 3-arm, 50-seed comparison table in the Benchmark tab.</li>
-          <li><a href="#traces">One decision, end to end</a>: open Traces, inspect <code>dec_C_s5_01</code>, and toggle the 60-second view.</li>
-          <li><a href="#learning">The ablation</a>: Learning tab showing R1 to R4 (erase the lesson and interception reverts to 0).</li>
-          <li><a href="#architecture">Meko usage</a>: Architecture tab mapping all 7 Meko primitives.</li>
-          <li><a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/EXTERNAL-VALIDATION.md">External validation</a>: CC2026, PaySim, and OpenPhish results.</li>
-          <li><a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/HONESTY.md">Limits &amp; honesty</a>: everything this prototype cannot do.</li>
-        </ol>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Challenge objective</th>
-              <th scope="col">Where it is proved in this UI</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Share signals</td><td><a href="#memory">Memory &amp; Audit</a> (Signals subtab) and <a href="#replay">Replay</a></td></tr>
-            <tr><td>Connect the dots</td><td><a href="#replay">Replay</a> (S1 fast-burn ATO and S9 promo ring SVG)</td></tr>
-            <tr><td>Remember past attacks</td><td><a href="#learning">Learning</a> (feedback, candidate gate, reuse, R1 to R4)</td></tr>
-            <tr><td>Explain every decision</td><td><a href="#traces">Traces</a> (one-sentence cards and clickable evidence drawers)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="tab-replay" class="panel hidden" aria-labelledby="heading-replay">
-      <div class="live-box">
-        <div class="panel-header" style="margin-bottom:0.4rem;">
-          <div>
-            <div class="section-kicker">Part 1 of 2: Real-Time Backend</div>
-            <h3 style="margin:0;">Live Execution Sandbox</h3>
+      <div class="console-shell">
+        <!-- LEFT COLUMN: 60-second demo + 4 plain attack cards + collapsed custom event -->
+        <div class="console-col console-col-controls">
+          <div class="col-label">
+            <span>Try an attack live</span>
+            <span>Real backend</span>
           </div>
-          <span class="status-pill"><span class="status-dot"></span><span id="live-status">Connecting to live backend...</span></span>
-        </div>
-        <p class="meta-line">Submit your own transaction or fire one-click attacks below. Every click runs the real Python fraud pipeline and persists to Neon Postgres.</p>
-        <div id="live-toast" class="toast hidden" role="status" aria-live="polite"></div>
-        <div class="live-form">
-          <div class="field">
-            <label for="live-account">Account ID</label>
-            <input id="live-account" type="text" value="acct_live_01" aria-label="Account ID" placeholder="acct_live_01">
+          <button id="btn-demo-60s" type="button" class="btn-primary demo-cta" title="Runs 6 real beats: normal, SIM-swap, poison, leakage, memory erased, and memory restored">
+            Run the 60-second demo
+          </button>
+          <div class="scenario-cards">
+            <button id="btn-live-simswap" type="button" class="scenario-btn" data-attack="sim_swap">
+              <span class="sc-title">SIM-swap attack</span>
+              <span class="sc-desc">Hijacks a phone number, logs in on a new device, and tries to drain funds.</span>
+            </button>
+            <button id="btn-live-poison" type="button" class="scenario-btn" data-attack="poisoning" title="Inject poisoning attack into shared memory">
+              <span class="sc-title">Poison the memory</span>
+              <span class="sc-desc">Tries to sneak a fake rule into shared memory. Safety gate catches it.</span>
+            </button>
+            <button id="btn-live-leakage" type="button" class="scenario-btn" data-attack="leakage" title="Inject leakage attempt by billing agent">
+              <span class="sc-title">Sneak a peek</span>
+              <span class="sc-desc">Low-role billing bot asks for protected fraud notes. Access is denied.</span>
+            </button>
+            <button id="btn-live-normal" type="button" class="scenario-btn" data-attack="normal">
+              <span class="sc-title">Normal customer</span>
+              <span class="sc-desc">Regular shopper on their usual phone making a small payment.</span>
+            </button>
           </div>
-          <div class="field">
-            <label for="live-device">Device ID</label>
-            <input id="live-device" type="text" value="dev_live_01" aria-label="Device ID" placeholder="dev_live_01">
+          <div class="console-utils">
+            <button id="btn-live-rot" type="button" title="Triggers context rot threshold and runs compaction">Inject context rot</button>
+            <button id="btn-live-autostream" type="button" title="Automatically sends synthetic events every 2.5 seconds">Auto-stream</button>
           </div>
-          <div class="field">
-            <label for="live-amount">Amount ($)</label>
-            <input id="live-amount" type="number" value="2400" aria-label="Amount USD" placeholder="2400">
+          <details class="advanced-box">
+            <summary>Advanced: send a custom event</summary>
+            <div class="live-form">
+              <div class="field">
+                <label for="live-account">Account</label>
+                <input id="live-account" type="text" value="customer_01" aria-label="Account ID" placeholder="customer_01">
+              </div>
+              <div class="field">
+                <label for="live-device">Device</label>
+                <input id="live-device" type="text" value="phone_01" aria-label="Device ID" placeholder="phone_01">
+              </div>
+              <div class="field">
+                <label for="live-amount">Amount ($)</label>
+                <input id="live-amount" type="number" value="2400" aria-label="Amount USD" placeholder="2400">
+              </div>
+              <label class="toggle-label"><input id="live-sim-changed" type="checkbox"> SIM swapped?</label>
+              <label class="toggle-label"><input id="live-new-device" type="checkbox"> New device?</label>
+              <button id="btn-live-submit" type="button" class="btn-primary" style="width:100%;">Send Live Event</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- CENTER COLUMN: DARK SLATE 5-AGENT STAGE -->
+        <div class="console-col console-col-stage">
+          <div class="stage-card">
+            <div class="stage-top">
+              <span class="stage-kicker">Live 5-Agent Pipeline</span>
+              <span id="stage-caption" class="stage-caption">Pick an attack on the left, or press Run the 60-second demo.</span>
+            </div>
+            <div id="memory-banner" class="memory-banner hidden" role="status" aria-live="polite"></div>
+
+            <div class="stage-svg-wrap">
+              <svg id="memory-flow-svg" viewBox="0 0 760 270" role="group" aria-label="Interactive five-agent pipeline sharing governed memory datapacks">
+                <defs>
+                  <marker id="mf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" class="flow-arrow"/>
+                  </marker>
+                </defs>
+
+                <!-- Edges -->
+                <line id="edge-login-sig" x1="176" y1="38" x2="294" y2="86" class="st-edge flow-edge" marker-end="url(#mf-arrow)"/>
+                <line id="edge-dev-sig" x1="176" y1="102" x2="294" y2="96" class="st-edge flow-edge" marker-end="url(#mf-arrow)"/>
+                <line id="edge-sup-sig" x1="176" y1="166" x2="294" y2="110" class="st-edge flow-edge" marker-end="url(#mf-arrow)"/>
+                <line id="edge-txn-sig" x1="176" y1="230" x2="294" y2="122" class="st-edge flow-edge" marker-end="url(#mf-arrow)"/>
+                <line id="edge-sig-lead" x1="472" y1="96" x2="572" y2="128" class="st-edge flow-edge" marker-end="url(#mf-arrow)"/>
+                <line id="edge-pat-lead" x1="472" y1="184" x2="572" y2="144" class="st-edge flow-edge" marker-end="url(#mf-arrow)"/>
+
+                <!-- 4 Specialist Watchers (clickable) -->
+                <g class="agent-node" data-agent="login_agent" tabindex="0" role="button">
+                  <rect id="ag-login" x="14" y="14" width="162" height="48" rx="6" class="st-node"/>
+                  <text x="26" y="34" class="st-title">Login watcher</text>
+                  <text x="26" y="51" class="st-sub">Failed-login bursts</text>
+                  <text id="cnt-login" x="166" y="34" text-anchor="end" class="st-count">0</text>
+                </g>
+
+                <g class="agent-node" data-agent="device_agent" tabindex="0" role="button">
+                  <rect id="ag-device" x="14" y="78" width="162" height="48" rx="6" class="st-node"/>
+                  <text x="26" y="98" class="st-title">Device watcher</text>
+                  <text x="26" y="115" class="st-sub">New phones &amp; SIM swaps</text>
+                  <text id="cnt-device" x="166" y="98" text-anchor="end" class="st-count">0</text>
+                </g>
+
+                <g class="agent-node" data-agent="support_agent" tabindex="0" role="button">
+                  <rect id="ag-support" x="14" y="142" width="162" height="48" rx="6" class="st-node"/>
+                  <text x="26" y="162" class="st-title">Support watcher</text>
+                  <text x="26" y="179" class="st-sub">Password-reset chains</text>
+                  <text id="cnt-support" x="166" y="162" text-anchor="end" class="st-count">0</text>
+                </g>
+
+                <g class="agent-node" data-agent="transaction_agent" tabindex="0" role="button">
+                  <rect id="ag-transaction" x="14" y="206" width="162" height="48" rx="6" class="st-node"/>
+                  <text x="26" y="226" class="st-title">Transaction watcher</text>
+                  <text x="26" y="243" class="st-sub">Probe charges &amp; payouts</text>
+                  <text id="cnt-transaction" x="166" y="226" text-anchor="end" class="st-count">0</text>
+                </g>
+
+                <!-- Shared Memory Hub -->
+                <rect id="mf-signals" x="296" y="64" width="176" height="68" rx="6" class="st-node-dp"/>
+                <text x="384" y="92" text-anchor="middle" class="st-title">Shared signals</text>
+                <text x="384" y="111" text-anchor="middle" class="st-sub">Poison check before write</text>
+
+                <rect id="mf-patterns" x="296" y="150" width="176" height="68" rx="6" class="st-node-dp"/>
+                <text x="384" y="178" text-anchor="middle" class="st-title">Learned patterns</text>
+                <text x="384" y="197" text-anchor="middle" class="st-sub">Time-bounded lessons</text>
+
+                <!-- Lead Investigator -->
+                <g class="agent-node" data-agent="lead_investigator" tabindex="0" role="button">
+                  <rect id="ag-lead" x="574" y="88" width="172" height="94" rx="6" class="st-node-lead"/>
+                  <text id="cnt-lead" x="660" y="109" text-anchor="middle" class="st-count">0 decisions</text>
+                  <text x="660" y="131" text-anchor="middle" class="st-title">Lead Investigator</text>
+                  <text x="660" y="150" text-anchor="middle" class="st-sub">Connects clues + memory</text>
+                  <text x="660" y="167" text-anchor="middle" class="st-sub">Issues plain verdict</text>
+                </g>
+              </svg>
+            </div>
+
+            <div id="agent-inspector" class="agent-inspector" aria-live="polite">
+              <div>
+                <strong id="insp-name">Click any agent above to inspect it</strong>
+                <div id="insp-desc" class="insp-meta">Live counts and bindings load straight from the real backend agent classes.</div>
+              </div>
+              <span id="insp-badge" class="insp-badge">5 agents</span>
+            </div>
+
+            <div id="clients-strip" class="clients-strip" aria-label="Connected MCP clients and framework runtime status">
+              <div class="client-chip">
+                <div class="cc-top"><span class="cc-name">Claude Code</span><span class="fw-pill offline">checking</span></div>
+                <span class="cc-fw">Login watcher · LangGraph</span>
+              </div>
+              <div class="client-chip">
+                <div class="cc-top"><span class="cc-name">Cursor</span><span class="fw-pill offline">checking</span></div>
+                <span class="cc-fw">Device watcher · AutoGen</span>
+              </div>
+              <div class="client-chip">
+                <div class="cc-top"><span class="cc-name">Watchtower Agent</span><span class="fw-pill offline">checking</span></div>
+                <span class="cc-fw">Lead Investigator · CrewAI</span>
+              </div>
+            </div>
           </div>
-          <label class="toggle-label"><input id="live-sim-changed" type="checkbox"> SIM swapped?</label>
-          <label class="toggle-label"><input id="live-new-device" type="checkbox"> New device?</label>
-          <button id="btn-live-submit" type="button" class="btn-primary" title="Send this transaction through the live fraud engine">Send Live Event</button>
         </div>
-        <p class="meta-line" style="margin-top:0.75rem;margin-bottom:0.25rem;"><strong>One-click attack &amp; defense tests:</strong></p>
-        <div class="sandbox-actions">
-          <button id="btn-live-simswap" type="button" title="Fires a 3-step SIM-swap burst and blocks it">Trigger SIM-Swap</button>
-          <button id="btn-live-poison" type="button" title="Tries to inject a fake prompt into memory and quarantines it">Inject poisoning attack</button>
-          <button id="btn-live-leakage" type="button" title="Tries unauthorized billing_agent read and logs DENY">Inject leakage attempt</button>
-          <button id="btn-live-rot" type="button" title="Triggers context rot threshold and runs compaction">Inject context rot</button>
-          <button id="btn-live-autostream" type="button" title="Automatically sends synthetic events every 2.5 seconds">Start Auto-Stream</button>
+
+        <!-- RIGHT COLUMN: LOUD VERDICT PANEL -->
+        <div class="console-col">
+          <div id="verdict-panel" class="verdict-panel" aria-live="polite">
+            <div class="verdict-banner">
+              <div class="verdict-label">Latest verdict</div>
+              <div id="verdict-word" class="verdict-word">READY</div>
+            </div>
+            <p id="verdict-sentence" class="verdict-sentence">Trigger any attack on the left to watch all five agents evaluate it and explain the outcome here in plain English.</p>
+            <div class="verdict-stats">
+              <div class="vstat">
+                <div class="v-lbl">Amount</div>
+                <div id="verdict-amount" class="v-val">$0</div>
+              </div>
+              <div class="vstat">
+                <div class="v-lbl">Speed</div>
+                <div id="verdict-latency" class="v-val">-</div>
+              </div>
+            </div>
+            <div>
+              <div class="col-label" style="margin-bottom:0.3rem;">Caught by</div>
+              <div id="verdict-caught-by" class="caught-by-wrap">
+                <span class="caught-chip">Waiting for event</span>
+              </div>
+            </div>
+            <div class="verdict-actions">
+              <button id="btn-verdict-evidence" type="button">See the evidence</button>
+              <button id="btn-verdict-fork" type="button" class="btn-primary">Fork this decision</button>
+              <button id="btn-verdict-rerun" type="button">Run again</button>
+            </div>
+          </div>
         </div>
-        <div class="arch-diagram" style="margin:0.65rem 0;">
-          <svg id="memory-flow-svg" viewBox="0 0 760 120" role="img" aria-label="Animated memory flow graph showing agents reading and writing shared memory datapacks">
-            <defs>
-              <marker id="mf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" class="flow-arrow"/>
-              </marker>
-            </defs>
-            <rect x="10" y="14" width="130" height="36" rx="6" class="node" id="mf-login"/>
-            <text x="75" y="37" text-anchor="middle" class="node-text">login_agent</text>
-            <rect x="10" y="68" width="130" height="36" rx="6" class="node" id="mf-device"/>
-            <text x="75" y="91" text-anchor="middle" class="node-text">device_agent</text>
-            <rect x="260" y="14" width="170" height="36" rx="6" class="node-dp" id="mf-signals"/>
-            <text x="345" y="37" text-anchor="middle" class="node-text">signals datapack</text>
-            <rect x="260" y="68" width="170" height="36" rx="6" class="node-dp" id="mf-patterns"/>
-            <text x="345" y="91" text-anchor="middle" class="node-text">patterns datapack</text>
-            <rect x="570" y="40" width="175" height="40" rx="6" class="node-accent" id="mf-lead"/>
-            <text x="657" y="65" text-anchor="middle" class="node-text">lead_investigator</text>
-            <line id="edge-login-sig" x1="140" y1="32" x2="256" y2="32" class="edge flow-edge" marker-end="url(#mf-arrow)"/>
-            <line id="edge-dev-sig" x1="140" y1="86" x2="256" y2="38" class="edge flow-edge" marker-end="url(#mf-arrow)"/>
-            <line id="edge-sig-lead" x1="430" y1="32" x2="566" y2="54" class="edge flow-edge" marker-end="url(#mf-arrow)"/>
-            <line id="edge-pat-lead" x1="430" y1="86" x2="566" y2="66" class="edge flow-edge" marker-end="url(#mf-arrow)"/>
-          </svg>
-          <p class="svg-caption">Channel agents write verified clues into <code>signals</code>, match confirmed lessons from <code>patterns</code>, and the Lead Investigator combines both to decide. Arrows pulse whenever a live event fires.</p>
+      </div>
+
+      <!-- 6-BEAT DEMO STEPPER -->
+      <div id="demo-stepper" class="demo-stepper hidden" aria-label="60-second demo progress"></div>
+
+      <!-- HUMAN-READABLE LIVE FEED (raw debug JSON collapsed per item) -->
+      <div class="live-feed-wrap">
+        <div class="col-label">
+          <span>Recent live decisions</span>
+          <span>Click Raw data on any row for technical details</span>
         </div>
         <ol id="live-feed" class="live-feed" aria-label="Live real-time decision stream">
-          <li class="empty-state">No live events yet. Click Trigger SIM-Swap or Send Live Event above to watch the real backend respond here.</li>
+          <li class="empty-state">No live events yet. Click an attack card or Run the 60-second demo above.</li>
         </ol>
       </div>
 
+      <!-- RECORDED WALKTHROUGH (S1-S9) -->
       <div class="section-block">
-        <div class="section-kicker">Part 2 of 2: Recorded Walkthrough</div>
+        <div class="section-kicker">Recorded Walkthrough</div>
         <div class="panel-header">
-          <h2 id="heading-replay">Scenario Replay (S1 to S9)</h2>
+          <h3 style="margin:0;">Scenario Replay (S1 to S9)</h3>
           <div class="controls">
             <label for="scenario-select" class="sr-only">Choose scenario</label>
             <select id="scenario-select" title="Pick a scripted fraud scenario (S1 to S9) to replay"></select>
@@ -243,7 +251,6 @@
             <button id="btn-reset" type="button" title="Stop playback and return to the first event">Reset</button>
           </div>
         </div>
-        <p class="meta-line">Pick a scenario above, then click <strong>Play</strong> (auto-advance), <strong>Next Event</strong> (move one event forward), or <strong>Reset</strong> (back to event 1) to watch agents connect clues into a final decision.</p>
         <div class="scrubber-box">
           <label for="trace-scrubber" class="label">Timeline position: <span id="scrubber-label">Step 1</span></label>
           <input id="trace-scrubber" type="range" min="0" max="0" value="0" aria-label="Scrub replay timeline step">
@@ -263,6 +270,9 @@
       </div>
     </section>
 
+    <!-- =====================================================
+         TRACES (HUMANIZED CARDS, <=3 CHIPS + EXPANDER)
+         ===================================================== -->
     <section id="tab-traces" class="panel hidden" aria-labelledby="heading-traces">
       <div class="panel-header">
         <h2 id="heading-traces">Decision Traces (2-minute judge test)</h2>
@@ -271,13 +281,13 @@
           Show me the 60-second version
         </label>
       </div>
-      <p class="meta-line">Every decision the system made, each explained in one sentence, with the evidence behind it. Click any chip to inspect the source record.</p>
-      <div class="guide-bar">
-        <strong>How to read a card:</strong> Every decision shows the verdict badge (<code>BLOCK</code>, <code>STEP_UP</code>, <code>ALLOW</code>, <code>DENY</code>), a single-sentence reason, and clickable proof chips. Click <strong>Fork this decision</strong> to remove one warning sign and see if the verdict flips.
-      </div>
+      <p class="meta-line">Every decision explained in one sentence with its strongest proof up front. Expand raw IDs on any card to audit every linked event and SQL check.</p>
       <div id="traces-list" class="card-list"></div>
     </section>
 
+    <!-- =====================================================
+         FEDERATION + EXECUTIONS VIEWER
+         ===================================================== -->
     <section id="tab-federation" class="panel hidden" aria-labelledby="heading-federation">
       <div class="panel-header">
         <h2 id="heading-federation">Multi-Client MCP Federation</h2>
@@ -288,7 +298,10 @@
           <button id="btn-fed-export" type="button">Export Audit JSON</button>
         </div>
       </div>
-      <p class="meta-line">Three distinct MCP clients (Claude Code, Cursor, watchtower_custom) across LangGraph, AutoGen, and CrewAI sharing one live governed Meko brain.</p>
+      <div class="stat-card" style="margin-bottom:0.85rem;">
+        <h3>How the agents connect</h3>
+        <p style="margin:0;font-size:0.88rem;">Three specialist roles bind directly to external federated MCP clients sharing one governed Meko memory: <strong>login_agent</strong> (Claude Code / LangGraph), <strong>device_agent</strong> (Cursor / AutoGen), and <strong>lead_investigator</strong> (Watchtower Agent / CrewAI). The other two specialists, <strong>support_agent</strong> and <strong>transaction_agent</strong>, run directly inside the core fraud pipeline. Optional framework libraries are only executed when actually installed in the server runtime, and otherwise report an honest <code>offline</code> status with zero fabricated transcripts.</p>
+      </div>
       <div class="action-legend">
         <div class="action-legend-item"><strong>Send A2A Handshake:</strong> passes live case context from one agent to another.</div>
         <div class="action-legend-item"><strong>Test Conflict Queue:</strong> simulates two agents disagreeing on the same account.</div>
@@ -312,7 +325,20 @@
           <tbody></tbody>
         </table>
       </div>
-      <div class="split" style="margin-top:1rem;">
+
+      <div class="stat-card" style="margin-top:0.9rem;">
+        <div class="panel-header" style="margin-bottom:0.35rem;">
+          <h3 style="margin:0;">Framework Runtimes &amp; Execution Log</h3>
+          <div class="controls">
+            <button id="btn-run-autogen" type="button">Probe AutoGen</button>
+            <button id="btn-run-crewai" type="button">Probe CrewAI</button>
+          </div>
+        </div>
+        <p class="meta-line" style="margin-top:0;">Live output from <code>GET /api/100x/federation/executions</code>. If a framework package is absent on the host, the runtime reports <code>offline</code> honestly.</p>
+        <div id="fed-exec-grid" class="exec-grid"></div>
+      </div>
+
+      <div class="split" style="margin-top:0.9rem;">
         <div class="stat-card">
           <h3>A2A Handshakes</h3>
           <ul id="federation-handshakes"></ul>
@@ -325,57 +351,9 @@
       <p id="federation-action-out" class="meta-line"></p>
     </section>
 
-    <section id="tab-memory" class="panel hidden" aria-labelledby="heading-memory">
-      <div class="panel-header">
-        <h2 id="heading-memory">Memory &amp; Discard Audit</h2>
-        <div class="subtabs" role="tablist" aria-label="Memory layers">
-          <button type="button" role="tab" aria-selected="true" class="subtab active" data-subtab="signals">Signals</button>
-          <button type="button" role="tab" aria-selected="false" class="subtab" data-subtab="patterns">Patterns (BPV)</button>
-          <button type="button" role="tab" aria-selected="false" class="subtab" data-subtab="tombstones">Tombstones</button>
-        </div>
-      </div>
-      <p class="meta-line">Inspect what was allowed into shared memory, which patterns are currently valid, and every rejected write kept in the discard audit.</p>
-      <div class="action-legend">
-        <div class="action-legend-item"><strong>Signals:</strong> verified clues shared across login, device, support, and transaction agents.</div>
-        <div class="action-legend-item"><strong>Patterns (BPV):</strong> confirmed attack rules with start/end validity dates.</div>
-        <div class="action-legend-item"><strong>Tombstones:</strong> forged or PII-laden writes blocked before entering memory.</div>
-      </div>
-      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-      <div id="memory-content"></div>
-    </section>
-
-    <section id="tab-learning" class="panel hidden" aria-labelledby="heading-learning">
-      <div class="panel-header">
-        <h2 id="heading-learning">Learning Loop Lifecycle</h2>
-      </div>
-      <p class="meta-line">Watch confirmed outcomes turn into gated patterns that later sessions reuse, plus drift monitoring across Sessions 1 to 6.</p>
-      <div id="learning-summary" class="status-grid"></div>
-      <div id="selflearning-card" class="stat-card" style="margin-bottom:1rem;">
-        <div class="label">Meko Self-Learning (Cloud)</div>
-        <div id="selflearning-body" class="meta-line">Checking self-learning status...</div>
-      </div>
-      <div id="interactive-learning-card" class="stat-card" style="margin-bottom:1rem;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-          <div class="label">Interactive Learning Loop (F1, Live API)</div>
-          <button id="btn-live-learning" type="button">Refresh live loop</button>
-        </div>
-        <div id="live-learning-panel" class="meta-line">Click "Confirm fraud" or "False positive" on any decision card, then refresh here to propose and approve a pattern through the real gate.</div>
-      </div>
-      <div class="table-wrap">
-        <table id="learning-table">
-          <thead>
-            <tr>
-              <th scope="col">Session</th>
-              <th scope="col">Event</th>
-              <th scope="col">Actor / Feature</th>
-              <th scope="col">Detail</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
+    <!-- =====================================================
+         BENCHMARK
+         ===================================================== -->
     <section id="tab-benchmark" class="panel hidden" aria-labelledby="heading-benchmark">
       <div class="panel-header">
         <h2 id="heading-benchmark">Benchmark Explorer (3 Arms)</h2>
@@ -440,7 +418,222 @@
       <p id="sandbox100x-output" class="meta-line"></p>
     </section>
 
+    <!-- =====================================================
+         DOCS SECTION: OVERVIEW (FORMER HOME), MEMORY, LEARNING, ARCHITECTURE
+         ===================================================== -->
+    <section id="tab-home" class="panel hidden" aria-labelledby="heading-home">
+      <nav class="docs-subnav" aria-label="Documentation pages">
+        <a href="#home" class="active" data-doc="home">Overview</a>
+        <a href="#memory" data-doc="memory">Memory &amp; Audit</a>
+        <a href="#learning" data-doc="learning">Learning</a>
+        <a href="#architecture" data-doc="architecture">Architecture</a>
+      </nav>
+      <div class="panel-header">
+        <div>
+          <h2 id="heading-home">Watch what the agents remember, and why each decision fired</h2>
+          <p class="meta-line">Multi-agent fraud detection with governed shared memory.</p>
+        </div>
+        <div class="controls">
+          <a class="btn-link btn-primary" href="#replay">Open Live Console</a>
+          <a class="btn-link" href="#traces">2-Min Decision Test</a>
+          <a class="btn-link" href="#federation">Multi-Client Federation</a>
+          <a class="btn-link" href="#home-tour">5-minute tour</a>
+        </div>
+      </div>
+
+      <div class="kpi-strip" aria-label="Headline benchmark results">
+        <div class="kpi-card">
+          <div class="kpi-num ok">12 / 12</div>
+          <div class="kpi-sub">Planted account takeovers stopped before payout</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num">$143,096.18</div>
+          <div class="kpi-sub">Protected per stream (50 seeded trials, <a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/METRICS.md">METRICS.md</a> · <a href="./data/benchmark/summary.json">summary.json</a>)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num ok">0</div>
+          <div class="kpi-sub">False blocks on legitimate users</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num">0 / 3</div>
+          <div class="kpi-sub">Follow-up attacks caught if memory is erased</div>
+        </div>
+      </div>
+
+      <div class="launch-grid" aria-label="Start here in 3 clicks">
+        <div class="launch-card">
+          <h3><span class="step-badge">1</span> Watch it stop fraud live</h3>
+          <p>Trigger a fake SIM-swap, poisoning, or leakage attack against the live Neon Postgres backend and see the defense fire in real time.</p>
+          <a class="btn-link btn-primary" href="#replay">Open Live Console</a>
+        </div>
+        <div class="launch-card">
+          <h3><span class="step-badge">2</span> Explain one decision fast</h3>
+          <p>Read any verdict in one plain-English sentence, inspect clickable SQL proof, or click Fork this decision to test a what-if.</p>
+          <a class="btn-link" href="#traces">Open Decision Traces</a>
+        </div>
+        <div class="launch-card">
+          <h3><span class="step-badge">3</span> See 3 AI tools share 1 brain</h3>
+          <p>Claude Code, Cursor, and our custom agent exchanging verified context over Meko across LangGraph, AutoGen, and CrewAI.</p>
+          <a class="btn-link" href="#federation">Open Federation</a>
+        </div>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:0.85rem;">
+        <h3>The problem</h3>
+        <p>Attackers rarely break into an account in one obvious step. They spread a takeover across multiple channels: a handful of failed logins, a sign-in from a new device, a polite password-reset request to support, and then a payout attempt once they are inside. Because each step lands in a separate system with its own isolated logs, no single tool sees the full chain. Traditional stateless filters evaluate every event in isolation, so weak clues look harmless and the same playbook can be reused on the next victim with zero protection learned from the first.</p>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:0.85rem;">
+        <h3>How this solves it</h3>
+        <p>Five specialized agents monitor login, device, support, transactions, and overall risk while sharing one governed memory. When an agent spots a suspicious event, it passes an evidence-gated anti-poisoning check before writing a signal that the other agents can read right away. Once a human confirms an attack, the system promotes it into a <strong>pattern</strong> (a reusable warning rule with explicit validity dates) so future cases catch the same tactic earlier. Every action is paired with a single-sentence explanation and a <strong>decision trace</strong> (the complete clickable record of events, SQL velocity checks, and memory hits) so an analyst can audit the exact reasoning in under two minutes.</p>
+        <div class="arch-diagram" style="margin:0.75rem 0;">
+          <svg viewBox="0 0 760 110" role="img" aria-label="Attack steps flow into five agents, governed shared memory datapacks, and a plain-English decision card">
+            <rect x="8" y="25" width="150" height="60" rx="6" class="node"/>
+            <text x="83" y="52" text-anchor="middle" class="node-text">Attack steps</text>
+            <text x="83" y="70" text-anchor="middle" class="node-sub">login, device, reset, pay</text>
+            <line x1="158" y1="55" x2="198" y2="55" class="edge"/>
+            <rect x="198" y="25" width="150" height="60" rx="6" class="node-accent"/>
+            <text x="273" y="52" text-anchor="middle" class="node-text">Five agents</text>
+            <text x="273" y="70" text-anchor="middle" class="node-sub">share verified clues</text>
+            <line x1="348" y1="55" x2="388" y2="55" class="edge"/>
+            <rect x="388" y="25" width="165" height="60" rx="6" class="node-dp"/>
+            <text x="470" y="52" text-anchor="middle" class="node-text">Shared memory</text>
+            <text x="470" y="70" text-anchor="middle" class="node-sub">signals + patterns</text>
+            <line x1="553" y1="55" x2="593" y2="55" class="edge"/>
+            <rect x="593" y="25" width="158" height="60" rx="6" class="node-accent"/>
+            <text x="672" y="52" text-anchor="middle" class="node-text">Decision card</text>
+            <text x="672" y="70" text-anchor="middle" class="node-sub">1-sentence explanation</text>
+          </svg>
+        </div>
+        <p class="meta-line"><strong>R1 to R4 in plain words (ablation: removing a piece to test if it matters):</strong> teach the system a confirmed attack, reuse the lesson on the next attack, erase the lesson, and prove interception drops back to zero.</p>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:0.85rem;">
+        <h3>How Meko is used</h3>
+        <ul>
+          <li>Context primitives: conversations, memory, knowledge, artifacts, and decision traces linked to <a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/MEKO-USAGE.md">docs/MEKO-USAGE.md</a>.</li>
+          <li>Two governed <strong>datapacks</strong> (isolated memory stores): <code>signals</code> for channel warnings and <code>patterns</code> for confirmed lessons.</li>
+          <li>Postgres-inside-the-datapack for velocity windows, entity joins, and point-in-time pattern checks.</li>
+          <li>Human-approval and anti-poisoning gate before anything enters shared memory. Defaults run locally (<code>MEKO_MODE=local</code>, <code>LLM_MODE=off</code>).</li>
+        </ul>
+      </div>
+
+      <div class="status-grid" style="margin-bottom:0.5rem;">
+        <div class="stat-card">
+          <div class="label">Research &amp; validation</div>
+          <p>External datasets CC2026 (CC0-1.0) and PaySim (CC BY-SA 4.0) are independently generated synthetic or simulator datasets, verified by SHA-256 with balance-leakage columns excluded, plus OpenPhish feed counts screened by the gate (non-commercial, no redistribution).</p>
+        </div>
+        <div class="stat-card">
+          <div class="label">What is new</div>
+          <p>Memory that is governed, not just stored: a 7-check anti-poisoning gate, bitemporal validity, tombstones with re-gated restore, revocation, and a measured learning loop where erasing memory drops interception to 0 of 3.</p>
+        </div>
+        <div class="stat-card">
+          <div class="label">Proof, not promises</div>
+          <p>Over 50 seeds: 12/12 planted ATOs stopped, $143,096.18 protected, 0 false blocks, median 8.08 lead steps. OSSF Scorecard 6.0 / 10, deterministic reruns, and five quality gates (fuzz, fault, mypy, mutation, determinism).</p>
+        </div>
+      </div>
+      <p class="meta-line" style="margin-bottom:1rem;">All events are scripted and seeded. Scores are policy points on those streams, not calibrated probabilities.</p>
+
+      <div id="home-tour" class="stat-card" style="margin-bottom:0.85rem;">
+        <h3>The 5-minute tour</h3>
+        <ol>
+          <li><a href="#benchmark">Results</a>: 3-arm, 50-seed comparison table in the Benchmark tab.</li>
+          <li><a href="#traces">One decision, end to end</a>: open Traces, inspect <code>dec_C_s5_01</code>, and toggle the 60-second view.</li>
+          <li><a href="#learning">The ablation</a>: Learning tab showing R1 to R4 (erase the lesson and interception reverts to 0).</li>
+          <li><a href="#architecture">Meko usage</a>: Architecture tab mapping all 7 Meko primitives.</li>
+          <li><a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/EXTERNAL-VALIDATION.md">External validation</a>: CC2026, PaySim, and OpenPhish results.</li>
+          <li><a href="https://github.com/Chiranth-D-Nandi/multi-agent-ato-fraud-detection/blob/main/docs/HONESTY.md">Limits &amp; honesty</a>: everything this prototype cannot do.</li>
+        </ol>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Challenge objective</th>
+              <th scope="col">Where it is proved in this UI</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Share signals</td><td><a href="#memory">Memory &amp; Audit</a> (Signals subtab) and <a href="#replay">Console</a></td></tr>
+            <tr><td>Connect the dots</td><td><a href="#replay">Console</a> (S1 fast-burn ATO and S9 promo ring SVG)</td></tr>
+            <tr><td>Remember past attacks</td><td><a href="#learning">Learning</a> (feedback, candidate gate, reuse, R1 to R4)</td></tr>
+            <tr><td>Explain every decision</td><td><a href="#traces">Traces</a> (one-sentence cards and clickable evidence drawers)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-memory" class="panel hidden" aria-labelledby="heading-memory">
+      <nav class="docs-subnav" aria-label="Documentation pages">
+        <a href="#home" data-doc="home">Overview</a>
+        <a href="#memory" class="active" data-doc="memory">Memory &amp; Audit</a>
+        <a href="#learning" data-doc="learning">Learning</a>
+        <a href="#architecture" data-doc="architecture">Architecture</a>
+      </nav>
+      <div class="panel-header">
+        <h2 id="heading-memory">Memory &amp; Discard Audit</h2>
+        <div class="subtabs" role="tablist" aria-label="Memory layers">
+          <button type="button" role="tab" aria-selected="true" class="subtab active" data-subtab="signals">Signals</button>
+          <button type="button" role="tab" aria-selected="false" class="subtab" data-subtab="patterns">Patterns (BPV)</button>
+          <button type="button" role="tab" aria-selected="false" class="subtab" data-subtab="tombstones">Tombstones</button>
+        </div>
+      </div>
+      <p class="meta-line">Inspect what was allowed into shared memory, which patterns are currently valid, and every rejected write kept in the discard audit.</p>
+      <div class="action-legend">
+        <div class="action-legend-item"><strong>Signals:</strong> verified clues shared across login, device, support, and transaction agents.</div>
+        <div class="action-legend-item"><strong>Patterns (BPV):</strong> confirmed attack rules with start/end validity dates.</div>
+        <div class="action-legend-item"><strong>Tombstones:</strong> forged or PII-laden writes blocked before entering memory.</div>
+      </div>
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+      <div id="memory-content"></div>
+    </section>
+
+    <section id="tab-learning" class="panel hidden" aria-labelledby="heading-learning">
+      <nav class="docs-subnav" aria-label="Documentation pages">
+        <a href="#home" data-doc="home">Overview</a>
+        <a href="#memory" data-doc="memory">Memory &amp; Audit</a>
+        <a href="#learning" class="active" data-doc="learning">Learning</a>
+        <a href="#architecture" data-doc="architecture">Architecture</a>
+      </nav>
+      <div class="panel-header">
+        <h2 id="heading-learning">Learning Loop Lifecycle</h2>
+      </div>
+      <p class="meta-line">Watch confirmed outcomes turn into gated patterns that later sessions reuse, plus drift monitoring across Sessions 1 to 6.</p>
+      <div id="learning-summary" class="status-grid"></div>
+      <div id="selflearning-card" class="stat-card" style="margin-bottom:0.85rem;">
+        <div class="label">Meko Self-Learning (Cloud)</div>
+        <div id="selflearning-body" class="meta-line">Checking self-learning status...</div>
+      </div>
+      <div id="interactive-learning-card" class="stat-card" style="margin-bottom:0.85rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <div class="label">Interactive Learning Loop (F1, Live API)</div>
+          <button id="btn-live-learning" type="button">Refresh live loop</button>
+        </div>
+        <div id="live-learning-panel" class="meta-line">Click "Confirm fraud" or "False positive" on any decision card, then refresh here to propose and approve a pattern through the real gate.</div>
+      </div>
+      <div class="table-wrap">
+        <table id="learning-table">
+          <thead>
+            <tr>
+              <th scope="col">Session</th>
+              <th scope="col">Event</th>
+              <th scope="col">Actor / Feature</th>
+              <th scope="col">Detail</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
     <section id="tab-architecture" class="panel hidden" aria-labelledby="heading-architecture">
+      <nav class="docs-subnav" aria-label="Documentation pages">
+        <a href="#home" data-doc="home">Overview</a>
+        <a href="#memory" data-doc="memory">Memory &amp; Audit</a>
+        <a href="#learning" data-doc="learning">Learning</a>
+        <a href="#architecture" class="active" data-doc="architecture">Architecture</a>
+      </nav>
       <div class="panel-header">
         <h2 id="heading-architecture">Architecture &amp; Meko Primitives</h2>
       </div>
@@ -456,19 +649,19 @@
           <rect x="10" y="170" width="140" height="40" rx="6" class="node"/>
           <text x="80" y="195" text-anchor="middle" class="node-text">Txn Agent (Q4)</text>
 
-          <rect x="210" y="75" width="140" height="80" rx="8" class="node-accent"/>
+          <rect x="210" y="75" width="140" height="80" rx="6" class="node-accent"/>
           <text x="280" y="110" text-anchor="middle" class="node-text">EGAP Gate</text>
           <text x="280" y="130" text-anchor="middle" class="node-sub">7 checks + PII</text>
 
-          <rect x="410" y="30" width="160" height="70" rx="8" class="node-dp"/>
+          <rect x="410" y="30" width="160" height="70" rx="6" class="node-dp"/>
           <text x="490" y="60" text-anchor="middle" class="node-text">signals datapack</text>
           <text x="490" y="80" text-anchor="middle" class="node-sub">Layer-1 Signals</text>
 
-          <rect x="410" y="130" width="160" height="70" rx="8" class="node-dp"/>
+          <rect x="410" y="130" width="160" height="70" rx="6" class="node-dp"/>
           <text x="490" y="160" text-anchor="middle" class="node-text">patterns datapack</text>
           <text x="490" y="180" text-anchor="middle" class="node-sub">BPV + Revocation</text>
 
-          <rect x="630" y="75" width="170" height="80" rx="8" class="node-accent"/>
+          <rect x="630" y="75" width="170" height="80" rx="6" class="node-accent"/>
           <text x="715" y="110" text-anchor="middle" class="node-text">Lead Investigator</text>
           <text x="715" y="130" text-anchor="middle" class="node-sub">Q6 + Trace Cards</text>
 

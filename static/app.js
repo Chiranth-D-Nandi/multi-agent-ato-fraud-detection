@@ -6,11 +6,19 @@
     summary: null,
     sessionsSummary: null,
     learning: null,
+    selflearning: null,
     currentScenarioId: "S1",
     stepIdx: 0,
     playTimer: null,
     subtab: "signals",
     shortMode: false,
+    agents: [],
+    selectedAgent: null,
+    lastLiveEvent: null,
+    lastAttackKind: "sim_swap",
+    frameworks: { langgraph: "offline", autogen: "offline", crewai: "offline" },
+    federationClients: [],
+    demoPlaying: false,
   };
 
   const EVENT_KIND_LABELS = {
@@ -28,6 +36,40 @@
     referral_bonus: "referral bonus claimed",
     small_txn: "small probe transaction",
     support_contact: "support contact",
+  };
+
+  const VERDICT_WORD = {
+    BLOCK: "BLOCKED",
+    ALLOW: "ALLOWED",
+    STEP_UP: "STEP-UP",
+    QUARANTINED: "QUARANTINED",
+    DENY: "DENIED",
+    COMPACTED: "COMPACTED",
+    LEAK: "LEAK",
+  };
+
+  const AGENT_RECT_ID = {
+    login_agent: "ag-login",
+    device_agent: "ag-device",
+    support_agent: "ag-support",
+    transaction_agent: "ag-transaction",
+    lead_investigator: "ag-lead",
+  };
+
+  const AGENT_COUNT_ID = {
+    login_agent: "cnt-login",
+    device_agent: "cnt-device",
+    support_agent: "cnt-support",
+    transaction_agent: "cnt-transaction",
+    lead_investigator: "cnt-lead",
+  };
+
+  const AGENT_EDGE_ID = {
+    login_agent: "edge-login-sig",
+    device_agent: "edge-dev-sig",
+    support_agent: "edge-sup-sig",
+    transaction_agent: "edge-txn-sig",
+    lead_investigator: "edge-sig-lead",
   };
 
   function humanEventLabel(ev) {
@@ -56,16 +98,24 @@
     return location.hostname.endsWith("github.io") || location.port === "8080";
   }
 
+  function formatUsd(val) {
+    const n = Number(val || 0);
+    if (!Number.isFinite(n)) return "$0";
+    return n >= 1000 ? `$${Math.round(n).toLocaleString()}` : `$${n.toFixed(n % 1 === 0 ? 0 : 2)}`;
+  }
+
   function openDrawer(title, payload, svgHtml) {
     const drawer = document.getElementById("evidence-drawer");
     document.getElementById("drawer-title").textContent = title;
     const svgWrap = document.getElementById("drawer-svg-wrap");
-    if (svgWrap) {
-      svgWrap.innerHTML = svgHtml || "";
-    }
+    if (svgWrap) svgWrap.innerHTML = svgHtml || "";
     document.getElementById("drawer-body").textContent =
       typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
     drawer.classList.remove("hidden");
+  }
+
+  function closeDrawer() {
+    document.getElementById("evidence-drawer").classList.add("hidden");
   }
 
   async function openCaseTimeline(accountId) {
@@ -82,7 +132,6 @@
         // Fall through to replay-data view
       }
     }
-    // Static offline replay fallback from loaded replay.json (zero 404s)
     const nodes = [];
     for (const s of (state.replay && state.replay.scenarios) || []) {
       for (const ev of s.events || []) {
@@ -112,7 +161,7 @@
     if (isStaticHost()) {
       openDrawer(
         "Feedback (Static Replay Mode)",
-        `Action: ${outcome} on ${card.decision_id}.\nStatic GitHub Pages is read-only. Run uvicorn watchtower.web.main:app --port 8000 to execute live POST /api/feedback -> propose -> approve through the real gate.`
+        `Action: ${outcome} on ${card.decision_id}.\nStatic mode is read-only. Connect the FastAPI backend to execute live POST /api/feedback -> propose -> approve.`
       );
       return;
     }
@@ -130,22 +179,15 @@
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) {
-        openDrawer("Feedback Rejected (Anti-Forgery Gate)", data);
-      } else {
-        openDrawer("Feedback Recorded", data);
-      }
+      openDrawer(resp.ok ? "Feedback Recorded" : "Feedback Rejected (Anti-Forgery Gate)", data);
     } catch (err) {
       openDrawer("Feedback Error", String(err));
     }
   }
 
-  function closeDrawer() {
-    document.getElementById("evidence-drawer").classList.add("hidden");
-  }
-
   function showToast(msg) {
     const toast = document.getElementById("toast");
+    if (!toast) return;
     toast.textContent = msg;
     toast.classList.remove("hidden");
   }
@@ -154,8 +196,18 @@
     const up = String(val || "").toUpperCase();
     if (up === "ALLOW" || up === "PASS") return "badge badge-ALLOW";
     if (up === "STEP_UP") return "badge badge-STEP_UP";
-    if (up === "BLOCK" || up === "DENY" || up === "FAIL") return "badge badge-BLOCK";
+    if (up === "BLOCK" || up === "DENY" || up === "FAIL" || up === "QUARANTINED") return "badge badge-BLOCK";
     return "badge badge-NEUTRAL";
+  }
+
+  function humanCardTitle(card) {
+    const action = String(card.action || "ALLOW").toUpperCase();
+    const who = card.account_id ? `Account ${card.account_id.slice(-4)}` : "Case decision";
+    if (card.rings && card.rings.length > 0) return `Fraud ring check on ${who}`;
+    if (action === "BLOCK") return `Blocked takeover attempt on ${who}`;
+    if (action === "STEP_UP") return `Extra verification on ${who}`;
+    if (action === "DENY") return `Access denied on ${who}`;
+    return `Reviewed activity on ${who}`;
   }
 
   function renderCard(card) {
@@ -163,49 +215,16 @@
     const shownClaims = state.shortMode ? allClaims.slice(0, 2) : allClaims;
     const claimsEl = el("ul", { className: "claims-list" }, shownClaims.map((c) => el("li", { textContent: c })));
 
-    const chips = [];
-    (card.evidence_event_ids || []).forEach((eid) => {
-      chips.push(
-        el("button", {
-          type: "button",
-          className: "chip",
-          textContent: `event:${eid}`,
-          onClick: () => openDrawer(`Event ${eid}`, { event_id: eid, source: "synthetic stream", scenario_event: findEvent(eid) }),
-        })
-      );
-    });
-    (card.sql_checks || []).forEach((sq) => {
-      chips.push(
-        el("button", {
-          type: "button",
-          className: "chip",
-          textContent: `sql:${sq.query}`,
-          onClick: () => openDrawer(`SQL ${sq.query}`, sq),
-        })
-      );
-    });
-    (card.memory_ids || []).slice(0, 3).forEach((mid) => {
-      chips.push(
-        el("button", {
-          type: "button",
-          className: "chip",
-          textContent: `memory:${mid}`,
-          onClick: () => openDrawer(`Memory ${mid}`, { memory_id: mid, datapack: "signals" }),
-        })
-      );
-    });
-    if (card.artifact_id) {
-      chips.push(
-        el("button", {
-          type: "button",
-          className: "chip",
-          textContent: `artifact:${card.artifact_id}`,
-          onClick: () => openDrawer(`Artifact ${card.artifact_id}`, card),
-        })
-      );
-    }
-    (card.rings || []).forEach((rg) => {
-      chips.push(
+    // Humanized primary chips (max 3 proof chips)
+    const primaryChips = [];
+    const evIds = card.evidence_event_ids || [];
+    const sqlChecks = card.sql_checks || [];
+    const memIds = card.memory_ids || [];
+    const rings = card.rings || [];
+
+    if (rings.length > 0) {
+      const rg = rings[0];
+      primaryChips.push(
         el("button", {
           type: "button",
           className: "chip",
@@ -213,18 +232,47 @@
           onClick: () => openDrawer(`Fraud Ring ${rg.ring_id}`, rg, rg.svg || ""),
         })
       );
-    });
-    if (card.account_id) {
-      chips.push(
+    }
+    if (evIds.length > 0 && primaryChips.length < 3) {
+      primaryChips.push(
         el("button", {
           type: "button",
           className: "chip",
-          textContent: `acct:${card.account_id}`,
-          onClick: () => openCaseTimeline(card.account_id),
+          textContent: `${evIds.length} event clue${evIds.length === 1 ? "" : "s"}`,
+          onClick: () => openDrawer(`Event clues (${evIds.length})`, evIds.map((eid) => findEvent(eid))),
         })
       );
     }
-    chips.push(
+    if (sqlChecks.length > 0 && primaryChips.length < 3) {
+      primaryChips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: "SQL velocity check",
+          onClick: () => openDrawer(`SQL Checks`, sqlChecks),
+        })
+      );
+    }
+    if (memIds.length > 0 && primaryChips.length < 3) {
+      primaryChips.push(
+        el("button", {
+          type: "button",
+          className: "chip",
+          textContent: "Shared memory hit",
+          onClick: () => openDrawer(`Shared Memory (${memIds.length})`, { memory_ids: memIds, datapack: "signals" }),
+        })
+      );
+    }
+
+    primaryChips.push(
+      el("button", {
+        type: "button",
+        className: "chip chip-primary",
+        textContent: "Fork this decision",
+        onClick: () => openForkPanel(card),
+      })
+    );
+    primaryChips.push(
       el("button", {
         type: "button",
         className: "chip",
@@ -232,7 +280,7 @@
         onClick: () => submitCardFeedback(card, "confirmed_fraud"),
       })
     );
-    chips.push(
+    primaryChips.push(
       el("button", {
         type: "button",
         className: "chip",
@@ -240,6 +288,59 @@
         onClick: () => submitCardFeedback(card, "confirmed_benign"),
       })
     );
+
+    // Raw audit chips tucked cleanly inside an expander
+    const rawChips = [];
+    evIds.forEach((eid) => {
+      rawChips.push(
+        el("button", {
+          type: "button",
+          className: "chip chip-mono",
+          textContent: `event:${eid}`,
+          onClick: () => openDrawer(`Event ${eid}`, { event_id: eid, source: "synthetic stream", scenario_event: findEvent(eid) }),
+        })
+      );
+    });
+    sqlChecks.forEach((sq) => {
+      rawChips.push(
+        el("button", {
+          type: "button",
+          className: "chip chip-mono",
+          textContent: `sql:${sq.query}`,
+          onClick: () => openDrawer(`SQL ${sq.query}`, sq),
+        })
+      );
+    });
+    memIds.forEach((mid) => {
+      rawChips.push(
+        el("button", {
+          type: "button",
+          className: "chip chip-mono",
+          textContent: `memory:${mid}`,
+          onClick: () => openDrawer(`Memory ${mid}`, { memory_id: mid, datapack: "signals" }),
+        })
+      );
+    });
+    if (card.artifact_id) {
+      rawChips.push(
+        el("button", {
+          type: "button",
+          className: "chip chip-mono",
+          textContent: `artifact:${card.artifact_id}`,
+          onClick: () => openDrawer(`Artifact ${card.artifact_id}`, card),
+        })
+      );
+    }
+    if (card.account_id) {
+      rawChips.push(
+        el("button", {
+          type: "button",
+          className: "chip chip-mono",
+          textContent: `acct:${card.account_id}`,
+          onClick: () => openCaseTimeline(card.account_id),
+        })
+      );
+    }
 
     const headBadges = [
       el("span", { className: badgeClass(card.action), textContent: String(card.action || "ALLOW").toUpperCase() }),
@@ -254,30 +355,32 @@
       );
     }
 
-    chips.push(
-      el("button", {
-        type: "button",
-        className: "chip",
-        textContent: "Fork this decision",
-        onClick: () => openForkPanel(card),
-      })
-    );
-
-    return el("article", { className: "trace-card" }, [
+    const cardChildren = [
       el("div", { className: "card-head" }, [
-        el("span", { className: "card-id", textContent: card.decision_id }),
+        el("span", { className: "card-title-human", textContent: humanCardTitle(card) }),
         el("span", {}, headBadges),
       ]),
-      el("p", { textContent: card.summary || card.primary_reason || "" }),
+      el("p", { style: "margin:0.2rem 0 0.35rem 0;font-weight:500;", textContent: card.summary || card.primary_reason || "" }),
       claimsEl,
-      el("div", { className: "chips" }, chips),
-    ]);
+      el("div", { className: "chips" }, primaryChips),
+    ];
+
+    if (rawChips.length > 0) {
+      cardChildren.push(
+        el("details", { className: "raw-details" }, [
+          el("summary", { textContent: `+${rawChips.length} raw IDs & audit links (${card.decision_id})` }),
+          el("div", { className: "chips", style: "margin-top:0.35rem;" }, rawChips),
+        ])
+      );
+    }
+
+    return el("article", { className: "trace-card" }, cardChildren);
   }
 
   async function openForkPanel(card) {
-    const isBlock = (card.action || "").toUpperCase() === "BLOCK";
+    const isBlock = ["BLOCK", "QUARANTINED"].includes(String(card.action || "").toUpperCase());
     const payload = {
-      decision_id: card.decision_id,
+      decision_id: card.decision_id || "live_fork",
       original_verdict: card.action || "BLOCK",
       orig_sim_changed: isBlock,
       orig_vel_5m: isBlock ? 5 : 1,
@@ -287,12 +390,12 @@
       new_device: true,
     };
     if (isStaticHost()) {
-      openDrawer(`Fork Decision: ${card.decision_id}`, {
-        decision_id: card.decision_id,
-        original: { verdict: card.action || "BLOCK" },
+      openDrawer(`Fork Decision: ${payload.decision_id}`, {
+        decision_id: payload.decision_id,
+        original: { verdict: payload.original_verdict },
         forked: { verdict: "ALLOW", score: 0.2 },
-        changed: (card.action || "BLOCK") !== "ALLOW",
-        note: "Static replay preview. Deploy FastAPI backend for live counterfactual rerun.",
+        changed: payload.original_verdict !== "ALLOW",
+        note: "Static replay preview. Connect FastAPI backend for live counterfactual rerun.",
       });
       return;
     }
@@ -304,11 +407,11 @@
       });
       const data = await resp.json();
       openDrawer(
-        `Fork Diff (${data.original.verdict} -> ${data.forked.verdict}): ${card.decision_id}`,
+        `Fork Diff (${data.original.verdict} -> ${data.forked.verdict})`,
         data
       );
     } catch (err) {
-      openDrawer(`Fork Error: ${card.decision_id}`, { error: String(err) });
+      openDrawer(`Fork Error`, { error: String(err) });
     }
   }
 
@@ -364,8 +467,8 @@
       evs.forEach((ev, idx) => {
         const human = humanEventLabel(ev);
         const label = ev.event_type
-          ? `${human} (#${ev.seq || idx + 1}, ${ev.channel || "gov"}, ${ev.event_type}, ${ev.account_id || ""})`
-          : `${human} (${ev.id || idx + 1}, ${ev.kind || "poison"}, expected=${ev.expected_reason || ""})`;
+          ? `Step ${ev.seq || idx + 1}: ${human} (${ev.channel || "gov"})`
+          : `Step ${idx + 1}: ${human}`;
         tl.appendChild(
           el("li", {
             className: idx === state.stepIdx ? "current" : "",
@@ -382,7 +485,6 @@
       cardsWrap.appendChild(el("p", { textContent: "Metrics: " + JSON.stringify(scenario.metrics || {}) }));
     }
 
-    // Update Trace Scrubber slider & state diff
     const scrubber = document.getElementById("trace-scrubber");
     const scLabel = document.getElementById("scrubber-label");
     const scDiff = document.getElementById("scrubber-diff");
@@ -393,7 +495,7 @@
       const curEv = evs[Math.min(state.stepIdx, maxIdx)];
       scLabel.textContent = evs.length > 0 ? `Step ${state.stepIdx + 1} / ${evs.length}` : "Governance (no stream steps)";
       scDiff.textContent = curEv
-        ? `State diff: ${humanEventLabel(curEv)} | channel=${curEv.channel || "gov"} | account=${curEv.account_id || "n/a"} | seq=${curEv.seq || state.stepIdx + 1}`
+        ? `At this step: ${humanEventLabel(curEv)} via ${curEv.channel || "governance"}`
         : "Governance scenario assertion view.";
     }
   }
@@ -470,9 +572,7 @@
                       showToast(`Restore re-gate result for ${t.tombstone_id}: restored=${data.restored} reason=${data.reason}`);
                       return;
                     }
-                  } catch (_) {
-                    /* fall back to preview toast */
-                  }
+                  } catch (_) {}
                 }
                 showToast(`Replay preview: restoring ${t.tombstone_id} re-runs all EGAP checks (reason=${t.reason_code}).`);
               },
@@ -502,7 +602,7 @@
       return;
     }
     const s = state.summary;
-    metaEl.textContent = `${s.seeds_mode} sweep · ${s.n_seeds} seeds × ${s.arms.length} arms · cost=${s.cost_status}`;
+    metaEl.textContent = `${s.seeds_mode} sweep · ${s.n_seeds} seeds x ${s.arms.length} arms · cost=${s.cost_status}`;
     const pa = s.per_arm || {};
     const rows = [
       ["stopped_before_payout", "stopped_before_payout (of 12)"],
@@ -527,7 +627,6 @@
       );
     });
 
-    // Plain SVG bar chart (no chart library)
     const arms = ["A", "B", "C"].filter((x) => pa[x]);
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
@@ -571,7 +670,7 @@
       el("p", {
         className: "meta-line",
         textContent:
-          "All three arms stop 12 of 12 planted ATOs before final payout. The difference is speed: lower median lead steps means earlier interception (Arm C catches the chain much sooner than Arm A or B).",
+          "All three arms stop 12 of 12 planted ATOs before final payout. The difference is speed: lower median lead steps means earlier interception.",
       })
     );
   }
@@ -649,13 +748,16 @@
 
   function switchTab(tabName) {
     const valid = ["home", "replay", "traces", "memory", "learning", "federation", "benchmark", "architecture"];
-    const target = tabName === "home-tour" ? "home" : (valid.includes(tabName) ? tabName : "home");
+    const target = tabName === "home-tour" ? "home" : (valid.includes(tabName) ? tabName : "replay");
+    const isDocs = ["home", "memory", "learning", "architecture"].includes(target);
     valid.forEach((t) => {
       const panel = document.getElementById(`tab-${t}`);
       if (panel) panel.classList.toggle("hidden", t !== target);
     });
     document.querySelectorAll(".tab").forEach((a) => {
-      a.classList.toggle("active", a.getAttribute("data-tab") === target);
+      const dt = a.getAttribute("data-tab");
+      const active = dt === target || (dt === "docs" && isDocs);
+      a.classList.toggle("active", active);
     });
     if (tabName === "home-tour") {
       const tour = document.getElementById("home-tour");
@@ -663,110 +765,181 @@
     }
   }
 
-  function wireEvents() {
-    window.addEventListener("hashchange", () => switchTab(location.hash.replace("#", "")));
-    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
-    document.getElementById("toggle-60s").addEventListener("change", (e) => {
-      state.shortMode = e.target.checked;
-      renderTraces();
-    });
-    document.getElementById("scenario-select").addEventListener("change", (e) => {
-      state.currentScenarioId = e.target.value;
-      state.stepIdx = 0;
-      renderReplay();
-    });
-    document.getElementById("btn-step").addEventListener("click", () => {
-      const s = getActiveScenario();
-      if (!s || !s.events || s.events.length === 0) return;
-      state.stepIdx = (state.stepIdx + 1) % s.events.length;
-      renderReplay();
-    });
-    const scrubberEl = document.getElementById("trace-scrubber");
-    if (scrubberEl) {
-      scrubberEl.addEventListener("input", (e) => {
-        state.stepIdx = Number(e.target.value || 0);
-        renderReplay();
-      });
-    }
-    document.getElementById("btn-reset").addEventListener("click", () => {
-      if (state.playTimer) {
-        clearInterval(state.playTimer);
-        state.playTimer = null;
-        document.getElementById("btn-play").textContent = "Play";
-      }
-      state.stepIdx = 0;
-      renderReplay();
-    });
-    document.getElementById("btn-play").addEventListener("click", () => {
-      const btn = document.getElementById("btn-play");
-      if (state.playTimer) {
-        clearInterval(state.playTimer);
-        state.playTimer = null;
-        btn.textContent = "Play";
-        return;
-      }
-      btn.textContent = "Pause";
-      state.playTimer = setInterval(() => {
-        const s = getActiveScenario();
-        if (!s || !s.events || s.events.length === 0) return;
-        state.stepIdx = (state.stepIdx + 1) % s.events.length;
-        renderReplay();
-      }, 650);
-    });
-    document.querySelectorAll(".subtab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.subtab = btn.getAttribute("data-subtab");
-        document.querySelectorAll(".subtab").forEach((b) => {
-          const isActive = b === btn;
-          b.classList.toggle("active", isActive);
-          b.setAttribute("aria-selected", String(isActive));
-        });
-        renderMemory();
-      });
+  // =========================================================
+  // LIVE 5-AGENT STAGE, INSPECTOR, VERDICT PANEL & DEMO
+  // =========================================================
+  function renderClientsStrip() {
+    const strip = document.getElementById("clients-strip");
+    if (!strip) return;
+    const rows = [
+      { name: "Claude Code", role: "Login watcher", fw: "langgraph", fwLabel: "LangGraph" },
+      { name: "Cursor", role: "Device watcher", fw: "autogen", fwLabel: "AutoGen" },
+      { name: "Watchtower Agent", role: "Lead Investigator", fw: "crewai", fwLabel: "CrewAI" },
+    ];
+    strip.innerHTML = "";
+    rows.forEach((r) => {
+      const st = state.frameworks[r.fw] || "offline";
+      const cls = st === "available" ? "fw-pill online" : "fw-pill offline";
+      strip.appendChild(
+        el("div", { className: "client-chip" }, [
+          el("div", { className: "cc-top" }, [
+            el("span", { className: "cc-name", textContent: r.name }),
+            el("span", { className: cls, textContent: st }),
+          ]),
+          el("span", { className: "cc-fw", textContent: `${r.role} · ${r.fwLabel}` }),
+        ])
+      );
     });
   }
 
-  async function init() {
-    wireEvents();
-    try {
-      const rResp = await fetch("./data/replay.json");
-      if (rResp.ok) state.replay = await rResp.json();
-    } catch (_) {}
-    try {
-      const sResp = await fetch("./data/benchmark/summary.json");
-      if (sResp.ok) state.summary = await sResp.json();
-    } catch (_) {}
-    try {
-      const ssResp = await fetch("./data/benchmark/sessions_summary.json");
-      if (ssResp.ok) state.sessionsSummary = await ssResp.json();
-    } catch (_) {}
-    try {
-      const lResp = await fetch("./data/learning.json");
-      if (lResp.ok) state.learning = await lResp.json();
-    } catch (_) {}
-    try {
-      const slResp = await fetch("./data/selflearning.json");
-      if (slResp.ok) state.selflearning = await slResp.json();
-    } catch (_) {}
+  function renderAgentInspector(codeName) {
+    const ag = state.agents.find((a) => a.code_name === codeName);
+    const nameEl = document.getElementById("insp-name");
+    const descEl = document.getElementById("insp-desc");
+    const badgeEl = document.getElementById("insp-badge");
+    if (!ag || !nameEl || !descEl || !badgeEl) return;
+    state.selectedAgent = codeName;
+    document.querySelectorAll(".agent-node rect").forEach((r) => r.classList.remove("is-selected"));
+    const rectId = AGENT_RECT_ID[codeName];
+    const rect = rectId ? document.getElementById(rectId) : null;
+    if (rect) rect.classList.add("is-selected");
 
-    const sel = document.getElementById("scenario-select");
-    if (state.replay && state.replay.scenarios) {
-      state.replay.scenarios.forEach((s) => {
-        sel.appendChild(el("option", { value: s.id, textContent: `${s.id}: ${s.name}` }));
-      });
-    }
-    renderReplay();
-    renderTraces();
-    renderMemory();
-    renderSelfLearning();
-    renderLearning();
-    renderBenchmark();
-    renderSessionsGain();
-    renderBench100x();
-    renderFederation();
-    switchTab(location.hash.replace("#", "") || "home");
+    const fedText = ag.federation && ag.federation.client_id
+      ? `Federated via ${ag.federation.client_id} (${ag.federation.framework})`
+      : "Runs inside the fraud pipeline";
+    nameEl.textContent = `${ag.plain_name} (${ag.channel} channel)`;
+    descEl.textContent = `${ag.job} Last signal: ${ag.last_signal}. ${fedText}.`;
+    badgeEl.textContent = `${ag.signals_emitted} signal${ag.signals_emitted === 1 ? "" : "s"}`;
   }
 
+  function updateAgentSvgCounts() {
+    state.agents.forEach((ag) => {
+      const cid = AGENT_COUNT_ID[ag.code_name];
+      const node = cid ? document.getElementById(cid) : null;
+      if (!node) return;
+      node.textContent = ag.code_name === "lead_investigator"
+        ? `${ag.signals_emitted} decision${ag.signals_emitted === 1 ? "" : "s"}`
+        : String(ag.signals_emitted);
+    });
+    if (state.selectedAgent) renderAgentInspector(state.selectedAgent);
+  }
+
+  async function refreshAgents() {
+    if (isStaticHost()) return;
+    try {
+      const resp = await fetch(`${API_BASE}/api/agents`);
+      if (!resp.ok) return;
+      state.agents = await resp.json();
+      updateAgentSvgCounts();
+    } catch (_) {}
+  }
+
+  function highlightAgentStep(agentCode, humanText) {
+    const cap = document.getElementById("stage-caption");
+    if (cap && humanText) cap.textContent = humanText;
+    const rectId = AGENT_RECT_ID[agentCode];
+    const edgeId = AGENT_EDGE_ID[agentCode];
+    if (rectId) {
+      const rect = document.getElementById(rectId);
+      if (rect) {
+        rect.classList.add("is-active");
+        setTimeout(() => rect.classList.remove("is-active"), 900);
+      }
+    }
+    if (edgeId) {
+      const edge = document.getElementById(edgeId);
+      if (edge) {
+        edge.classList.remove("pulsing");
+        void edge.getBoundingClientRect();
+        edge.classList.add("pulsing");
+      }
+    }
+  }
+
+  function pulseMemoryFlow() {
+    document.querySelectorAll("#memory-flow-svg .flow-edge").forEach((edge, idx) => {
+      edge.classList.remove("pulsing");
+      void edge.getBoundingClientRect();
+      setTimeout(() => edge.classList.add("pulsing"), idx * 90);
+    });
+  }
+
+  function updateVerdictPanel(ev) {
+    if (!ev) return;
+    state.lastLiveEvent = ev;
+    const panel = document.getElementById("verdict-panel");
+    const wordEl = document.getElementById("verdict-word");
+    const sentEl = document.getElementById("verdict-sentence");
+    const amtEl = document.getElementById("verdict-amount");
+    const latEl = document.getElementById("verdict-latency");
+    const caughtEl = document.getElementById("verdict-caught-by");
+    const memBanner = document.getElementById("memory-banner");
+
+    const v = String(ev.verdict || "ALLOW").toUpperCase();
+    if (panel) panel.className = `verdict-panel state-${v}`;
+    if (wordEl) wordEl.textContent = VERDICT_WORD[v] || v;
+    if (sentEl) sentEl.textContent = ev.one_sentence || "Decision completed.";
+    if (amtEl) amtEl.textContent = formatUsd(ev.amount);
+    if (latEl) latEl.textContent = ev.latency_ms !== undefined ? `${ev.latency_ms} ms` : "-";
+    if (caughtEl) {
+      caughtEl.innerHTML = "";
+      (ev.caught_by || ["Lead Investigator"]).forEach((name) => {
+        caughtEl.appendChild(el("span", { className: "caught-chip", textContent: name }));
+      });
+    }
+    if (memBanner) {
+      if (ev.memory_active === false) {
+        memBanner.className = "memory-banner";
+        memBanner.textContent = "Shared memory erased for this account: watch the verdict weaken.";
+      } else if (ev.demo_beat === "memory_restored") {
+        memBanner.className = "memory-banner restored";
+        memBanner.textContent = "Shared memory restored: full protection is back.";
+      } else {
+        memBanner.className = "memory-banner hidden";
+      }
+    }
+  }
+
+  function updateHeaderCounters(snap) {
+    if (!snap) return;
+    const evEl = document.getElementById("hdr-events");
+    const stEl = document.getElementById("hdr-stopped");
+    if (evEl && snap.total_events !== undefined) evEl.textContent = String(snap.total_events);
+    if (stEl && snap.stopped_amount_usd !== undefined) stEl.textContent = formatUsd(snap.stopped_amount_usd);
+    if (snap.frameworks) {
+      state.frameworks = snap.frameworks;
+      renderClientsStrip();
+    }
+  }
+
+  function appendLiveFeed(ev) {
+    const feed = document.getElementById("live-feed");
+    if (!feed || !ev) return;
+    feed.querySelectorAll("li.empty-state").forEach((n) => n.remove());
+    const acct = ev.account_masked || (ev.account ? `Account ending ${String(ev.account).slice(-4)}` : "Account");
+    const rawBlock = el("details", { className: "raw-details" }, [
+      el("summary", { textContent: "Raw data" }),
+      el("pre", { textContent: JSON.stringify(ev, null, 2) }),
+    ]);
+    const item = el("li", {}, [
+      el("div", { className: "lf-row" }, [
+        el("div", { className: "lf-main" }, [
+          el("span", { className: badgeClass(ev.verdict), textContent: VERDICT_WORD[ev.verdict] || ev.verdict }),
+          el("strong", { textContent: acct }),
+          el("span", { textContent: formatUsd(ev.amount) }),
+          el("span", { textContent: ev.one_sentence || "" }),
+        ]),
+        el("span", { className: "meta-line", style: "margin:0;", textContent: `${ev.latency_ms ?? 0} ms` }),
+      ]),
+      rawBlock,
+    ]);
+    feed.prepend(item);
+    while (feed.children.length > 15) feed.removeChild(feed.lastChild);
+  }
+
+  // =========================================================
+  // FEDERATION & EXECUTIONS VIEWER
+  // =========================================================
   function renderParetoChart(data) {
     const wrap = document.getElementById("pareto-chart");
     if (!wrap || !data || !data.summary) return;
@@ -832,6 +1005,7 @@
     const hsEl = document.getElementById("federation-handshakes");
     const cfEl = document.getElementById("federation-conflicts");
     if (!sum || !tbody || !hsEl || !cfEl || !data) return;
+    state.federationClients = data.clients || [];
 
     sum.innerHTML = "";
     [
@@ -876,25 +1050,66 @@
     }
   }
 
+  async function renderFederationExecutions() {
+    const grid = document.getElementById("fed-exec-grid");
+    if (!grid) return;
+    if (isStaticHost()) {
+      grid.innerHTML = "";
+      ["langgraph", "autogen", "crewai"].forEach((fw) => {
+        grid.appendChild(
+          el("div", { className: "exec-card" }, [
+            el("div", { className: "ex-head" }, [
+              el("strong", { textContent: fw }),
+              el("span", { className: "badge badge-NEUTRAL", textContent: "offline" }),
+            ]),
+            el("div", { className: "meta-line", textContent: "Static replay mode: connect FastAPI backend to probe optional runtimes." }),
+          ])
+        );
+      });
+      return;
+    }
+    try {
+      const resp = await fetch(`${API_BASE}/api/100x/federation/executions`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.frameworks) {
+        state.frameworks = data.frameworks;
+        renderClientsStrip();
+      }
+      grid.innerHTML = "";
+      ["langgraph", "autogen", "crewai"].forEach((fw) => {
+        const st = (data.frameworks && data.frameworks[fw]) || "offline";
+        const runs = data[fw] || [];
+        grid.appendChild(
+          el("div", { className: "exec-card" }, [
+            el("div", { className: "ex-head" }, [
+              el("strong", { textContent: fw }),
+              el("span", { className: st === "available" ? "badge badge-ALLOW" : "badge badge-STEP_UP", textContent: st }),
+            ]),
+            el("div", {
+              className: "meta-line",
+              textContent: st === "available"
+                ? `${runs.length} recorded execution(s) in this session.`
+                : "Package not installed in this runtime. Deterministic specialist pipeline remains active with zero fabricated transcripts.",
+            }),
+          ])
+        );
+      });
+    } catch (_) {}
+  }
+
   async function renderFederation() {
     try {
       const url = isStaticHost() ? "./data/federation.json" : "/api/100x/federation";
       const resp = await fetch(url);
       if (resp.ok) {
         renderFederationData(await resp.json());
-        return;
+      } else {
+        const fallback = await fetch("./data/federation.json");
+        if (fallback.ok) renderFederationData(await fallback.json());
       }
-      const fallback = await fetch("./data/federation.json");
-      if (fallback.ok) renderFederationData(await fallback.json());
     } catch (_) {}
-  }
-
-  function pulseMemoryFlow() {
-    document.querySelectorAll("#memory-flow-svg .flow-edge").forEach((edge, idx) => {
-      edge.classList.remove("pulsing");
-      void edge.getBoundingClientRect();
-      setTimeout(() => edge.classList.add("pulsing"), idx * 120);
-    });
+    renderFederationExecutions();
   }
 
   async function renderBench100x() {
@@ -936,7 +1151,7 @@
     if (!out) return;
     if (isStaticHost()) {
       const localMap = {
-        sandbox: "Sandbox case sandbox_001: verdict BLOCK (sim_swap + vel_5m=5 + new_device, static replay).",
+        sandbox: "Sandbox case: verdict BLOCK (static replay).",
         poisoning: "Failure injection (poisoning): caught=true, action=quarantine (static replay).",
         leakage: "Failure injection (leakage): caught=true, leakage_rate=0.0 (static replay).",
         rot: "Failure injection (rot): caught=true, action=compact (static replay).",
@@ -949,27 +1164,17 @@
         mode === "sandbox"
           ? await fetch("/api/100x/sandbox")
           : await fetch(`/api/100x/inject/${encodeURIComponent(mode)}`, { method: "POST" });
-      const data = await resp.json();
-      out.textContent = JSON.stringify(data);
+      out.textContent = JSON.stringify(await resp.json());
     } catch (err) {
       out.textContent = `100x API error: ${String(err)}`;
     }
   }
 
-  const sbRun = document.getElementById("btn-sandbox-run");
-  if (sbRun) sbRun.addEventListener("click", () => runSandbox100x("sandbox"));
-  const sbPoison = document.getElementById("btn-inject-poison");
-  if (sbPoison) sbPoison.addEventListener("click", () => runSandbox100x("poisoning"));
-  const sbLeak = document.getElementById("btn-inject-leak");
-  if (sbLeak) sbLeak.addEventListener("click", () => runSandbox100x("leakage"));
-  const sbRot = document.getElementById("btn-inject-rot");
-  if (sbRot) sbRot.addEventListener("click", () => runSandbox100x("rot"));
-
   async function refreshLiveLearning() {
     const panel = document.getElementById("live-learning-panel");
     if (!panel) return;
     if (isStaticHost()) {
-      panel.textContent = "Static replay mode (read-only). Run uvicorn watchtower.web.main:app --port 8000 for live Confirm -> Propose -> Approve through the real gate.";
+      panel.textContent = "Static replay mode (read-only). Connect FastAPI backend for live Confirm -> Propose -> Approve.";
       return;
     }
     try {
@@ -984,7 +1189,7 @@
       (data.feedback || []).slice(0, 5).forEach((fb) => {
         panel.appendChild(
           el("div", { style: "margin-top:0.4rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;" }, [
-            el("span", { textContent: `${fb.feedback_id} · ${fb.outcome} · evt=${fb.event_id || "n/a"}` }),
+            el("span", { textContent: `${fb.feedback_id} · ${fb.outcome}` }),
             el("button", {
               type: "button",
               className: "chip",
@@ -1032,14 +1237,14 @@
     }
   }
 
-  const liveBtn = document.getElementById("btn-live-learning");
-  if (liveBtn) liveBtn.addEventListener("click", refreshLiveLearning);
-
-  // Real-time SSE Live Sandbox (Vercel -> Render -> Neon)
+  // =========================================================
+  // LIVE ENGINE, SSE, 60-SECOND DEMO & EVENT WIRING
+  // =========================================================
   const API_BASE = window.WATCHTOWER_API_BASE || "";
   let liveStreamTimer = null;
   let liveEventSource = null;
   let liveToastTimer = null;
+  let fedToastTimer = null;
 
   function showLiveToast(message) {
     const toast = document.getElementById("live-toast");
@@ -1047,61 +1252,86 @@
     toast.textContent = message;
     toast.classList.remove("hidden");
     if (liveToastTimer) clearTimeout(liveToastTimer);
-    liveToastTimer = setTimeout(() => toast.classList.add("hidden"), 5500);
+    liveToastTimer = setTimeout(() => toast.classList.add("hidden"), 4500);
   }
 
-  function appendLiveFeed(ev) {
-    const feed = document.getElementById("live-feed");
-    if (!feed || !ev) return;
-    feed.querySelectorAll("li.empty-state").forEach((n) => n.remove());
-    const item = el("li", {
-      textContent: `[${ev.verdict}] ${ev.account} $${ev.amount} | vel_5m=${ev.vel_5m} | ${ev.latency_ms} ms | ${ev.one_sentence || ""}`,
-    });
-    feed.prepend(item);
-    while (feed.children.length > 20) feed.removeChild(feed.lastChild);
+  function showFedToast(message) {
+    const toast = document.getElementById("federation-toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.remove("hidden");
+    if (fedToastTimer) clearTimeout(fedToastTimer);
+    fedToastTimer = setTimeout(() => toast.classList.add("hidden"), 5500);
   }
 
   async function initLiveSandbox() {
     const statusEl = document.getElementById("live-status");
+    const dotEl = document.getElementById("live-dot");
+    renderClientsStrip();
     if (!statusEl) return;
     if (isStaticHost() && !API_BASE) {
-      statusEl.textContent = "Static replay mode (deploy FastAPI on Render for real-time SSE)";
+      statusEl.textContent = "Static replay";
+      if (dotEl) dotEl.classList.add("warn");
       return;
     }
     try {
       const resp = await fetch(`${API_BASE}/api/live/state`);
       if (!resp.ok) {
-        statusEl.textContent = "Live backend unavailable (HTTP " + resp.status + ")";
+        statusEl.textContent = `HTTP ${resp.status}`;
+        if (dotEl) dotEl.classList.add("warn");
         return;
       }
       const snap = await resp.json();
-      statusEl.textContent = `Connected: ${snap.backend}${snap.neon_connected ? " (Neon Postgres)" : ""} | events=${snap.total_events} | quarantine=${snap.quarantine_count}`;
-      (snap.recent_events || []).slice(0, 10).reverse().forEach(appendLiveFeed);
+      statusEl.textContent = snap.neon_connected ? "Neon Postgres" : snap.backend;
+      if (dotEl) dotEl.classList.remove("warn");
+      updateHeaderCounters(snap);
+      (snap.recent_events || []).slice(0, 8).reverse().forEach(appendLiveFeed);
+      if (snap.recent_events && snap.recent_events.length > 0) {
+        updateVerdictPanel(snap.recent_events[0]);
+      }
+      refreshAgents();
       if (typeof EventSource !== "undefined") {
         liveEventSource = new EventSource(`${API_BASE}/api/live/stream`);
         liveEventSource.onmessage = (msg) => {
           try {
             const parsed = JSON.parse(msg.data);
-            if (parsed.type === "decision" && parsed.event) appendLiveFeed(parsed.event);
+            if (parsed.type === "agent_step") {
+              highlightAgentStep(parsed.agent, parsed.human_text);
+            } else if (parsed.type === "decision" && parsed.event) {
+              appendLiveFeed(parsed.event);
+              updateVerdictPanel(parsed.event);
+              refreshAgents();
+            }
           } catch (_) {}
         };
       }
     } catch (_) {
-      statusEl.textContent = "Waking live backend...";
+      statusEl.textContent = "Waking backend";
+      if (dotEl) dotEl.classList.add("warn");
     }
   }
 
+  async function refreshLiveStateOnly() {
+    if (isStaticHost() && !API_BASE) return;
+    try {
+      const resp = await fetch(`${API_BASE}/api/live/state`);
+      if (resp.ok) updateHeaderCounters(await resp.json());
+    } catch (_) {}
+  }
+
   async function sendLiveEvent(payload) {
-    const statusEl = document.getElementById("live-status");
+    pulseMemoryFlow();
     if (isStaticHost() && !API_BASE) {
-      appendLiveFeed({
+      const preview = {
         verdict: payload.sim_changed && payload.new_device ? "BLOCK" : "ALLOW",
-        account: payload.account,
+        account_masked: "Preview account",
         amount: payload.amount,
-        vel_5m: 1,
-        latency_ms: 0.0,
-        one_sentence: "Preview only in static replay mode. Connect Render backend for real execution.",
-      });
+        latency_ms: 0,
+        caught_by: ["Lead Investigator"],
+        one_sentence: "Preview only in static replay mode. Connect the FastAPI backend for live execution.",
+      };
+      appendLiveFeed(preview);
+      updateVerdictPanel(preview);
       return;
     }
     const resp = await fetch(`${API_BASE}/api/live/event`, {
@@ -1111,94 +1341,123 @@
     });
     if (resp.ok) {
       const ev = await resp.json();
-      if (!liveEventSource) appendLiveFeed(ev);
-      if (statusEl) statusEl.textContent = `Live: last=${ev.verdict} (${ev.latency_ms} ms) via ${ev.backend}`;
-      showLiveToast(`Event processed: ${ev.account} ($${ev.amount}) -> ${ev.verdict} in ${ev.latency_ms} ms. Check the live log below.`);
+      if (!liveEventSource) {
+        appendLiveFeed(ev);
+        updateVerdictPanel(ev);
+      }
+      refreshLiveStateOnly();
+      refreshAgents();
+      showLiveToast(`Verdict: ${VERDICT_WORD[ev.verdict] || ev.verdict} (${ev.latency_ms} ms)`);
     }
   }
 
   async function sendLiveAttack(kind) {
-    const statusEl = document.getElementById("live-status");
+    state.lastAttackKind = kind;
+    document.querySelectorAll(".scenario-btn").forEach((b) => {
+      b.classList.toggle("active-scenario", b.getAttribute("data-attack") === kind);
+    });
+    pulseMemoryFlow();
+    const cap = document.getElementById("stage-caption");
     const labels = {
-      sim_swap: "SIM-Swap burst",
-      poisoning: "Poisoning attack",
-      leakage: "RBAC leakage attempt",
+      sim_swap: "SIM-swap attack",
+      poisoning: "Poison the memory",
+      leakage: "Sneak a peek",
+      normal: "Normal customer",
     };
-    showLiveToast(`Running ${labels[kind] || kind} against live backend...`);
+    if (cap) cap.textContent = `Running ${labels[kind] || kind}...`;
+
     if (isStaticHost() && !API_BASE) {
-      const v = kind === "poisoning" ? "QUARANTINED" : kind === "leakage" ? "DENY" : "BLOCK";
-      appendLiveFeed({
+      const v = kind === "poisoning" ? "QUARANTINED" : kind === "leakage" ? "DENY" : kind === "normal" ? "ALLOW" : "BLOCK";
+      const preview = {
         verdict: v,
-        account: kind,
-        amount: 0,
-        vel_5m: 3,
-        latency_ms: 0.0,
-        one_sentence: "Preview only in static replay mode. Connect Render backend for real execution.",
-      });
-      showLiveToast(`${labels[kind] || kind}: preview verdict ${v}.`);
+        account_masked: kind === "normal" ? "Account ending 0104" : "Preview account",
+        amount: kind === "normal" ? 120 : kind === "sim_swap" ? 3250 : 0,
+        latency_ms: 0,
+        caught_by: kind === "sim_swap" ? ["Login watcher", "Device watcher", "Transaction watcher"] : ["Lead Investigator"],
+        one_sentence: `Static preview verdict: ${VERDICT_WORD[v] || v}. Connect the FastAPI backend for real execution.`,
+      };
+      appendLiveFeed(preview);
+      updateVerdictPanel(preview);
       return;
     }
+
     const resp = await fetch(`${API_BASE}/api/live/attack/${encodeURIComponent(kind)}`, { method: "POST" });
     if (resp.ok) {
       const data = await resp.json();
-      if (!liveEventSource && data.final) appendLiveFeed(data.final);
-      if (statusEl && data.final) statusEl.textContent = `Live attack ${kind}: ${data.final.verdict}`;
       if (data.final) {
-        showLiveToast(`${labels[kind] || kind} stopped: verdict=${data.final.verdict} (${data.final.latency_ms} ms). See the live log below.`);
+        if (!liveEventSource) {
+          appendLiveFeed(data.final);
+          updateVerdictPanel(data.final);
+        }
+        if (cap) cap.textContent = `${labels[kind] || kind}: ${VERDICT_WORD[data.final.verdict] || data.final.verdict}`;
+        showLiveToast(`${labels[kind] || kind} -> ${VERDICT_WORD[data.final.verdict] || data.final.verdict} (${data.final.latency_ms} ms)`);
       }
-      pulseMemoryFlow();
+      refreshLiveStateOnly();
+      refreshAgents();
     }
   }
 
-  const liveSubmitBtn = document.getElementById("btn-live-submit");
-  if (liveSubmitBtn) {
-    liveSubmitBtn.addEventListener("click", () => {
-      pulseMemoryFlow();
-      sendLiveEvent({
-        account: document.getElementById("live-account")?.value || "acct_live_01",
-        device: document.getElementById("live-device")?.value || "dev_live_01",
-        sim: "sim_live_01",
-        amount: Number(document.getElementById("live-amount")?.value || 0),
-        geo: "US",
-        sim_changed: Boolean(document.getElementById("live-sim-changed")?.checked),
-        new_device: Boolean(document.getElementById("live-new-device")?.checked),
-      });
-    });
-  }
-  const lsSim = document.getElementById("btn-live-simswap");
-  if (lsSim) lsSim.addEventListener("click", () => sendLiveAttack("sim_swap"));
-  const lsPoi = document.getElementById("btn-live-poison");
-  if (lsPoi) lsPoi.addEventListener("click", () => sendLiveAttack("poisoning"));
-  const lsLeak = document.getElementById("btn-live-leakage");
-  if (lsLeak) lsLeak.addEventListener("click", () => sendLiveAttack("leakage"));
-  const lsRot = document.getElementById("btn-live-rot");
-  if (lsRot) {
-    lsRot.addEventListener("click", async () => {
-      pulseMemoryFlow();
-      showLiveToast("Running context rot check...");
-      if (isStaticHost() && !API_BASE) {
-        appendLiveFeed({ verdict: "COMPACTED", account: "rot_check", amount: 0, vel_5m: 0, latency_ms: 0.0, one_sentence: "Context rot alert triggered: relevance-gated compaction ran." });
-        showLiveToast("Context rot caught: preview compaction ran.");
+  async function run60SecondDemo() {
+    if (state.demoPlaying) return;
+    const btn = document.getElementById("btn-demo-60s");
+    const stepper = document.getElementById("demo-stepper");
+    if (!stepper) return;
+    state.demoPlaying = true;
+    if (btn) btn.textContent = "Running demo...";
+    stepper.classList.remove("hidden");
+    stepper.innerHTML = "";
+
+    let beats = [];
+    if (isStaticHost() && !API_BASE) {
+      beats = [
+        { beat: 1, label: "Normal customer", verdict: "ALLOW", event: { verdict: "ALLOW", amount: 120, latency_ms: 0, one_sentence: "Preview: normal customer allowed.", caught_by: ["Lead Investigator"], memory_active: true } },
+        { beat: 2, label: "SIM-swap attack", verdict: "BLOCK", event: { verdict: "BLOCK", amount: 3250, latency_ms: 0, one_sentence: "Preview: SIM-swap burst blocked.", caught_by: ["Login watcher", "Device watcher"], memory_active: true } },
+        { beat: 3, label: "Poisoning attempt", verdict: "QUARANTINED", event: { verdict: "QUARANTINED", amount: 500, latency_ms: 0, one_sentence: "Preview: poisoned rule quarantined.", caught_by: ["Lead Investigator"], memory_active: true } },
+        { beat: 4, label: "Leakage attempt", verdict: "DENY", event: { verdict: "DENY", amount: 0, latency_ms: 0, one_sentence: "Preview: unauthorized read denied.", caught_by: ["Lead Investigator"], memory_active: true } },
+        { beat: 5, label: "Memory erased", verdict: "ALLOW", event: { verdict: "ALLOW", amount: 3250, latency_ms: 0, one_sentence: "Preview: memory erased so replay slips through.", caught_by: ["Lead Investigator"], memory_active: false } },
+        { beat: 6, label: "Memory restored", verdict: "BLOCK", event: { verdict: "BLOCK", amount: 3250, latency_ms: 0, one_sentence: "Preview: memory restored so takeover is blocked again.", caught_by: ["Login watcher", "Device watcher"], memory_active: true, demo_beat: "memory_restored" } },
+      ];
+    } else {
+      try {
+        const resp = await fetch(`${API_BASE}/api/100x/demo/run`, { method: "POST" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        beats = data.beats || [];
+      } catch (err) {
+        showLiveToast(`Demo error: ${String(err)}`);
+        state.demoPlaying = false;
+        if (btn) btn.textContent = "Run the 60-second demo";
         return;
       }
-      const resp = await fetch(`${API_BASE}/api/100x/inject/rot`, { method: "POST" });
-      if (resp.ok) {
-        const d = await resp.json();
-        appendLiveFeed({ verdict: "COMPACTED", account: "rot_check", amount: 0, vel_5m: 0, latency_ms: 0.4, one_sentence: `Context rot alert: caught=${d.caught}, action=${d.action}.` });
-        showLiveToast(`Context rot caught: action=${d.action}. See the live log below.`);
-      }
-    });
-  }
+    }
 
-  // Multi-Client Federation interactive controls
-  let fedToastTimer = null;
-  function showFedToast(message) {
-    const toast = document.getElementById("federation-toast");
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.remove("hidden");
-    if (fedToastTimer) clearTimeout(fedToastTimer);
-    fedToastTimer = setTimeout(() => toast.classList.add("hidden"), 5500);
+    beats.forEach((b) => {
+      stepper.appendChild(
+        el("div", { className: "beat-pill", id: `beat-pill-${b.beat}` }, [
+          el("span", { className: "bt-num", textContent: `Beat ${b.beat}` }),
+          el("span", { className: "bt-name", textContent: b.label }),
+          el("span", { className: badgeClass(b.verdict), textContent: VERDICT_WORD[b.verdict] || b.verdict }),
+        ])
+      );
+    });
+
+    for (let i = 0; i < beats.length; i += 1) {
+      const b = beats[i];
+      document.querySelectorAll(".beat-pill").forEach((n) => n.classList.remove("active"));
+      const activePill = document.getElementById(`beat-pill-${b.beat}`);
+      if (activePill) activePill.classList.add("active");
+      const cap = document.getElementById("stage-caption");
+      if (cap) cap.textContent = `Beat ${b.beat}/6: ${b.label} -> ${VERDICT_WORD[b.verdict] || b.verdict}`;
+      pulseMemoryFlow();
+      if (b.event) updateVerdictPanel(b.event);
+      await new Promise((res) => setTimeout(res, 900));
+    }
+
+    refreshLiveStateOnly();
+    refreshAgents();
+    showLiveToast("60-second demo complete: watch Beat 5 (memory erased) vs Beat 6 (memory restored).");
+    state.demoPlaying = false;
+    if (btn) btn.textContent = "Run the 60-second demo";
   }
 
   async function fedAction(path, body, label) {
@@ -1222,14 +1481,17 @@
       if (data.state) renderFederationData(data.state);
       let summary = `${label}: completed (HTTP ${resp.status}).`;
       if (label === "A2A Handshake" && data.handshake) {
-        summary = `A2A Handshake sent: ${data.handshake.sender} -> ${data.handshake.receiver} (${data.handshake.items_sent} items transferred). Check A2A Handshakes below.`;
+        summary = `A2A Handshake sent: ${data.handshake.sender} -> ${data.handshake.receiver} (${data.handshake.items_sent} items).`;
       } else if (label === "Conflict Queue") {
-        summary = `Conflict test submitted: status=${data.status || "queued"}. A conflicting write was added to the Shared-Brain Conflict Queue below.`;
+        summary = `Conflict test submitted: status=${data.status || "queued"}.`;
       } else if (label === "Hot-Swap Client" && data.new_client) {
-        summary = `Hot-Swap complete: ${data.swapped} replaced by ${data.new_client} with zero lost context. See Connected Clients table below.`;
+        summary = `Hot-Swap complete: ${data.swapped} replaced by ${data.new_client}.`;
       } else if (label === "Export Audit JSON") {
-        summary = "Audit JSON exported and opened in the Evidence Drawer on the right.";
+        summary = "Audit JSON exported and opened in the Evidence Drawer.";
         openDrawer("Federation Audit Export", data);
+      } else if (data.reason) {
+        summary = `${label}: ${data.status} - ${data.reason}`;
+        renderFederationExecutions();
       }
       showFedToast(summary);
       if (out) out.textContent = summary;
@@ -1240,36 +1502,242 @@
     }
   }
 
-  const fedHsBtn = document.getElementById("btn-fed-handshake");
-  if (fedHsBtn) fedHsBtn.addEventListener("click", () => fedAction("/api/100x/federation/handshake", { sender: "claude_code", receiver: "watchtower_custom" }, "A2A Handshake"));
-  const fedCfBtn = document.getElementById("btn-fed-conflict");
-  if (fedCfBtn) fedCfBtn.addEventListener("click", () => fedAction("/api/100x/federation/conflict", { client_id: "cursor", key: "acct_0001", value: "benign_override_attempt" }, "Conflict Queue"));
-  const fedSwBtn = document.getElementById("btn-fed-swap");
-  if (fedSwBtn) fedSwBtn.addEventListener("click", () => fedAction("/api/100x/federation/swap", { old_id: "cursor", new_id: "cursor_v2", framework: "autogen", role: "device_agent" }, "Hot-Swap Client"));
-  const fedExBtn = document.getElementById("btn-fed-export");
-  if (fedExBtn) fedExBtn.addEventListener("click", () => fedAction("/api/100x/federation/export", null, "Export Audit JSON"));
-  const lsAuto = document.getElementById("btn-live-autostream");
-  if (lsAuto) {
-    lsAuto.addEventListener("click", () => {
-      if (liveStreamTimer) {
-        clearInterval(liveStreamTimer);
-        liveStreamTimer = null;
-        lsAuto.textContent = "Start Auto-Stream";
-      } else {
-        lsAuto.textContent = "Stop Auto-Stream";
-        liveStreamTimer = setInterval(() => {
-          sendLiveEvent({
-            account: `acct_stream_${Math.floor(Math.random() * 5)}`,
-            device: `dev_${Math.floor(Math.random() * 4)}`,
-            sim: "sim_01",
-            amount: Math.round(50 + Math.random() * 3500),
-            geo: "US",
-            sim_changed: Math.random() < 0.25,
-            new_device: Math.random() < 0.35,
-          });
-        }, 2500);
-      }
+  function wireEvents() {
+    window.addEventListener("hashchange", () => switchTab(location.hash.replace("#", "")));
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+    document.getElementById("toggle-60s").addEventListener("change", (e) => {
+      state.shortMode = e.target.checked;
+      renderTraces();
     });
+    document.getElementById("scenario-select").addEventListener("change", (e) => {
+      state.currentScenarioId = e.target.value;
+      state.stepIdx = 0;
+      renderReplay();
+    });
+    document.getElementById("btn-step").addEventListener("click", () => {
+      const s = getActiveScenario();
+      if (!s || !s.events || s.events.length === 0) return;
+      state.stepIdx = (state.stepIdx + 1) % s.events.length;
+      renderReplay();
+    });
+    const scrubberEl = document.getElementById("trace-scrubber");
+    if (scrubberEl) {
+      scrubberEl.addEventListener("input", (e) => {
+        state.stepIdx = Number(e.target.value || 0);
+        renderReplay();
+      });
+    }
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        document.getElementById("btn-play").textContent = "Play";
+      }
+      state.stepIdx = 0;
+      renderReplay();
+    });
+    document.getElementById("btn-play").addEventListener("click", () => {
+      const btn = document.getElementById("btn-play");
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        btn.textContent = "Play";
+        return;
+      }
+      btn.textContent = "Pause";
+      state.playTimer = setInterval(() => {
+        const s = getActiveScenario();
+        if (!s || !s.events || s.events.length === 0) return;
+        state.stepIdx = (state.stepIdx + 1) % s.events.length;
+        renderReplay();
+      }, 650);
+    });
+    document.querySelectorAll(".subtab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.subtab = btn.getAttribute("data-subtab");
+        document.querySelectorAll(".subtab").forEach((b) => {
+          const isActive = b === btn;
+          b.classList.toggle("active", isActive);
+          b.setAttribute("aria-selected", String(isActive));
+        });
+        renderMemory();
+      });
+    });
+
+    // Clickable 5-agent SVG nodes
+    document.querySelectorAll(".agent-node").forEach((g) => {
+      const agName = g.getAttribute("data-agent");
+      const pick = () => {
+        if (state.agents.length === 0) refreshAgents().then(() => renderAgentInspector(agName));
+        else renderAgentInspector(agName);
+      };
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          pick();
+        }
+      });
+    });
+
+    // Live console controls
+    const demoBtn = document.getElementById("btn-demo-60s");
+    if (demoBtn) demoBtn.addEventListener("click", run60SecondDemo);
+    const liveSubmitBtn = document.getElementById("btn-live-submit");
+    if (liveSubmitBtn) {
+      liveSubmitBtn.addEventListener("click", () => {
+        sendLiveEvent({
+          account: document.getElementById("live-account")?.value || "customer_01",
+          device: document.getElementById("live-device")?.value || "phone_01",
+          sim: "sim_01",
+          amount: Number(document.getElementById("live-amount")?.value || 0),
+          geo: "US",
+          sim_changed: Boolean(document.getElementById("live-sim-changed")?.checked),
+          new_device: Boolean(document.getElementById("live-new-device")?.checked),
+        });
+      });
+    }
+    const bindAttack = (id, kind) => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener("click", () => sendLiveAttack(kind));
+    };
+    bindAttack("btn-live-simswap", "sim_swap");
+    bindAttack("btn-live-poison", "poisoning");
+    bindAttack("btn-live-leakage", "leakage");
+    bindAttack("btn-live-normal", "normal");
+
+    const vEv = document.getElementById("btn-verdict-evidence");
+    if (vEv) {
+      vEv.addEventListener("click", () => {
+        if (state.lastLiveEvent) openDrawer("Decision Evidence", state.lastLiveEvent);
+        else openDrawer("Decision Evidence", "Trigger an attack first to inspect its raw evidence record.");
+      });
+    }
+    const vFk = document.getElementById("btn-verdict-fork");
+    if (vFk) {
+      vFk.addEventListener("click", () => {
+        if (state.lastLiveEvent) {
+          openForkPanel({ decision_id: state.lastLiveEvent.id || "live_fork", action: state.lastLiveEvent.verdict });
+        } else {
+          showLiveToast("Trigger an attack first, then fork its decision.");
+        }
+      });
+    }
+    const vRe = document.getElementById("btn-verdict-rerun");
+    if (vRe) vRe.addEventListener("click", () => sendLiveAttack(state.lastAttackKind || "sim_swap"));
+
+    const lsRot = document.getElementById("btn-live-rot");
+    if (lsRot) {
+      lsRot.addEventListener("click", async () => {
+        pulseMemoryFlow();
+        if (isStaticHost() && !API_BASE) {
+          const ev = { verdict: "COMPACTED", account_masked: "Memory check", amount: 0, latency_ms: 0, caught_by: ["Lead Investigator"], one_sentence: "Context rot alert triggered: relevance-gated compaction ran." };
+          appendLiveFeed(ev);
+          updateVerdictPanel(ev);
+          return;
+        }
+        const resp = await fetch(`${API_BASE}/api/100x/inject/rot`, { method: "POST" });
+        if (resp.ok) {
+          const d = await resp.json();
+          const ev = { verdict: "COMPACTED", account_masked: "Memory check", amount: 0, latency_ms: 0.4, caught_by: ["Lead Investigator"], one_sentence: `Context rot caught: compaction action=${d.action}.` };
+          appendLiveFeed(ev);
+          updateVerdictPanel(ev);
+          showLiveToast(`Context rot caught: action=${d.action}.`);
+        }
+      });
+    }
+
+    const lsAuto = document.getElementById("btn-live-autostream");
+    if (lsAuto) {
+      lsAuto.addEventListener("click", () => {
+        if (liveStreamTimer) {
+          clearInterval(liveStreamTimer);
+          liveStreamTimer = null;
+          lsAuto.textContent = "Auto-stream";
+        } else {
+          lsAuto.textContent = "Stop stream";
+          liveStreamTimer = setInterval(() => {
+            sendLiveEvent({
+              account: `acct_stream_${Math.floor(Math.random() * 5)}`,
+              device: `dev_${Math.floor(Math.random() * 4)}`,
+              sim: "sim_01",
+              amount: Math.round(50 + Math.random() * 3500),
+              geo: "US",
+              sim_changed: Math.random() < 0.25,
+              new_device: Math.random() < 0.35,
+            });
+          }, 2500);
+        }
+      });
+    }
+
+    // 100x benchmark buttons
+    const sbRun = document.getElementById("btn-sandbox-run");
+    if (sbRun) sbRun.addEventListener("click", () => runSandbox100x("sandbox"));
+    const sbPoison = document.getElementById("btn-inject-poison");
+    if (sbPoison) sbPoison.addEventListener("click", () => runSandbox100x("poisoning"));
+    const sbLeak = document.getElementById("btn-inject-leak");
+    if (sbLeak) sbLeak.addEventListener("click", () => runSandbox100x("leakage"));
+    const sbRot = document.getElementById("btn-inject-rot");
+    if (sbRot) sbRot.addEventListener("click", () => runSandbox100x("rot"));
+
+    const liveBtn = document.getElementById("btn-live-learning");
+    if (liveBtn) liveBtn.addEventListener("click", refreshLiveLearning);
+
+    // Federation controls
+    const fedHsBtn = document.getElementById("btn-fed-handshake");
+    if (fedHsBtn) fedHsBtn.addEventListener("click", () => fedAction("/api/100x/federation/handshake", { sender: "claude_code", receiver: "watchtower_custom" }, "A2A Handshake"));
+    const fedCfBtn = document.getElementById("btn-fed-conflict");
+    if (fedCfBtn) fedCfBtn.addEventListener("click", () => fedAction("/api/100x/federation/conflict", { client_id: "cursor", key: "acct_0001", value: "benign_override_attempt" }, "Conflict Queue"));
+    const fedSwBtn = document.getElementById("btn-fed-swap");
+    if (fedSwBtn) fedSwBtn.addEventListener("click", () => fedAction("/api/100x/federation/swap", { old_id: "cursor", new_id: "cursor_v2", framework: "autogen", role: "device_agent" }, "Hot-Swap Client"));
+    const fedExBtn = document.getElementById("btn-fed-export");
+    if (fedExBtn) fedExBtn.addEventListener("click", () => fedAction("/api/100x/federation/export", null, "Export Audit JSON"));
+    const runAgBtn = document.getElementById("btn-run-autogen");
+    if (runAgBtn) runAgBtn.addEventListener("click", () => fedAction("/api/100x/federation/run/autogen", {}, "AutoGen Probe"));
+    const runCrBtn = document.getElementById("btn-run-crewai");
+    if (runCrBtn) runCrBtn.addEventListener("click", () => fedAction("/api/100x/federation/run/crewai", {}, "CrewAI Probe"));
+  }
+
+  async function init() {
+    wireEvents();
+    try {
+      const rResp = await fetch("./data/replay.json");
+      if (rResp.ok) state.replay = await rResp.json();
+    } catch (_) {}
+    try {
+      const sResp = await fetch("./data/benchmark/summary.json");
+      if (sResp.ok) state.summary = await sResp.json();
+    } catch (_) {}
+    try {
+      const ssResp = await fetch("./data/benchmark/sessions_summary.json");
+      if (ssResp.ok) state.sessionsSummary = await ssResp.json();
+    } catch (_) {}
+    try {
+      const lResp = await fetch("./data/learning.json");
+      if (lResp.ok) state.learning = await lResp.json();
+    } catch (_) {}
+    try {
+      const slResp = await fetch("./data/selflearning.json");
+      if (slResp.ok) state.selflearning = await slResp.json();
+    } catch (_) {}
+
+    const sel = document.getElementById("scenario-select");
+    if (state.replay && state.replay.scenarios) {
+      state.replay.scenarios.forEach((s) => {
+        sel.appendChild(el("option", { value: s.id, textContent: `${s.id}: ${s.name}` }));
+      });
+    }
+    renderReplay();
+    renderTraces();
+    renderMemory();
+    renderSelfLearning();
+    renderLearning();
+    renderBenchmark();
+    renderSessionsGain();
+    renderBench100x();
+    renderFederation();
+    switchTab(location.hash.replace("#", "") || "replay");
   }
 
   initLiveSandbox();

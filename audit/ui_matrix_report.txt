@@ -1,6 +1,6 @@
 UI QA MATRIX REPORT: LOCAL
 Target: http://127.0.0.1:8080
-Timestamp: 2026-12-23T13:27:42.920Z
+Timestamp: 2026-12-29T08:52:59.409Z
 
 [PASS] scenarios loaded: 9 (S1, S2, S3, S4, S5, S6, S7, S8, S9)
 [PASS] scenario=S1 replay_cards=5
@@ -28,7 +28,7 @@ Timestamp: 2026-12-23T13:27:42.920Z
 [PASS] memory subtab=patterns
 [PASS] memory subtab=tombstones
 [PASS] tombstone restore toast visible
-[PASS] learning selflearning panel populated (len=140)
+[PASS] learning selflearning panel populated (len=122)
 [PASS] benchmark rows=6, sessions_gain_rows=3
 [PASS] mobile 375x812 tab=home scrollWidth=375 clientWidth=375
 [PASS] mobile 375x812 tab=replay scrollWidth=375 clientWidth=375

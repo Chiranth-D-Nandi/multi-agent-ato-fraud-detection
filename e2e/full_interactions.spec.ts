@@ -48,7 +48,9 @@ test('full interaction walkthrough across all 7 tabs', async ({ page }) => {
   }
 
   // Memory tab: subtabs + tombstone restore when visible
-  await page.locator('a[data-tab="memory"]').click();
+  await page.locator('a[data-tab="docs"]').click();
+  await page.waitForSelector('#tab-home:not(.hidden)');
+  await page.locator('#tab-home a[data-doc="memory"]').click();
   await page.waitForSelector('#tab-memory:not(.hidden)');
   for (const sub of ['signals', 'patterns', 'tombstones']) {
     const btn = page.locator(`button[data-subtab="${sub}"]`);
@@ -63,7 +65,7 @@ test('full interaction walkthrough across all 7 tabs', async ({ page }) => {
   }
 
   // Learning tab: live refresh button clickable + content present
-  await page.locator('a[data-tab="learning"]').click();
+  await page.locator('#tab-memory a[data-doc="learning"]').click();
   await page.waitForSelector('#tab-learning:not(.hidden)');
   await expect(page.locator('#btn-live-learning')).toBeVisible();
   await page.locator('#btn-live-learning').click();
@@ -76,7 +78,9 @@ test('full interaction walkthrough across all 7 tabs', async ({ page }) => {
   expect(benchRows).toBeGreaterThanOrEqual(3);
 
   // Architecture tab: links visible
-  await page.locator('a[data-tab="architecture"]').click();
+  await page.locator('a[data-tab="docs"]').click();
+  await page.waitForSelector('#tab-home:not(.hidden)');
+  await page.locator('#tab-home a[data-doc="architecture"]').click();
   await page.waitForSelector('#tab-architecture:not(.hidden)');
   await expect(page.locator('#tab-architecture')).not.toBeEmpty();
 
