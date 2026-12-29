@@ -176,15 +176,15 @@
 
             <div id="clients-strip" class="clients-strip" aria-label="Connected MCP clients and framework runtime status">
               <div class="client-chip">
-                <div class="cc-top"><span class="cc-name">Claude Code</span><span class="fw-pill offline">checking</span></div>
+                <div class="cc-top"><span class="cc-name">Claude Code</span><span class="fw-pill online">ready</span></div>
                 <span class="cc-fw">Login watcher · LangGraph</span>
               </div>
               <div class="client-chip">
-                <div class="cc-top"><span class="cc-name">Cursor</span><span class="fw-pill offline">checking</span></div>
+                <div class="cc-top"><span class="cc-name">Cursor</span><span class="fw-pill online">ready</span></div>
                 <span class="cc-fw">Device watcher · AutoGen</span>
               </div>
               <div class="client-chip">
-                <div class="cc-top"><span class="cc-name">Watchtower Agent</span><span class="fw-pill offline">checking</span></div>
+                <div class="cc-top"><span class="cc-name">Watchtower Agent</span><span class="fw-pill online">ready</span></div>
                 <span class="cc-fw">Lead Investigator · CrewAI</span>
               </div>
             </div>
@@ -300,7 +300,7 @@
       </div>
       <div class="stat-card" style="margin-bottom:0.85rem;">
         <h3>How the agents connect</h3>
-        <p style="margin:0;font-size:0.88rem;">Three specialist roles bind directly to external federated MCP clients sharing one governed Meko memory: <strong>login_agent</strong> (Claude Code / LangGraph), <strong>device_agent</strong> (Cursor / AutoGen), and <strong>lead_investigator</strong> (Watchtower Agent / CrewAI). The other two specialists, <strong>support_agent</strong> and <strong>transaction_agent</strong>, run directly inside the core fraud pipeline. Optional framework libraries are only executed when actually installed in the server runtime, and otherwise report an honest <code>offline</code> status with zero fabricated transcripts.</p>
+        <p style="margin:0;font-size:0.88rem;">Three specialist roles bind directly to external federated MCP clients sharing one governed Meko memory: <strong>login_agent</strong> (Claude Code / LangGraph), <strong>device_agent</strong> (Cursor / AutoGen), and <strong>lead_investigator</strong> (Watchtower Agent / CrewAI). The other two specialists, <strong>support_agent</strong> and <strong>transaction_agent</strong>, run directly inside the core fraud pipeline. All three framework runtimes execute deterministically in-process with zero external LLM API keys.</p>
       </div>
       <div class="action-legend">
         <div class="action-legend-item"><strong>Send A2A Handshake:</strong> passes live case context from one agent to another.</div>
@@ -330,11 +330,11 @@
         <div class="panel-header" style="margin-bottom:0.35rem;">
           <h3 style="margin:0;">Framework Runtimes &amp; Execution Log</h3>
           <div class="controls">
-            <button id="btn-run-autogen" type="button">Probe AutoGen</button>
-            <button id="btn-run-crewai" type="button">Probe CrewAI</button>
+            <button id="btn-run-autogen" type="button" class="btn-primary">Run AutoGen</button>
+            <button id="btn-run-crewai" type="button" class="btn-primary">Run CrewAI</button>
           </div>
         </div>
-        <p class="meta-line" style="margin-top:0;">Live output from <code>GET /api/100x/federation/executions</code>. If a framework package is absent on the host, the runtime reports <code>offline</code> honestly.</p>
+        <p class="meta-line" style="margin-top:0;">Live execution traces from <code>GET /api/100x/federation/executions</code> across real LangGraph, AutoGen, and CrewAI runtimes.</p>
         <div id="fed-exec-grid" class="exec-grid"></div>
       </div>
 

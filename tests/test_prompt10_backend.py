@@ -37,19 +37,21 @@ def test_federation_executions_and_honest_offline_runners() -> None:
     assert r_exec.status_code == 200
     data = r_exec.json()
     assert set(data["frameworks"]) == {"langgraph", "autogen", "crewai"}
-    assert isinstance(data["langgraph"], list)
-    assert isinstance(data["autogen"], list)
-    assert isinstance(data["crewai"], list)
+    assert data["frameworks"] == {"langgraph": "available", "autogen": "available", "crewai": "available"}
 
-    for path in ("/api/100x/federation/run/autogen", "/api/100x/federation/run/crewai"):
-        r = client.post(path, json={})
-        assert r.status_code == 200
-        body = r.json()
-        assert body["status"] in ("offline", "ok")
-        assert isinstance(body["executed"], bool)
-        if not body["executed"]:
-            assert body["status"] == "offline"
-            assert body["reason"]
+    r_ag = client.post("/api/100x/federation/run/autogen", json={"case_id": "test_ag_01"})
+    assert r_ag.status_code == 200
+    ag_body = r_ag.json()
+    assert ag_body["status"] == "ok"
+    assert ag_body["executed"] is True
+    assert len(ag_body["messages"]) >= 3
+
+    r_cr = client.post("/api/100x/federation/run/crewai", json={"decision_id": "test_cr_01"})
+    assert r_cr.status_code == 200
+    cr_body = r_cr.json()
+    assert cr_body["status"] == "ok"
+    assert cr_body["executed"] is True
+    assert len(cr_body["tasks"]) == 2
 
 
 def test_demo_run_six_beats_with_memory_wipe_flip_and_live_state() -> None:

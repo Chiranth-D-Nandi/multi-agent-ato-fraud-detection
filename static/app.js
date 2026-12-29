@@ -779,12 +779,13 @@
     strip.innerHTML = "";
     rows.forEach((r) => {
       const st = state.frameworks[r.fw] || "offline";
-      const cls = st === "available" ? "fw-pill online" : "fw-pill offline";
+      const isOnline = st === "available";
+      const cls = isOnline ? "fw-pill online" : "fw-pill offline";
       strip.appendChild(
         el("div", { className: "client-chip" }, [
           el("div", { className: "cc-top" }, [
             el("span", { className: "cc-name", textContent: r.name }),
-            el("span", { className: cls, textContent: st }),
+            el("span", { className: cls, textContent: isOnline ? "online" : st }),
           ]),
           el("span", { className: "cc-fw", textContent: `${r.role} · ${r.fwLabel}` }),
         ])
@@ -1080,18 +1081,32 @@
       ["langgraph", "autogen", "crewai"].forEach((fw) => {
         const st = (data.frameworks && data.frameworks[fw]) || "offline";
         const runs = data[fw] || [];
+        const latest = runs[0];
+        let detail = st === "available"
+          ? "Runtime active and ready. Click Run above to execute a deterministic trace."
+          : "Runtime offline in this environment.";
+        if (latest) {
+          if (fw === "langgraph") {
+            detail = `Latest run: ${latest.verdict} (score=${latest.score}) across ${(latest.nodes || []).length} graph nodes in ${latest.duration_ms} ms.`;
+          } else if (fw === "autogen") {
+            detail = `Latest run: ${(latest.messages || []).length} round-robin messages in ${latest.duration_ms} ms. Verdict: ${latest.verdict || "BLOCK"}.`;
+          } else if (fw === "crewai") {
+            detail = `Latest run: ${(latest.tasks || []).length} sequential tasks in ${latest.duration_ms} ms. ${latest.summary || ""}`;
+          }
+        }
         grid.appendChild(
           el("div", { className: "exec-card" }, [
             el("div", { className: "ex-head" }, [
               el("strong", { textContent: fw }),
-              el("span", { className: st === "available" ? "badge badge-ALLOW" : "badge badge-STEP_UP", textContent: st }),
+              el("span", { className: st === "available" ? "badge badge-ALLOW" : "badge badge-STEP_UP", textContent: st === "available" ? "online" : st }),
             ]),
-            el("div", {
-              className: "meta-line",
-              textContent: st === "available"
-                ? `${runs.length} recorded execution(s) in this session.`
-                : "Package not installed in this runtime. Deterministic specialist pipeline remains active with zero fabricated transcripts.",
-            }),
+            el("div", { className: "meta-line", textContent: detail }),
+            latest
+              ? el("details", { className: "raw-details" }, [
+                  el("summary", { textContent: "View execution trace" }),
+                  el("pre", { textContent: JSON.stringify(latest, null, 2) }),
+                ])
+              : null,
           ])
         );
       });
@@ -1694,9 +1709,9 @@
     const fedExBtn = document.getElementById("btn-fed-export");
     if (fedExBtn) fedExBtn.addEventListener("click", () => fedAction("/api/100x/federation/export", null, "Export Audit JSON"));
     const runAgBtn = document.getElementById("btn-run-autogen");
-    if (runAgBtn) runAgBtn.addEventListener("click", () => fedAction("/api/100x/federation/run/autogen", {}, "AutoGen Probe"));
+    if (runAgBtn) runAgBtn.addEventListener("click", () => fedAction("/api/100x/federation/run/autogen", {}, "AutoGen Run"));
     const runCrBtn = document.getElementById("btn-run-crewai");
-    if (runCrBtn) runCrBtn.addEventListener("click", () => fedAction("/api/100x/federation/run/crewai", {}, "CrewAI Probe"));
+    if (runCrBtn) runCrBtn.addEventListener("click", () => fedAction("/api/100x/federation/run/crewai", {}, "CrewAI Run"));
   }
 
   async function init() {
