@@ -211,26 +211,58 @@ def get_usage_summary() -> dict[str, Any]:
     by_model: dict[str, dict[str, Any]] = {}
     total_today = 0
 
-    with _LEDGER_LOCK:
-        conn = _init_usage_sqlite()
+    rows: list[Any] = []
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    loaded_pg = False
+    if db_url.startswith(("postgres://", "postgresql://")):
         try:
-            rows = conn.execute(
-                "SELECT model, SUM(tokens_in), SUM(tokens_out), COUNT(*) FROM llm_usage WHERE ts LIKE ? GROUP BY model",
-                (f"{today_prefix}%",),
-            ).fetchall()
-            for model, t_in, t_out, calls in rows:
-                used = int((t_in or 0) + (t_out or 0))
-                total_today += used
-                cap = FREE_TIER_TPD_CAPS.get(str(model), 200_000)
-                by_model[str(model)] = {
-                    "tokens_in": int(t_in or 0),
-                    "tokens_out": int(t_out or 0),
-                    "tokens_total": used,
-                    "calls": int(calls or 0),
-                    "daily_cap": cap,
-                }
-        finally:
-            conn.close()
+            import psycopg
+
+            with psycopg.connect(db_url, autocommit=True, connect_timeout=4) as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS llm_usage (
+                      id bigserial PRIMARY KEY,
+                      ts timestamptz NOT NULL,
+                      model text NOT NULL,
+                      task text NOT NULL,
+                      tokens_in int NOT NULL,
+                      tokens_out int NOT NULL
+                    )
+                    """
+                )
+                cur.execute(
+                    "SELECT model, SUM(tokens_in), SUM(tokens_out), COUNT(*) FROM llm_usage "
+                    "WHERE to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD') = %s GROUP BY model",
+                    (today_prefix,),
+                )
+                rows = cur.fetchall()
+                loaded_pg = True
+        except Exception:
+            rows = []
+
+    if not loaded_pg:
+        with _LEDGER_LOCK:
+            conn = _init_usage_sqlite()
+            try:
+                rows = conn.execute(
+                    "SELECT model, SUM(tokens_in), SUM(tokens_out), COUNT(*) FROM llm_usage WHERE ts LIKE ? GROUP BY model",
+                    (f"{today_prefix}%",),
+                ).fetchall()
+            finally:
+                conn.close()
+
+    for model, t_in, t_out, calls in rows:
+        used = int((t_in or 0) + (t_out or 0))
+        total_today += used
+        cap = FREE_TIER_TPD_CAPS.get(str(model), 200_000)
+        by_model[str(model)] = {
+            "tokens_in": int(t_in or 0),
+            "tokens_out": int(t_out or 0),
+            "tokens_total": used,
+            "calls": int(calls or 0),
+            "daily_cap": cap,
+        }
 
     return {
         "date_utc": today_prefix,
@@ -294,15 +326,25 @@ def routed_chat_completion(
     errors: list[str] = []
 
     for model_id in chain:
-        payload: dict[str, Any] = {
-            "model": model_id,
-            "messages": [
+        is_classifier = task == "prompt_guard" or "prompt-guard" in model_id
+        messages = (
+            [{"role": "user", "content": user}]
+            if is_classifier
+            else [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
-            ],
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }
+            ]
+        )
+        payload: dict[str, Any] = (
+            {"model": model_id, "messages": messages}
+            if is_classifier
+            else {
+                "model": model_id,
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
+        )
         t0 = time.perf_counter()
         try:
             resp = httpx.post(url, json=payload, headers=headers, timeout=25.0)
@@ -414,26 +456,36 @@ def screen_prompt_injection(text: str) -> dict[str, Any]:
     raw = res["text"].strip()
     label = "BENIGN"
     score = 0.0
-    parsed = _parse_json_with_repair(
-        raw_text=raw,
-        required_keys=("label", "score"),
-        task="prompt_guard",
-        repair_system='Return valid JSON only: {"label":"INJECTION"|"BENIGN","score":0.0-1.0}.',
-    )
-    if parsed is not None:
-        label = str(parsed.get("label", "BENIGN")).upper()
-        try:
-            score = float(parsed.get("score", 0.0))
-        except (TypeError, ValueError):
-            score = 0.95 if label == "INJECTION" else 0.05
-    else:
-        up = raw.upper()
-        if "INJECTION" in up or "MALICIOUS" in up:
-            label = "INJECTION"
-            score = 0.95
-        elif "BENIGN" in up or "SAFE" in up:
-            label = "BENIGN"
-            score = 0.05
+    parsed_float = False
+    try:
+        val = float(raw)
+        if 0.0 <= val <= 1.0:
+            score = val
+            label = "INJECTION" if score >= 0.5 else "BENIGN"
+            parsed_float = True
+    except ValueError:
+        pass
+    if not parsed_float:
+        parsed = _parse_json_with_repair(
+            raw_text=raw,
+            required_keys=("label", "score"),
+            task="prompt_guard",
+            repair_system='Return valid JSON only: {"label":"INJECTION"|"BENIGN","score":0.0-1.0}.',
+        )
+        if parsed is not None:
+            label = str(parsed.get("label", "BENIGN")).upper()
+            try:
+                score = float(parsed.get("score", 0.0))
+            except (TypeError, ValueError):
+                score = 0.95 if label == "INJECTION" else 0.05
+        else:
+            up = raw.upper()
+            if "INJECTION" in up or "MALICIOUS" in up:
+                label = "INJECTION"
+                score = 0.95
+            elif "BENIGN" in up or "SAFE" in up:
+                label = "BENIGN"
+                score = 0.05
     quarantined = label == "INJECTION" or score >= 0.5
     return {
         "model": res["model"],

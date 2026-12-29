@@ -242,8 +242,8 @@ def test_graph_whatif_rerun_rbac_timeline_canary_whisper_ledger(tmp_path: Path, 
 
     # Graph (seed a live event if gitignored dist/data/replay.json is absent in fresh CI clones)
     if not (ROOT / "dist" / "data" / "replay.json").exists():
-        client.post(
-            "/api/100x/sandbox",
+        ev_resp = client.post(
+            "/api/live/event",
             json={
                 "account": "acct_0001",
                 "device": "dev_ci_graph",
@@ -253,6 +253,7 @@ def test_graph_whatif_rerun_rbac_timeline_canary_whisper_ledger(tmp_path: Path, 
                 "new_device": True,
             },
         )
+        assert ev_resp.status_code == 200
     g = client.get("/api/graph/case/acct_0001").json()
     assert g["node_type_counts"].get("decision", 0) >= 1
     assert g["node_type_counts"].get("agent", 0) >= 1
