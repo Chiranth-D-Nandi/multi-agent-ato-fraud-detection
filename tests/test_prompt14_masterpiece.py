@@ -281,7 +281,24 @@ def test_graph_whatif_rerun_rbac_timeline_canary_whisper_ledger(tmp_path: Path, 
     cal = compute_brier_and_calibration([(1.0, 1), (0.0, 0)])
     assert cal["brier_score"] == 0.0
 
-    # Timeline filter
+    # Timeline filter (seed fixture when gitignored dist/data/replay.json is absent in fresh CI clones)
+    if not (ROOT / "dist" / "data" / "replay.json").exists():
+        monkeypatch.setattr(
+            "watchtower.web.science.load_replay_data",
+            lambda: {
+                "signals": [
+                    {
+                        "signal_id": "sig_ci_tl_1",
+                        "kind": "LOGIN_ANOMALY",
+                        "agent": "login_agent",
+                        "ts": "2026-11-07T12:00:00Z",
+                        "text": "acct_0001 failed login burst",
+                    }
+                ],
+                "patterns": [],
+                "tombstones": [],
+            },
+        )
     tl = client.get("/api/memory/timeline/all").json()
     assert tl["count"] >= 1
     assert len(filter_valid_at(tl["items"], "2020-01-01T00:00:00Z")) == 0
