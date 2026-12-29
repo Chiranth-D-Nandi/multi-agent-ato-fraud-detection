@@ -1139,13 +1139,15 @@ body.director .verdict-word { font-size: 2.1rem; }
 }
 
 @media (max-width: 640px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  select { max-width: 100%; }
   .split { grid-template-columns: 1fr; }
   .topbar { padding: 0.5rem 4%; gap: 0.4rem; }
   .brand-link h1 { font-size: 0.96rem; white-space: normal; }
   .subtitle { max-width: 92vw; white-space: normal; }
   .tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; gap: 0.16rem; }
   .tab { white-space: nowrap; padding: 0.3rem 0.44rem; font-size: 0.78rem; }
-  main { padding: 0.7rem 4% 1.6rem 4%; }
+  main { padding: 0.7rem 4% 1.6rem 4%; max-width: 100%; overflow-x: hidden; }
   .console-shell, .stage-panel, .verdict-panel, .rail-panel { min-width: 0; max-width: 100%; overflow-x: hidden; }
   .stage-head { flex-wrap: wrap; gap: 0.4rem; }
   .whatif-grid { grid-template-columns: 1fr; }
