@@ -1,6 +1,6 @@
 UI QA MATRIX REPORT: LOCAL
 Target: http://127.0.0.1:8080
-Timestamp: 2026-12-29T11:36:15.866Z
+Timestamp: 2026-12-29T11:58:35.375Z
 
 [PASS] scenarios loaded: 9 (S1, S2, S3, S4, S5, S6, S7, S8, S9)
 [PASS] scenario=S1 replay_cards=5

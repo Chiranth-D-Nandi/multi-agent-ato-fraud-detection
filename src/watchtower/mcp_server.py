@@ -104,6 +104,44 @@ def restore_account(account: str) -> dict[str, Any]:
     return get_live_engine().restore_account_memory(account)
 
 
+# Prompt 13 P5: MCP++ Resources & Prompt
+@mcp.resource("watchtower://agents")
+def resource_agents() -> str:
+    import json
+
+    return json.dumps(get_live_engine().agent_registry(), indent=2)
+
+
+@mcp.resource("watchtower://benchmark/summary")
+def resource_benchmark_summary() -> str:
+    from watchtower.config import REPO_ROOT
+
+    p = REPO_ROOT / "out" / "benchmark_100x" / "three_way.json"
+    if p.exists():
+        return p.read_text(encoding="utf-8")
+    return '{"error": "benchmark artifact not found"}'
+
+
+@mcp.resource("watchtower://case/{account}")
+def resource_case_graph(account: str) -> str:
+    import json
+
+    from watchtower.web.case_graph import build_case_graph
+
+    return json.dumps(build_case_graph(account), indent=2)
+
+
+@mcp.prompt()
+def explain_takeover_playbook(account: str = "acct_0001") -> str:
+    """Grounded investigation prompt combining case graph context and rules."""
+    return (
+        f"Investigate potential account takeover on {account}. "
+        f"First read resource watchtower://case/{account} and watchtower://benchmark/summary. "
+        "Explain the deterministic verdict strictly using returned event IDs, SQL counts, and memory IDs. "
+        "Never override the verdict."
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the ATO Watchtower MCP server.")
     parser.add_argument(

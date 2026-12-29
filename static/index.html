@@ -6,7 +6,7 @@
   <title>ATO Watchtower: Control Room</title>
   <meta name="description" content="ATO Watchtower explains every account-takeover decision in one sentence: five fraud agents sharing one governed memory, with a 50-seed benchmark, external dataset validation, and a live control room.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239e1735'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EAW%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=12">
+  <link rel="stylesheet" href="./styles.css?v=13">
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +19,8 @@
         <span class="hdr-pill"><span id="live-dot" class="status-dot"></span><span id="live-status">Connecting...</span></span>
         <span class="hdr-pill">Events <strong id="hdr-events">0</strong></span>
         <span class="hdr-pill">Stopped <strong id="hdr-stopped">$0</strong></span>
+        <span class="hdr-pill" id="groq-meter">Groq: 0 / 200K</span>
+        <button id="btn-director" type="button" class="btn-link" style="min-height:26px;padding:0.12rem 0.55rem;font-size:0.72rem;" title="Toggle presentation director mode">Director</button>
       </div>
     </div>
     <nav class="tabs" aria-label="Control room sections">
@@ -100,9 +102,14 @@
           <div class="stage-card">
             <div class="stage-top">
               <span class="stage-kicker">5-Agent Pipeline</span>
+              <span class="view-toggle">
+                <button id="btn-view-pipeline" type="button" class="btn-stage">Pipeline</button>
+                <button id="btn-view-graph" type="button" class="btn-stage">Graph</button>
+              </span>
               <span id="stage-caption" class="stage-caption">Pick an attack or run demo.</span>
             </div>
             <div id="memory-banner" class="memory-banner hidden" role="status" aria-live="polite"></div>
+            <div id="case-graph-wrap" class="hidden" aria-label="Interactive attack-chain graph"></div>
 
             <!-- Desktop SVG stage -->
             <div class="stage-svg-wrap">
@@ -209,10 +216,24 @@
             <div id="explain-box" class="explain-box hidden" role="status" aria-live="polite"></div>
             <div class="verdict-actions">
               <button id="btn-verdict-explain" type="button" class="btn-primary">Explain with AI</button>
+              <button id="btn-verdict-crossexam" type="button">Cross-examine</button>
               <button id="btn-verdict-fork" type="button">Fork this decision</button>
               <button id="btn-verdict-evidence" type="button">See evidence</button>
               <button id="btn-verdict-rerun" type="button">Run again</button>
             </div>
+            <details class="advanced-box" id="whatif-box">
+              <summary>What-if lab</summary>
+              <div class="whatif-grid">
+                <label class="toggle-label"><input id="wi-sim" type="checkbox" checked> SIM swap</label>
+                <label class="toggle-label"><input id="wi-dev" type="checkbox" checked> New device</label>
+                <label class="toggle-label"><input id="wi-mem" type="checkbox" checked> Memory on</label>
+                <label>Vel 5m: <span id="wi-vel-val">3</span><input id="wi-vel" type="range" min="0" max="10" value="3" style="width:100%;"></label>
+              </div>
+              <div class="controls">
+                <button id="btn-wi-sweep" type="button" style="width:100%;">Find tipping points</button>
+              </div>
+              <div id="wi-output" class="meta-line" style="margin-top:0.35rem;">Adjust controls to probe boundary.</div>
+            </details>
           </div>
         </div>
       </div>
@@ -307,6 +328,22 @@
         <div id="fed-exec-panel" class="exec-panel">No run yet - press Run</div>
       </div>
 
+      <div class="stat-card" style="margin-bottom:0.85rem;">
+        <div class="panel-header" style="margin-bottom:0.3rem;">
+          <h3 style="margin:0;">A2A v1.0 Protocol &amp; Durable HITL</h3>
+          <div class="controls">
+            <button id="btn-a2a-card" type="button">View Agent Card</button>
+            <button id="btn-a2a-send" type="button" class="btn-primary">Send A2A task</button>
+            <button id="btn-hitl-start" type="button">Start STEP_UP review</button>
+          </div>
+        </div>
+        <div id="a2a-output" class="meta-line">Standard JSON-RPC 2.0 endpoint at <code>/a2a</code> and Agent Card at <code>/.well-known/agent-card.json</code>.</div>
+        <div id="hitl-controls" class="controls hidden">
+          <button id="btn-hitl-approve" type="button" class="btn-primary">Approve (BLOCK)</button>
+          <button id="btn-hitl-reject" type="button">Reject (ALLOW)</button>
+        </div>
+      </div>
+
       <div id="federation-summary" class="status-grid"></div>
       <h3>Connected Clients &amp; Capability Negotiation</h3>
       <div class="table-wrap">
@@ -393,11 +430,13 @@
         </table>
       </div>
       <div class="sandbox-actions">
+        <button id="btn-bench-rerun" type="button" class="btn-primary">Re-run 5 seeds live</button>
         <button id="btn-sandbox-run" type="button">Run Sandbox Case</button>
         <button id="btn-inject-poison" type="button">Inject Poisoning</button>
         <button id="btn-inject-leak" type="button">Inject Leakage</button>
         <button id="btn-inject-rot" type="button">Inject Rot</button>
       </div>
+      <div id="bench-rerun-out" class="meta-line"></div>
       <p id="sandbox100x-output" class="meta-line"></p>
     </section>
 
@@ -495,6 +534,10 @@
         </div>
       </div>
       <p class="meta-line" style="margin-bottom:0.95rem;">All events are scripted and seeded. Scores are policy points on those streams, not calibrated probabilities.</p>
+      <div class="stat-card" style="margin-bottom:0.8rem;">
+        <h3>Standards &amp; Research Basis</h3>
+        <p style="margin:0;font-size:0.86rem;">Aligned with <strong>NIST SP 800-63B-4</strong> (weighing SIM-change/porting risk and treating recovery/support as sign-in paths). Industry context: FBI IC3 2025 logged $359.7M in support-impersonation ATO and $17.4M in SIM-swap losses, and Verizon DBIR 2026 cites stolen credentials in 36% of breach action varieties (39% of breaches overall). Bi-temporal memory and read-time revocation guards prevent revoked-fact leakage.</p>
+      </div>
 
       <div id="home-tour" class="stat-card" style="margin-bottom:0.8rem;">
         <h3>The 5-minute tour</h3>
@@ -543,6 +586,29 @@
       </div>
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
       <div id="memory-content"></div>
+
+      <div class="section-block">
+        <div class="panel-header">
+          <h3 style="margin:0;">Memory Lifecycle Timeline</h3>
+          <button id="btn-tl-load" type="button">Load timeline</button>
+        </div>
+        <div id="mem-timeline-wrap" class="meta-line">Click Load timeline to inspect bi-temporal signals, patterns, and tombstones.</div>
+      </div>
+
+      <div class="section-block">
+        <div class="panel-header">
+          <h3 style="margin:0;">Adversarial Lab, RBAC Heatmap &amp; Tamper-Evident Ledger</h3>
+          <div class="controls">
+            <button id="btn-rbac-load" type="button">Evaluate RBAC Matrix</button>
+            <button id="btn-adv-inject" type="button">Test Prompt Guard</button>
+            <button id="btn-voice-memo" type="button">Voice Memo</button>
+            <button id="btn-ledger-verify" type="button" class="btn-primary">Verify Ledger Chain</button>
+            <button id="btn-judge-summary" type="button">Judge Summary</button>
+          </div>
+        </div>
+        <div id="rbac-heatmap-wrap" class="table-wrap"></div>
+        <div id="adv-output" class="meta-line"></div>
+      </div>
     </section>
 
     <section id="tab-learning" class="panel hidden" aria-labelledby="heading-learning">
@@ -625,5 +691,6 @@
   </aside>
 
   <script src="./app.js"></script>
+  <script src="./p14.js"></script>
 </body>
 </html>

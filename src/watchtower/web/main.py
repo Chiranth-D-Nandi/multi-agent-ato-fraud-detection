@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -58,27 +58,281 @@ def root_app_js() -> FileResponse:
     return FileResponse(STATIC_DIR / "app.js", media_type="application/javascript")
 
 
+@app.get("/p14.js")
+def root_p14_js() -> FileResponse:
+    return FileResponse(STATIC_DIR / "p14.js", media_type="application/javascript")
+
+
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict[str, Any]:
     from watchtower.web.llm_explain import health_llm_info
+    from watchtower.web.model_router import resolve_provider_config
 
     settings = load_settings()
-    return {"ok": True, "mode": settings.meko_mode, **health_llm_info()}
+    rc = resolve_provider_config()
+    hi = health_llm_info()
+    return {
+        "ok": True,
+        "mode": settings.meko_mode,
+        "llm_mode": "on" if rc["groq_configured"] else hi["llm_mode"],
+        "llm_model": hi["llm_model"] or (rc["models"]["fast"] if rc["groq_configured"] else None),
+        "llm_configured": bool(hi["llm_configured"] or rc["groq_configured"]),
+        "llm_provider": rc["provider"],
+        "llm_models": rc["models"],
+        "groq_configured": rc["groq_configured"],
+    }
 
 
-@app.post("/api/explain")
-def post_explain(payload: dict[str, Any]) -> JSONResponse:
-    from watchtower.web.llm_explain import LLMProviderError, LLMUnavailableError, explain_with_llm
+@app.get("/api/llm/usage")
+def get_llm_usage() -> dict[str, Any]:
+    from watchtower.web.model_router import get_usage_summary
 
+    return get_usage_summary()
+
+
+@app.post("/api/explain/crossexam")
+def post_explain_crossexam(request: Request, payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.model_router import (
+        RateLimitExceededError,
+        RouterConfigError,
+        RouterUpstreamError,
+        check_ip_rate_limit,
+        cross_examine_decision,
+    )
+
+    client_ip = request.client.host if request.client else "global"
     verdict = str(payload.get("verdict") or "ALLOW").upper()
     evidence = payload.get("evidence")
     ev_list = [str(e) for e in evidence] if isinstance(evidence, list) else []
     ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
+    decision_id = str(payload.get("decision_id") or ctx.get("id") or "latest")
+    try:
+        check_ip_rate_limit(client_ip)
+        res = cross_examine_decision(decision_id=decision_id, verdict=verdict, evidence=ev_list, context=ctx)
+        return JSONResponse(status_code=200, content=res)
+    except RateLimitExceededError as exc:
+        return JSONResponse(
+            status_code=429,
+            content={"error": str(exc), "retry_after": exc.retry_after_s},
+            headers={"Retry-After": str(exc.retry_after_s)},
+        )
+    except (RouterConfigError, RouterUpstreamError) as exc:
+        return JSONResponse(status_code=502, content={"error": str(exc), "verdict": verdict})
+
+
+@app.get("/api/graph/case/{account}")
+def get_case_graph(account: str) -> dict[str, Any]:
+    from watchtower.web.case_graph import build_case_graph
+
+    return build_case_graph(account)
+
+
+@app.post("/api/whatif")
+def post_whatif(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.whatif import run_whatif
+
+    return run_whatif(
+        account=str(payload.get("account") or "acct_whatif"),
+        sim_changed=bool(payload.get("sim_changed", True)),
+        new_device=bool(payload.get("new_device", True)),
+        vel_5m=max(0, min(10, int(payload.get("vel_5m", 3)))),
+        amount=float(payload.get("amount", 2500.0)),
+        memory_active=bool(payload.get("memory_active", True)),
+        patterns_on=bool(payload.get("patterns_enabled", True)),
+    )
+
+
+@app.post("/api/whatif/sweep")
+def post_whatif_sweep(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.whatif import run_whatif_sweep
+
+    body = payload or {}
+    return run_whatif_sweep(
+        sim_changed=bool(body.get("sim_changed", True)),
+        new_device=bool(body.get("new_device", True)),
+        vel_5m=max(0, min(10, int(body.get("vel_5m", 3)))),
+        amount=float(body.get("amount", 2500.0)),
+        memory_active=bool(body.get("memory_active", True)),
+        patterns_on=bool(body.get("patterns_enabled", True)),
+    )
+
+
+@app.post("/api/benchmark/rerun")
+def post_benchmark_rerun(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.science import run_ephemeral_benchmark_rerun
+
+    body = payload or {}
+    return run_ephemeral_benchmark_rerun(n_seeds=int(body.get("seeds", 5)))
+
+
+@app.get("/api/memory/timeline/{account}")
+def get_memory_timeline_api(account: str) -> dict[str, Any]:
+    from watchtower.web.science import get_memory_timeline
+
+    return get_memory_timeline(account)
+
+
+@app.get("/api/adversarial/rbac")
+def get_adversarial_rbac() -> dict[str, Any]:
+    from watchtower.web.adversarial import build_rbac_matrix
+
+    return build_rbac_matrix()
+
+
+@app.post("/api/adversarial/inject")
+def post_adversarial_inject(payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.adversarial import evaluate_injection_claim
+    from watchtower.web.model_router import RouterConfigError, RouterUpstreamError
+
+    text = str(payload.get("text") or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="text is required")
+    try:
+        res = evaluate_injection_claim(text, account=str(payload.get("account") or "acct_adv_01"))
+        return JSONResponse(status_code=200, content=res)
+    except (RouterConfigError, RouterUpstreamError) as exc:
+        return JSONResponse(status_code=502, content={"error": str(exc)})
+
+
+@app.post("/api/transcribe")
+async def post_transcribe(file: UploadFile = File(...)) -> JSONResponse:  # noqa: B008
+    from watchtower.web.model_router import (
+        RouterConfigError,
+        RouterUpstreamError,
+        transcribe_audio_groq,
+    )
+
+    data = await file.read()
+    try:
+        res = transcribe_audio_groq(
+            filename=file.filename or "memo.webm",
+            content=data,
+            content_type=file.content_type or "audio/webm",
+        )
+        return JSONResponse(status_code=200, content=res)
+    except (RouterConfigError, RouterUpstreamError) as exc:
+        return JSONResponse(status_code=502, content={"error": str(exc)})
+    except Exception as exc:
+        return JSONResponse(status_code=502, content={"error": f"{type(exc).__name__}: {exc}"})
+
+
+# Prompt 14 Phase 2-5 endpoints: Rings, Durable HITL, A2A v1.0, Ledger, Judge Summary
+@app.get("/api/rings")
+def get_rings_api() -> dict[str, Any]:
+    from watchtower.web.domain_science import detect_rings, get_s10_ring_scenario
+    from watchtower.web.live import get_live_engine
+
+    snap = get_live_engine().snapshot()
+    live_rings = detect_rings(snap.get("recent_events", []))
+    s10 = get_s10_ring_scenario()
+    return {
+        "live": live_rings,
+        "s10_scenario": {
+            "id": s10["id"],
+            "name": s10["name"],
+            "verdict": s10["verdict"],
+            "ring_detection": s10["ring_detection"],
+        },
+    }
+
+
+@app.post("/api/langgraph/stepup")
+def post_langgraph_stepup(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.durable_a2a import DurableHitlStore
+
+    body = payload or {}
+    account = str(body.get("account") or "acct_stepup_01")
+    tid = body.get("thread_id")
+    store = DurableHitlStore()
+    return store.interrupt_stepup(account=account, thread_id=str(tid) if tid else None, state=body.get("state"))
+
+
+@app.post("/api/langgraph/resume/{thread_id}")
+def post_langgraph_resume(thread_id: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.durable_a2a import DurableHitlStore
+
+    body = payload or {}
+    decision = str(body.get("decision") or "approve")
+    note = str(body.get("note") or "")
+    store = DurableHitlStore()
+    try:
+        return store.resume(thread_id=thread_id, decision=decision, note=note)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/.well-known/agent-card.json")
+def get_a2a_agent_card() -> dict[str, Any]:
+    from watchtower.web.durable_a2a import build_agent_card
+
+    return build_agent_card()
+
+
+@app.post("/a2a")
+def post_a2a_rpc(request: Request, payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.durable_a2a import handle_a2a_jsonrpc
+
+    expected_key = os.getenv("A2A_API_KEY", "").strip()
+    if expected_key and request.headers.get("X-A2A-API-Key", "") != expected_key:
+        return JSONResponse(status_code=401, content={"jsonrpc": "2.0", "id": payload.get("id"), "error": {"code": -32001, "message": "Invalid X-A2A-API-Key"}})
+    return JSONResponse(status_code=200, content=handle_a2a_jsonrpc(payload))
+
+
+@app.get("/api/ledger/verify")
+def get_ledger_verify() -> dict[str, Any]:
+    from watchtower.web.ledger_summary import DecisionLedger
+
+    return DecisionLedger().verify()
+
+
+@app.get("/api/judge-summary")
+def get_judge_summary() -> JSONResponse:
+    from watchtower.web.ledger_summary import build_judge_summary_markdown
+
+    return JSONResponse(status_code=200, content={"markdown": build_judge_summary_markdown()})
+
+
+@app.get("/api/health/deep")
+def get_deep_health() -> dict[str, Any]:
+    from watchtower.web.ledger_summary import deep_health_pings
+
+    return {"ok": True, "dependencies": deep_health_pings()}
+
+
+@app.post("/api/explain")
+def post_explain(request: Request, payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.llm_explain import LLMProviderError, LLMUnavailableError, explain_with_llm
+    from watchtower.web.model_router import (
+        RateLimitExceededError,
+        RouterConfigError,
+        RouterUpstreamError,
+        cached_explain,
+        check_ip_rate_limit,
+        resolve_provider_config,
+    )
+
+    client_ip = request.client.host if request.client else "global"
+    verdict = str(payload.get("verdict") or "ALLOW").upper()
+    evidence = payload.get("evidence")
+    ev_list = [str(e) for e in evidence] if isinstance(evidence, list) else []
+    ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
+    decision_id = str(payload.get("decision_id") or ctx.get("id") or "verdict_live")
     question = str(payload.get("question") or "Explain why this deterministic verdict fired in 2 concise sentences.")
     try:
+        check_ip_rate_limit(client_ip)
+        rc = resolve_provider_config()
+        if rc["groq_configured"]:
+            res = cached_explain(decision_id=decision_id, verdict=verdict, evidence=ev_list, context=ctx)
+            return JSONResponse(status_code=200, content=res)
         res = explain_with_llm(verdict=verdict, evidence=ev_list, context=ctx, question=question)
         return JSONResponse(status_code=200, content=res)
-    except (LLMUnavailableError, LLMProviderError) as exc:
+    except RateLimitExceededError as exc:
+        return JSONResponse(
+            status_code=429,
+            content={"error": str(exc), "retry_after": exc.retry_after_s},
+            headers={"Retry-After": str(exc.retry_after_s)},
+        )
+    except (LLMUnavailableError, LLMProviderError, RouterConfigError, RouterUpstreamError) as exc:
         return JSONResponse(status_code=502, content={"error": str(exc), "verdict": verdict})
 
 

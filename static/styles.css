@@ -1112,6 +1112,25 @@ a:hover, a:focus-visible { color: var(--text); }
   margin: 0.35rem 0 0 0;
 }
 
+/* Director / Kiosk Mode */
+body.director { font-size: 16px; }
+body.director .raw-details { display: none !important; }
+body.director .verdict-word { font-size: 2.1rem; }
+
+/* Graph View, What-If Lab, RBAC Heatmap & Timeline */
+.view-toggle { display: inline-flex; gap: 0.25rem; }
+.case-graph-svg { width: 100%; height: auto; display: block; background: var(--stage-surface); border: 1px solid var(--stage-border); border-radius: 6px; }
+.cg-node { fill: var(--stage-surface-2); stroke: var(--stage-info); stroke-width: 1.5; cursor: pointer; }
+.cg-node-decision { fill: var(--stage-bg); stroke: var(--stage-danger); stroke-width: 1.8; }
+.cg-node-agent { fill: var(--stage-surface-2); stroke: var(--stage-ok); stroke-width: 1.5; }
+.cg-edge { stroke: var(--stage-muted); stroke-width: 1.4; opacity: 0.7; }
+.rbac-ok { background: color-mix(in srgb, var(--ok) 15%, var(--bg)); color: var(--ok); font-weight: 700; text-align: center; }
+.rbac-deny { background: color-mix(in srgb, var(--danger) 12%, var(--bg)); color: var(--danger); font-weight: 700; text-align: center; }
+.whatif-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin: 0.35rem 0; font-size: 0.76rem; }
+.tl-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.42rem 0.65rem; font-size: 0.8rem; margin-bottom: 0.32rem; }
+.tl-bar.active { border-color: var(--accent); background: var(--surface-2); }
+.tl-bar.inactive { opacity: 0.45; }
+
 @media (max-width: 1120px) {
   .console-shell { grid-template-columns: 1fr; }
   .demo-stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -63,6 +63,10 @@ async def run_smoke(url: str) -> dict[str, Any]:
                 "search_case_memory",
                 {"account": "acct_0001", "query": "failed login password reset"},
             )
+            res_list = await session.list_resources()
+            resource_uris = [str(r.uri) for r in res_list.resources]
+            bench_read = await session.read_resource("watchtower://benchmark/summary")
+            prompt_res = await session.get_prompt("explain_takeover_playbook", {"account": "acct_0001"})
             return {
                 "ok": True,
                 "url": url,
@@ -71,6 +75,9 @@ async def run_smoke(url: str) -> dict[str, Any]:
                 "server_version": init.serverInfo.version if init.serverInfo else "unknown",
                 "protocol_version": init.protocolVersion,
                 "tools": tool_names,
+                "resources": resource_uris,
+                "benchmark_resource_bytes": len(str(bench_read)),
+                "prompt_messages": len(prompt_res.messages),
                 "run_agent_test": _extract_json(agent_res),
                 "search_case_memory": _extract_json(mem_res),
             }

@@ -234,9 +234,37 @@ def run_agent_test(
             db.close()
 
     duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+    # P0: Dedupe repeated signal lines and lead with one plain English sentence per agent
+    deduped_raw: list[dict[str, Any]] = []
+    seen_sigs: set[tuple[str, str]] = set()
+    for s in signals_raw:
+        key = (str(s.get("kind") or s.get("action") or ""), str(s.get("account_id") or ""))
+        if key not in seen_sigs:
+            seen_sigs.add(key)
+            deduped_raw.append(s)
+    acct_id = str(last_ev.get("account_id") or "acct_0001")
+    if decision_out is not None:
+        headline = f"{meta['plain_name']} decided {decision_out['action']} on {acct_id}: {decision_out['primary_reason']}."
+    elif signals_raw:
+        kind_counts: dict[str, int] = {}
+        for s in signals_raw:
+            k = str(s.get("kind") or "SIGNAL").replace("_", " ").lower()
+            kind_counts[k] = kind_counts.get(k, 0) + 1
+        top_kind, top_n = max(kind_counts.items(), key=lambda kv: kv[1])
+        headline = f"{meta['plain_name']} raised {len(signals_raw)} {top_kind} signal(s) on {acct_id} ({len(events)} events checked)."
+        if top_n > 1 and agent_name == "login_agent":
+            headline = f"{meta['plain_name']} found a repeated failed-login burst ({len(signals_raw)} alerts) on {acct_id}."
+    else:
+        headline = f"{meta['plain_name']} checked {len(events)} event(s) on {acct_id} and found no anomaly."
+
+    human_summary_list = [headline]
+    for s in deduped_raw[:3]:
+        if decision_out is None:
+            human_summary_list.append(f"{s.get('kind', 'SIGNAL')}: {len(s.get('event_ids', []))} linked event(s) ({s.get('window', 'window')})")
+
     input_summary = (
         f"Scenario {scenario_id.upper()}: {len(events)} event(s), "
-        f"account={last_ev.get('account_id')}, last_event={last_ev.get('event_type')}, "
+        f"account={acct_id}, last_event={last_ev.get('event_type')}, "
         f"amount=${float(last_ev.get('amount_usd') or 0.0):.2f}"
     )
     return {
@@ -245,13 +273,15 @@ def run_agent_test(
         "plain_name": meta["plain_name"],
         "channel": meta["channel"],
         "scenario_id": scenario_id.upper(),
+        "headline": headline,
         "input_summary": input_summary,
         "events_evaluated": len(events),
         "signals_count": len(signals_raw),
-        "signals_human": signals_human or [f"No alert fired on {len(events)} event(s) for {last_ev.get('account_id')}."],
+        "signals_unique_count": len(deduped_raw),
+        "signals_human": human_summary_list,
         "signals_raw": signals_raw,
         "decision": decision_out,
-        "sql_queries_run": [q.get("query") for q in ctx.sql_cache],
+        "sql_queries_run": sorted(set(q.get("query") for q in ctx.sql_cache if q.get("query"))),
         "duration_ms": duration_ms,
     }
 

@@ -41,3 +41,10 @@ ATO Watchdog 100x extends the baseline ATO Watchtower multi-agent fraud control 
 - **How are contradictions and stale facts handled?** Dedicated `belief_revision.py` (MVPs 21-30): contradiction detector, source-conflict ranker, resolution trees, temporal validity windows, stale-fact alarms, snapshot/restore, and revision impact preview.
 - **Is multi-client MCP federation real?** Dedicated `federation.py` (MVPs 61-70): 3+ distinct clients (`claude_code`, `cursor`, `watchtower_custom`) across LangGraph/AutoGen/CrewAI with A2A handshakes, capability negotiation, conflict queuing, hot-swap pool, and audit export.
 - **Can a judge run it live in 30 seconds?** Yes: zero-login live control room at `https://multi-agent-ato-fraud-detection.vercel.app/` backed by Render FastAPI + Neon Postgres 16 + SSE streaming and UptimeRobot 5-minute monitoring.
+
+## 7. Standards Alignment & Threat Basis
+
+- **NIST SP 800-63B-4**: Explicitly instructs relying parties to assess SIM-change and porting risk before sending secrets over phone networks, treats changing a phone number as binding a new authenticator, and warns that recovery and support channels function as sign-in paths. Watchtower models SIM-change events, support reset chains, and step-up approval flows directly in its deterministic decision rules and durable HITL flow.
+- **FBI IC3 2025**: Reported $359.7M in losses from support-impersonation account takeover and $17.4M from SIM-swap losses in 2025.
+- **Verizon DBIR 2026**: Found stolen credentials in 36% of breach action varieties and present in 39% of breaches overall, underscoring why cross-channel memory outperforms single-event credential filters.
+- **Protocols & Runtime Integrity**: FastMCP `2025-11-25` server (`watchtower://` resources and `explain_takeover_playbook` prompt), A2A v1.0 JSON-RPC agent card (`/.well-known/agent-card.json` and `POST /a2a`), SHA-256 tamper-evident decision ledger (`GET /api/ledger/verify`), bipartite union-find ring detection with supernode degree caps (`GET /api/rings`), and durable SQLite-backed LangGraph step-up HITL (`POST /api/langgraph/stepup` and `POST /api/langgraph/resume/{thread_id}`).

@@ -432,6 +432,10 @@ class LiveEngine:
 
         for st in steps:
             self._broadcast({"type": "agent_step", **st})
+        with contextlib.suppress(Exception):
+            from watchtower.web.ledger_summary import DecisionLedger
+
+            DecisionLedger().append(record_id=event_id, verdict=final_verdict, evidence=record["evidence"])
         self._persist_neon(record)
         self._broadcast(record)
         return record
