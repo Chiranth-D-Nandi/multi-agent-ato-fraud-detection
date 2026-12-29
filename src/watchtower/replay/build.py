@@ -48,7 +48,7 @@ def build_replay(
 
     # Copy static frontend (no build step)
     static_dir = REPO_ROOT / "static"
-    for fname in ("index.html", "app.js", "styles.css"):
+    for fname in ("index.html", "app.js", "p14.js", "styles.css"):
         src = static_dir / fname
         if src.exists():
             shutil.copyfile(src, dist / fname)

@@ -16,6 +16,8 @@ from watchtower.adapters.llm import OpenAICompatLLM
 from watchtower.config import load_settings
 
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 
 
 class LLMUnavailableError(RuntimeError):
@@ -29,19 +31,29 @@ class LLMProviderError(RuntimeError):
 def health_llm_info() -> dict[str, Any]:
     """Return non-secret LLM configuration state for /api/health."""
     settings = load_settings()
-    api_key = settings.llm_api_key or os.getenv("OPENAI_API_KEY", "").strip()
-    configured = bool(settings.llm_mode == "on" and api_key and settings.llm_model)
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    api_key = settings.llm_api_key or os.getenv("OPENAI_API_KEY", "").strip() or groq_key
+    model = settings.llm_model or (os.getenv("GROQ_MODEL_FAST", DEFAULT_GROQ_MODEL).strip() if groq_key else "")
+    mode = "on" if groq_key else settings.llm_mode
+    configured = bool((mode == "on" or groq_key) and api_key and model)
     return {
-        "llm_mode": settings.llm_mode,
-        "llm_model": settings.llm_model or None,
+        "llm_mode": mode,
+        "llm_model": model or None,
         "llm_configured": configured,
     }
 
 
 def get_live_llm_client() -> OpenAICompatLLM:
-    """Construct OpenAICompatLLM from env or raise LLMUnavailableError."""
+    """Construct OpenAICompatLLM from env (Groq-first) or raise LLMUnavailableError."""
     settings = load_settings()
-    api_key = settings.llm_api_key or os.getenv("OPENAI_API_KEY", "").strip()
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    explicit_key = settings.llm_api_key or os.getenv("OPENAI_API_KEY", "").strip()
+    if groq_key and not (settings.llm_mode == "on" and explicit_key and settings.llm_model):
+        model = os.getenv("GROQ_MODEL_FAST", DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
+        base_url = settings.llm_base_url or DEFAULT_GROQ_BASE_URL
+        return OpenAICompatLLM(api_key=groq_key, model=model, base_url=base_url)
+
+    api_key = explicit_key
     missing: list[str] = []
     if settings.llm_mode != "on":
         missing.append("LLM_MODE=on")
