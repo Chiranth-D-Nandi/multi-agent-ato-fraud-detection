@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "ato-watchtower": {
+      "command": "python",
+      "args": ["-m", "watchtower.mcp_server"],
+      "env": {
+        "PYTHONPATH": "src",
+        "LLM_MODE": "on",
+        "MEKO_MODE": "cloud"
+      }
+    }
+  }
+}

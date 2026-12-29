@@ -60,8 +60,26 @@ def root_app_js() -> FileResponse:
 
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict[str, Any]:
+    from watchtower.web.llm_explain import health_llm_info
+
     settings = load_settings()
-    return {"ok": True, "mode": settings.meko_mode, "llm_mode": settings.llm_mode}
+    return {"ok": True, "mode": settings.meko_mode, **health_llm_info()}
+
+
+@app.post("/api/explain")
+def post_explain(payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.llm_explain import LLMProviderError, LLMUnavailableError, explain_with_llm
+
+    verdict = str(payload.get("verdict") or "ALLOW").upper()
+    evidence = payload.get("evidence")
+    ev_list = [str(e) for e in evidence] if isinstance(evidence, list) else []
+    ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
+    question = str(payload.get("question") or "Explain why this deterministic verdict fired in 2 concise sentences.")
+    try:
+        res = explain_with_llm(verdict=verdict, evidence=ev_list, context=ctx, question=question)
+        return JSONResponse(status_code=200, content=res)
+    except (LLMUnavailableError, LLMProviderError) as exc:
+        return JSONResponse(status_code=502, content={"error": str(exc), "verdict": verdict})
 
 
 @app.get("/api/scenarios")
@@ -706,6 +724,18 @@ def get_agents() -> list[dict[str, Any]]:
     return get_live_engine().agent_registry()
 
 
+@app.post("/api/agents/{code_name}/test")
+def post_agent_test(code_name: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.agent_lab import REAL_AGENT_CLASSES, run_agent_test
+
+    if code_name not in REAL_AGENT_CLASSES:
+        raise HTTPException(status_code=404, detail=f"Unknown agent: {code_name}")
+    body = payload or {}
+    scenario_id = str(body.get("scenario_id") or "S1")
+    custom_event = body.get("event") if isinstance(body.get("event"), dict) else None
+    return run_agent_test(code_name, scenario_id=scenario_id, custom_event=custom_event)
+
+
 @app.get("/api/100x/federation/executions")
 def get_100x_federation_executions() -> dict[str, Any]:
     from watchtower.web.frameworks import list_executions
@@ -713,12 +743,36 @@ def get_100x_federation_executions() -> dict[str, Any]:
     return list_executions()
 
 
+@app.post("/api/100x/federation/run/langgraph")
+def post_100x_federation_run_langgraph(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.frameworks import run_langgraph_adjudication
+    from watchtower.web.live import get_live_engine
+
+    body = payload or {}
+    account = str(body.get("account") or "acct_0001")
+    sim_changed = bool(body.get("sim_changed", True))
+    vel_5m = int(body.get("vel_5m", 3))
+    new_device = bool(body.get("new_device", True))
+    eng = get_live_engine()
+    return run_langgraph_adjudication(
+        account=account,
+        sim_changed=sim_changed,
+        vel_5m=vel_5m,
+        new_device=new_device,
+        sql_ctx=eng.sql,
+        use_mcp_session=True,
+    )
+
+
 @app.post("/api/100x/federation/run/autogen")
 def post_100x_federation_run_autogen(payload: dict[str, Any] | None = None) -> JSONResponse:
     from watchtower.web.frameworks import run_autogen_session
 
     body = payload or {}
-    code, result = run_autogen_session(case_id=str(body.get("case_id") or "fed_case_001"))
+    code, result = run_autogen_session(
+        case_id=str(body.get("case_id") or "fed_case_001"),
+        account=str(body.get("account") or "acct_0001"),
+    )
     return JSONResponse(status_code=code, content=result)
 
 
@@ -727,7 +781,10 @@ def post_100x_federation_run_crewai(payload: dict[str, Any] | None = None) -> JS
     from watchtower.web.frameworks import run_crewai_investigation
 
     body = payload or {}
-    code, result = run_crewai_investigation(decision_id=str(body.get("decision_id") or "latest"))
+    code, result = run_crewai_investigation(
+        decision_id=str(body.get("decision_id") or "latest"),
+        account=str(body.get("account") or "acct_0001"),
+    )
     return JSONResponse(status_code=code, content=result)
 
 

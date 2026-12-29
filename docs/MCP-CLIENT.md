@@ -1,78 +1,61 @@
-# MCP Client Walkthrough
+# MCP Server & Client Walkthrough
 
-This walkthrough shows how to connect a standard MCP client (Claude Desktop or Claude Code) to Meko's Streamable HTTP endpoint (`https://mcp.mekodata.ai/mcp`) using ATO Watchtower's two-datapack context (`signals` and `patterns`).
+ATO Watchtower ships a real **FastMCP** server (`src/watchtower/mcp_server.py`) backed by the exact same specialist agents, SQL store, Meko memory adapter, and LLM explainer used by the Control Room.
 
-> **Honesty notice:** Because Meko Cloud datapack creation returned server-side errors on 2026-12-22 (`INTERNAL_ERROR` via MCP) and 2026-12-23 (`HTTP 500` via dashboard `POST /api/v1/datapacks`, see [MEKO-SETUP.md](MEKO-SETUP.md) and `out/selflearning/dashboard_create_attempt_2026-12-23.json`), the sample query transcript below was **recorded against the local adapter (`MEKO_MODE=local`) and smoke artifacts**, not against a live cloud datapack.
+## 1. 3-Command Local Server Start & Smoke Test
 
-## 1. Redacted Client Configuration
+```bash
+pip install -r requirements.txt
+python -m watchtower.mcp_server --transport streamable-http --host 127.0.0.1 --port 8765
+python scripts/mcp_smoke.py --url http://127.0.0.1:8765/mcp
+```
 
-Copy [docs/examples/mcp-client-config.json](examples/mcp-client-config.json) into your MCP client settings and replace the placeholders locally. Never commit real keys or UUIDs.
+Or run `python scripts/mcp_smoke.py` directly (spawns a temporary subprocess, connects via the official `mcp` Python SDK `ClientSession`, performs `initialize`, lists all 8 tools, invokes `run_agent_test` and `search_case_memory`, and prints the server-issued `mcp_session_id` and returned memory IDs).
+
+## 2. Connect Claude Code or Cursor
+
+Working stdio client configs are committed at `.mcp.json` (Claude Code) and `.cursor/mcp.json` (Cursor):
 
 ```json
 {
   "mcpServers": {
-    "meko-ato-watchtower": {
-      "type": "http",
-      "url": "https://mcp.mekodata.ai/mcp",
-      "headers": {
-        "Authorization": "Bearer <YOUR_MEKO_API_KEY>"
-      },
+    "ato-watchtower": {
+      "command": "python",
+      "args": ["-m", "watchtower.mcp_server"],
       "env": {
-        "MEKO_DATAPACK_SIGNALS_ID": "<SIGNALS_DATAPACK_UUID>",
-        "MEKO_DATAPACK_PATTERNS_ID": "<PATTERNS_DATAPACK_UUID>",
-        "LLM_MODE": "off"
+        "PYTHONPATH": "src",
+        "LLM_MODE": "on",
+        "MEKO_MODE": "cloud"
       }
     }
   }
 }
 ```
 
-Where to paste it:
-- **Claude Code:** `.mcp.json` in your local project root (add to `.gitignore` if populated with secrets).
-- **Claude Desktop:** `claude_desktop_config.json` in your OS user config directory.
+## 3. Exposed Tools (8)
 
-## 2. Two-Datapack Context
+| Tool | Purpose |
+|---|---|
+| `list_agents` | Registry built from the 5 real agent classes, channels, checks, and live stats |
+| `run_agent_test(agent, scenario_id)` | Runs one specialist's `on_event` (or Lead Investigator `adjudicate`) on real SQL rows |
+| `search_case_memory(account, query, top_k)` | Real read via Meko Cloud MCP (with `conversation_id`) or local Meko store |
+| `get_decision(decision_id)` | Fetches trace or live decision record |
+| `explain_decision(decision_id)` | Calls the real OpenAI-compatible LLM explainer (verdict fixed) |
+| `run_demo_beat(beat)` | Executes `normal`, `sim_swap`, `poison`, `leak`, `wipe`, or `restore` |
+| `forget_account(account)` | Clears shared memory context for one account |
+| `restore_account(account)` | Restores shared memory context for one account |
 
-| Datapack | Env Variable | Role Policy |
-|---|---|---|
-| `signals` | `MEKO_DATAPACK_SIGNALS_ID` | Channel agents (`login_agent`, `device_agent`, `support_agent`, `transaction_agent`) read/write EGAP-verified clues |
-| `patterns` | `MEKO_DATAPACK_PATTERNS_ID` | `lead_investigator` / gate write only (`billing_agent` denied in `src/watchtower/access.py`) |
+## 4. Required Environment Variables (Real LLM & Cloud Meko)
 
-## 3. Recorded Transcript (Local Adapter / Smoke Session)
+Set these locally or in Render env (never commit literal keys):
 
-**Surface:** `LocalMekoAdapter` (`MEKO_MODE=local`, `LLM_MODE=off`, seed 7 scenario artifact `dist/data/replay.json`)  
-**API key:** `[REDACTED]` (none required offline)
-
-### Question 1: Why was `billing_agent` denied access to `patterns`?
-
-```text
-User: Explain decision dec_C_s5_01 from Watchtower memory.
-
-Grounded response (from dist/data/replay.json -> S5 -> dec_C_s5_01):
-- action: DENY
-- trace_id: trc_s5_artifact_get
-- artifact_id: card_s5_deny
-- summary: "We DENIED billing_agent access to patterns datapack, access is datapack-scoped by role."
-- claim: "billing_agent has no role on the patterns datapack: access is datapack-scoped because Meko shares conversations with everyone inside a datapack (documented platform behavior)."
-```
-
-### Question 2: Why did Watchtower block the password reset on `acct_0001`?
-
-```text
-User: Explain decision dec_C_7_00220 from shared memory.
-
-Grounded response (from dist/data/replay.json -> S1 -> dec_C_7_00220):
-- action: BLOCK
-- event_type: password_reset_request (channel: support, seq: 220)
-- summary: "We BLOCK because composite risk across 3 distinct agents (device, login, support), 14 pieces of evidence support this."
-- claims:
-  1. "Decision: BLOCK on password_reset_request for acct_0001."
-  2. "Correlated agents: device_agent, login_agent, support_agent."
-  3. "Signal kinds: DEVICE_ANOMALY, LOGIN_ANOMALY, SUPPORT_RISK."
-```
-
-## 4. Live Cloud Verification Status
-
-- `out/selflearning/smoke.json` confirms the authenticated SSE handshake (`HTTP 200 text/event-stream`) to `https://mcp.mekodata.ai/mcp` succeeds.
-- `datapack_list` returned `[]` on the empty account.
-- Once Meko Cloud datapack creation succeeds in the portal, replace the placeholders above, run `PYTHONPATH=src python -m scripts.selflearning_smoke --out out/selflearning/smoke.json`, and re-record Section 3 against live cloud datapacks.
+| Variable | Purpose |
+|---|---|
+| `LLM_MODE` | Set to `on` to enable live HTTPS LLM calls |
+| `LLM_API_KEY` | OpenAI-compatible provider key |
+| `LLM_MODEL` | Model identifier (for example `gpt-4o-mini`) |
+| `LLM_BASE_URL` | Optional OpenAI-compatible base URL (defaults to `https://api.openai.com/v1`) |
+| `MEKO_MODE` | `cloud` to connect to `https://mcp.mekodata.ai/mcp` |
+| `MEKO_API_KEY` | Meko Cloud API key |
+| `MEKO_DATAPACK_SIGNALS_ID` | Signals datapack UUID |
+| `MEKO_DATAPACK_PATTERNS_ID` | Patterns datapack UUID |

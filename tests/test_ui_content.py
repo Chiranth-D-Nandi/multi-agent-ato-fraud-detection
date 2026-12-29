@@ -99,18 +99,22 @@ def test_prompt10_console_surface_clean_and_slim_nav() -> None:
     nav_links = re.findall(r'<a\b[^>]*class="tab[^"]*"[^>]*>([^<]+)</a>', nav_m.group(1))
     assert nav_links == ["Console", "Traces", "Federation", "Benchmark", "Docs"]
 
-    # Prompt 10 interactive elements present
+    # Prompt 10 + 12 interactive elements present
     for elem_id in (
         "btn-demo-60s",
         "agent-inspector",
         "clients-strip",
         "verdict-panel",
         "demo-stepper",
-        "fed-exec-grid",
+        "fed-exec-panel",
+        "btn-run-langgraph",
         "btn-run-autogen",
         "btn-run-crewai",
+        "btn-agent-run-alone",
+        "btn-verdict-explain",
+        "mobile-agent-list",
     ):
-        assert f'id="{elem_id}"' in html, f"Missing Prompt 10 element #{elem_id}"
+        assert f'id="{elem_id}"' in html, f"Missing interactive element #{elem_id}"
 
     # No raw debug tokens visible inside the console shell before user opens raw expanders
     shell_m = re.search(r'<div class="console-shell">(.*?)<!-- 6-BEAT DEMO STEPPER -->', html, flags=re.DOTALL)

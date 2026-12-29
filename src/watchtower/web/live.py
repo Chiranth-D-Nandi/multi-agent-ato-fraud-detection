@@ -273,7 +273,7 @@ class LiveEngine:
         demo_beat = payload.get("demo_beat")
 
         with self._lock:
-            patterns_active = account not in self._wiped_accounts
+            memory_enabled = account not in self._wiped_accounts
             self.sql.ingest_txn(
                 account=account,
                 device=device,
@@ -287,16 +287,16 @@ class LiveEngine:
             feat = self.sql.refresh_feature_store(account, now)
             policy_hit = self.sql.evaluate_policy_view(account)
 
-            eff_sim = sim_changed or (patterns_active and feat["distinct_sims"] >= 2)
-            eff_dev = new_device or (patterns_active and feat["distinct_devices"] >= 2)
-            eff_vel = vel["5m"] if patterns_active else min(vel["5m"], 2)
+            eff_sim = sim_changed or (memory_enabled and feat["distinct_sims"] >= 2)
+            eff_dev = new_device or (memory_enabled and feat["distinct_devices"] >= 2)
+            eff_vel = vel["5m"] if memory_enabled else min(vel["5m"], 2)
 
             det = detect_sim_swap_ato(
                 sim_changed=eff_sim,
                 vel_5m=eff_vel,
                 new_device=eff_dev,
             )
-            if not patterns_active and det["verdict"] == "BLOCK":
+            if not memory_enabled and det["verdict"] == "BLOCK":
                 det = {**det, "verdict": "STEP_UP"}
 
             lg = run_langgraph_adjudication(
@@ -304,7 +304,8 @@ class LiveEngine:
                 sim_changed=eff_sim,
                 vel_5m=eff_vel,
                 new_device=eff_dev,
-                patterns_active=patterns_active,
+                sql_ctx=self.sql,
+                use_mcp_session=False,
             )
             if lg["executed"]:
                 self._shadow_total += 1
@@ -367,7 +368,7 @@ class LiveEngine:
             final_verdict = "QUARANTINED" if promo_verdict == "quarantine" else det["verdict"]
             self._bump_agent(
                 "lead_investigator",
-                f"Issued {final_verdict}" + (" (memory wiped)" if not patterns_active else ""),
+                f"Issued {final_verdict}" + (" (memory wiped)" if not memory_enabled else ""),
                 now_iso,
             )
             steps.append(
@@ -390,7 +391,7 @@ class LiveEngine:
                 plain_sentence = f"We {final_verdict} because {reason}."
             elif final_verdict == "QUARANTINED":
                 plain_sentence = "We QUARANTINED this write because the poison filter detected an override attempt."
-            elif not patterns_active:
+            elif not memory_enabled:
                 plain_sentence = "We ALLOWED this because shared memory was erased for this account."
             else:
                 plain_sentence = "We ALLOWED this because activity matched a normal customer."
@@ -424,7 +425,7 @@ class LiveEngine:
                 "one_sentence": plain_sentence,
                 "latency_ms": latency_ms,
                 "backend": self.backend,
-                "memory_active": patterns_active,
+                "memory_active": memory_enabled,
                 "demo_beat": demo_beat,
             }
             self.recent_events.appendleft(record)
