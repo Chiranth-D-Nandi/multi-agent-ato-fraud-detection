@@ -63,6 +63,11 @@ def root_p14_js() -> FileResponse:
     return FileResponse(STATIC_DIR / "p14.js", media_type="application/javascript")
 
 
+@app.get("/p15.js")
+def root_p15_js() -> FileResponse:
+    return FileResponse(STATIC_DIR / "p15.js", media_type="application/javascript")
+
+
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict[str, Any]:
     from watchtower.web.llm_explain import health_llm_info
@@ -292,6 +297,184 @@ def get_judge_summary() -> JSONResponse:
     return JSONResponse(status_code=200, content={"markdown": build_judge_summary_markdown()})
 
 
+# Prompt 15: Proof-Grade Rigor Endpoints (Shapley, Conformal, Biometrics, Capabilities, Merkle, Time-Travel, Evasion, Stability)
+@app.post("/api/explain/shapley")
+def post_explain_shapley(payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.rigor_proof import compute_shapley, compute_shapley_for_decision
+
+    decision_id = str(payload.get("decision_id") or "").strip()
+    if decision_id:
+        res = compute_shapley_for_decision(decision_id)
+        if res is None:
+            raise HTTPException(status_code=404, detail=f"Decision '{decision_id}' not found")
+        return JSONResponse(status_code=200, content=res)
+    feats = payload.get("features")
+    if isinstance(feats, dict):
+        verdict = str(payload.get("verdict") or "ALLOW").upper()
+        out = compute_shapley({str(k): float(v) for k, v in feats.items()}, verdict=verdict)
+        return JSONResponse(status_code=200, content=out)
+    raise HTTPException(status_code=400, detail="Provide decision_id or features dict")
+
+
+@app.get("/api/conformal/report")
+def get_conformal_report() -> dict[str, Any]:
+    from watchtower.web.rigor_proof import public_conformal_report
+
+    return public_conformal_report()
+
+
+@app.post("/api/biometrics/enroll")
+def post_biometrics_enroll(payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.biometrics import BiometricsStore
+
+    account = str(payload.get("account") or "").strip()
+    samples = payload.get("samples")
+    if not account:
+        raise HTTPException(status_code=422, detail="account is required")
+    try:
+        res = BiometricsStore().enroll(account, samples if isinstance(samples, list) else [])
+        return JSONResponse(status_code=200, content=res)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/biometrics/verify")
+def post_biometrics_verify(payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.biometrics import BiometricsStore
+
+    account = str(payload.get("account") or "").strip()
+    sample = payload.get("sample")
+    if not account:
+        raise HTTPException(status_code=422, detail="account is required")
+    try:
+        res = BiometricsStore().verify(account, sample)
+        return JSONResponse(status_code=200, content=res)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/capabilities/mint")
+def post_capabilities_mint(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.capabilities import mint_token, summarize_chain
+
+    tok = mint_token(
+        role=str(payload.get("role") or "billing_agent"),
+        datapack=str(payload.get("datapack") or "signals"),
+        access=str(payload.get("access") or "read"),
+        account=str(payload["account"]) if payload.get("account") else None,
+        ttl_s=int(payload.get("ttl_s", 3600)),
+    )
+    return {"token": tok, "capability_chain": summarize_chain(tok)}
+
+
+@app.post("/api/capabilities/attenuate")
+def post_capabilities_attenuate(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.capabilities import attenuate_token, summarize_chain
+
+    tok = str(payload.get("token") or "")
+    added = payload.get("caveats") if isinstance(payload.get("caveats"), dict) else {}
+    if not tok:
+        raise HTTPException(status_code=400, detail="token is required")
+    att = attenuate_token(tok, added)
+    return {"token": att, "capability_chain": summarize_chain(att)}
+
+
+@app.post("/api/capabilities/verify")
+def post_capabilities_verify(payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.capabilities import verify_token
+
+    tok = str(payload.get("token") or "")
+    res = verify_token(
+        tok,
+        role=str(payload.get("role") or "billing_agent"),
+        datapack=str(payload.get("datapack") or "patterns"),
+        access=str(payload.get("access") or "write"),
+        account=str(payload["account"]) if payload.get("account") else None,
+    )
+    code = 200 if res["allowed"] else 403
+    return JSONResponse(status_code=code, content=res)
+
+
+@app.get("/api/ledger/tree-head")
+def get_ledger_tree_head() -> dict[str, Any]:
+    from watchtower.web.ledger_summary import DecisionLedger
+
+    return DecisionLedger().tree_head()
+
+
+@app.post("/api/ledger/proof")
+def post_ledger_proof(payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.ledger_summary import DecisionLedger
+
+    idx = int(payload.get("index", 0))
+    try:
+        return JSONResponse(status_code=200, content=DecisionLedger().inclusion_proof(idx))
+    except IndexError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/ledger/verify-proof")
+def post_ledger_verify_proof(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.ledger_summary import verify_merkle_proof
+
+    return verify_merkle_proof(payload)
+
+
+@app.get("/api/ledger/consistency")
+def get_ledger_consistency(
+    from_size: int | None = Query(default=None, alias="from"),
+    to_size: int | None = Query(default=None, alias="to"),
+) -> dict[str, Any]:
+    from watchtower.web.ledger_summary import DecisionLedger
+
+    return DecisionLedger().consistency_pair(from_size=from_size, to_size=to_size)
+
+
+@app.get("/api/langgraph/history/{thread_id}")
+def get_langgraph_history(thread_id: str) -> dict[str, Any]:
+    from watchtower.web.durable_a2a import DurableHitlStore
+
+    history = DurableHitlStore().get_history(thread_id)
+    if not history:
+        raise HTTPException(status_code=404, detail=f"No checkpoints found for thread '{thread_id}'")
+    return {"thread_id": thread_id, "count": len(history), "checkpoints": history}
+
+
+@app.post("/api/langgraph/fork/{thread_id}")
+def post_langgraph_fork(thread_id: str, payload: dict[str, Any]) -> JSONResponse:
+    from watchtower.web.durable_a2a import DurableHitlStore
+
+    cp_id = str(payload.get("checkpoint_id") or "")
+    patch = payload.get("patch") if isinstance(payload.get("patch"), dict) else {}
+    if not cp_id:
+        raise HTTPException(status_code=400, detail="checkpoint_id is required")
+    try:
+        res = DurableHitlStore().fork_thread(thread_id=thread_id, checkpoint_id=cp_id, patch=patch)
+        return JSONResponse(status_code=200, content=res)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/robustness/evasion")
+def post_robustness_evasion(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.robustness_p15 import find_evasion_frontier
+
+    body = payload or {}
+    feats = body.get("features") if isinstance(body.get("features"), dict) else body
+    return find_evasion_frontier(feats)
+
+
+@app.post("/api/robustness/stability")
+def post_robustness_stability(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.robustness_p15 import compute_verdict_stability
+
+    body = payload or {}
+    feats = body.get("features") if isinstance(body.get("features"), dict) else body
+    return compute_verdict_stability(feats)
+
+
 @app.get("/api/health/deep")
 def get_deep_health() -> dict[str, Any]:
     from watchtower.web.ledger_summary import deep_health_pings
@@ -318,6 +501,16 @@ def post_explain(request: Request, payload: dict[str, Any]) -> JSONResponse:
     ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
     decision_id = str(payload.get("decision_id") or ctx.get("id") or "verdict_live")
     question = str(payload.get("question") or "Explain why this deterministic verdict fired in 2 concise sentences.")
+    try:
+        from watchtower.web.rigor_proof import compute_shapley_for_decision
+
+        shap_res = compute_shapley_for_decision(decision_id) if decision_id and decision_id != "verdict_live" else None
+        if shap_res is not None and shap_res.get("attributions"):
+            top2 = [f"{a['label']} ({a['phi']:+.2f})" for a in shap_res["attributions"][:2]]
+            ctx = {**ctx, "top_shapley_features": top2}
+            ev_list = [*ev_list, f"Top Shapley drivers: {', '.join(top2)}"]
+    except Exception:
+        pass
     try:
         check_ip_rate_limit(client_ip)
         rc = resolve_provider_config()

@@ -50,7 +50,43 @@ class DurableHitlStore:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS hitl_checkpoints (
+                    checkpoint_id TEXT PRIMARY KEY,
+                    thread_id TEXT NOT NULL,
+                    step INTEGER NOT NULL,
+                    node TEXT NOT NULL,
+                    verdict_so_far TEXT NOT NULL,
+                    state_json TEXT NOT NULL,
+                    parent_checkpoint_id TEXT,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
             conn.commit()
+
+    def _record_checkpoint(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        thread_id: str,
+        step: int,
+        node: str,
+        verdict_so_far: str,
+        state: dict[str, Any],
+        parent_checkpoint_id: str | None = None,
+    ) -> str:
+        cp_id = f"cp_{thread_id}_{step}_{uuid.uuid4().hex[:6]}"
+        now = datetime.now(UTC).isoformat()
+        conn.execute(
+            """
+            INSERT INTO hitl_checkpoints(checkpoint_id, thread_id, step, node, verdict_so_far, state_json, parent_checkpoint_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (cp_id, thread_id, step, node, verdict_so_far, json.dumps(state), parent_checkpoint_id, now),
+        )
+        return cp_id
 
     def interrupt_stepup(self, *, account: str, thread_id: str | None = None, state: dict[str, Any] | None = None) -> dict[str, Any]:
         tid = (thread_id or f"thr_{account}_{uuid.uuid4().hex[:8]}")[:250]
@@ -64,14 +100,86 @@ class DurableHitlStore:
                 """,
                 (tid, account, json.dumps(payload), now, now),
             )
+            cp0 = self._record_checkpoint(conn, thread_id=tid, step=1, node="sql_velocity", verdict_so_far="PENDING", state=payload)
+            cp1 = self._record_checkpoint(conn, thread_id=tid, step=2, node="specialist_agents", verdict_so_far="STEP_UP", state=payload, parent_checkpoint_id=cp0)
+            cp2 = self._record_checkpoint(conn, thread_id=tid, step=3, node="hitl_interrupt", verdict_so_far="STEP_UP", state=payload, parent_checkpoint_id=cp1)
             conn.commit()
         return {
             "thread_id": tid,
             "account": account,
             "status": "INTERRUPTED",
             "pending_verdict": "STEP_UP",
+            "latest_checkpoint_id": cp2,
             "state": payload,
             "updated_at": now,
+        }
+
+    def get_history(self, thread_id: str) -> list[dict[str, Any]]:
+        """Return ordered checkpoint snapshots (node, step, verdict_so_far, state)."""
+        with _HITL_LOCK, self._conn() as conn:
+            rows = conn.execute(
+                "SELECT checkpoint_id, thread_id, step, node, verdict_so_far, state_json, parent_checkpoint_id, created_at "
+                "FROM hitl_checkpoints WHERE thread_id=? ORDER BY step ASC, created_at ASC",
+                (thread_id,),
+            ).fetchall()
+        return [
+            {
+                "checkpoint_id": r[0],
+                "thread_id": r[1],
+                "step": int(r[2]),
+                "node": r[3],
+                "verdict_so_far": r[4],
+                "state": json.loads(r[5]),
+                "parent_checkpoint_id": r[6],
+                "created_at": r[7],
+            }
+            for r in rows
+        ]
+
+    def fork_thread(self, *, thread_id: str, checkpoint_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        """Fork state from a chosen checkpoint, apply patch (update_state), and resume on new thread."""
+        history = self.get_history(thread_id)
+        target = next((h for h in history if h["checkpoint_id"] == checkpoint_id), None)
+        if target is None:
+            raise KeyError(f"Checkpoint '{checkpoint_id}' not found on thread '{thread_id}'.")
+        new_tid = f"{thread_id}_fork_{uuid.uuid4().hex[:6]}"
+        merged_state = {**target["state"], **patch, "forked_from_thread": thread_id, "forked_from_checkpoint": checkpoint_id}
+        now = datetime.now(UTC).isoformat()
+        from watchtower.core100x.domain_eval import detect_sim_swap_ato
+
+        res = detect_sim_swap_ato(
+            sim_changed=bool(merged_state.get("sim_changed", True)),
+            vel_5m=int(merged_state.get("vel_5m", 3)),
+            new_device=bool(merged_state.get("new_device", True)),
+        )
+        new_verdict = res["verdict"]
+        with _HITL_LOCK, self._conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO hitl_threads(thread_id, account, status, pending_verdict, final_verdict, reviewer_note, state_json, created_at, updated_at)
+                VALUES (?, ?, 'COMPLETED', ?, ?, ?, ?, ?, ?)
+                """,
+                (new_tid, str(merged_state.get("account") or "unknown"), target["verdict_so_far"], new_verdict, f"forked_from:{checkpoint_id}", json.dumps(merged_state), now, now),
+            )
+            cp_fork = self._record_checkpoint(
+                conn,
+                thread_id=new_tid,
+                step=int(target["step"]) + 1,
+                node="fork_resume",
+                verdict_so_far=new_verdict,
+                state=merged_state,
+                parent_checkpoint_id=checkpoint_id,
+            )
+            conn.commit()
+        return {
+            "source_thread_id": thread_id,
+            "source_checkpoint_id": checkpoint_id,
+            "forked_thread_id": new_tid,
+            "fork_checkpoint_id": cp_fork,
+            "patch": patch,
+            "state": merged_state,
+            "verdict": new_verdict,
+            "score": res["score"],
         }
 
     def get_thread(self, thread_id: str) -> dict[str, Any] | None:

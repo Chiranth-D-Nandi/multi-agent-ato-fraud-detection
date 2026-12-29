@@ -15,7 +15,8 @@ import argparse
 import os
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
+from pydantic import BaseModel, Field
 
 from watchtower.web.agent_lab import find_decision_record
 from watchtower.web.agent_lab import run_agent_test as _run_agent_test
@@ -140,6 +141,52 @@ def explain_takeover_playbook(account: str = "acct_0001") -> str:
         "Explain the deterministic verdict strictly using returned event IDs, SQL counts, and memory IDs. "
         "Never override the verdict."
     )
+
+
+class StepUpConfirmation(BaseModel):
+    confirm_block: bool = Field(description="True to approve BLOCK; False to decline and keep paused.")
+    note: str = Field(default="", description="Optional reviewer rationale.")
+
+
+@mcp.tool()
+async def resolve_step_up(thread_id: str, ctx: Context) -> dict[str, Any]:
+    """Resolve an interrupted STEP_UP thread via MCP 2025-11-25 elicitation."""
+    from watchtower.web.durable_a2a import DurableHitlStore
+
+    store = DurableHitlStore()
+    thr = store.get_thread(thread_id)
+    if thr is None:
+        return {"ok": False, "thread_id": thread_id, "error": f"Unknown thread_id: {thread_id}"}
+    if thr["status"] != "INTERRUPTED":
+        return {"ok": True, "thread_id": thread_id, "status": thr["status"], "final_verdict": thr["final_verdict"]}
+
+    try:
+        elicit_res = await ctx.elicit(
+            message=f"Approve BLOCK for paused STEP_UP thread {thread_id} (account={thr['account']})?",
+            schema=StepUpConfirmation,
+        )
+    except Exception as exc:
+        return {
+            "ok": False,
+            "thread_id": thread_id,
+            "status": "INTERRUPTED",
+            "elicitation_supported": False,
+            "error": str(exc),
+        }
+
+    action = getattr(elicit_res, "action", "decline")
+    data = getattr(elicit_res, "data", None)
+    if action == "accept" and data is not None and bool(getattr(data, "confirm_block", False)):
+        resumed = store.resume(thread_id=thread_id, decision="approve", note=str(getattr(data, "note", "")))
+        return {"ok": True, "elicitation_action": "accept", **resumed}
+    return {
+        "ok": True,
+        "elicitation_action": str(action),
+        "thread_id": thread_id,
+        "account": thr["account"],
+        "status": "INTERRUPTED",
+        "pending_verdict": thr["pending_verdict"],
+    }
 
 
 def main() -> None:

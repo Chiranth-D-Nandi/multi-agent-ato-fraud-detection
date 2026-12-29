@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import os
+import secrets
 import sqlite3
 import threading
 import time
@@ -19,6 +22,67 @@ from watchtower.web.model_router import get_usage_summary, resolve_provider_conf
 _LEDGER_DB = REPO_ROOT / "data" / "decision_ledger.db"
 _LEDGER_LOCK = threading.Lock()
 _HEALTH_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_EPHEMERAL_LEDGER_SECRET = secrets.token_bytes(32)
+
+
+def _ledger_secret() -> bytes:
+    env = os.getenv("LEDGER_SECRET", "").strip()
+    return env.encode("utf-8") if env else _EPHEMERAL_LEDGER_SECRET
+
+
+def merkle_leaf_hash(data: str | bytes) -> str:
+    """RFC 6962/9162 domain-separated leaf hash: SHA256(0x01 || data)."""
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    return hashlib.sha256(b"\x01" + raw).hexdigest()
+
+
+def merkle_node_hash(left_hex: str, right_hex: str) -> str:
+    """RFC 6962/9162 domain-separated internal node hash: SHA256(0x02 || L || R)."""
+    return hashlib.sha256(b"\x02" + bytes.fromhex(left_hex) + bytes.fromhex(right_hex)).hexdigest()
+
+
+def _build_merkle_levels(leaves: list[str]) -> list[list[str]]:
+    if not leaves:
+        return [[hashlib.sha256(b"\x01").hexdigest()]]
+    levels: list[list[str]] = [list(leaves)]
+    cur = list(leaves)
+    while len(cur) > 1:
+        nxt: list[str] = []
+        for i in range(0, len(cur), 2):
+            left = cur[i]
+            right = cur[i + 1] if i + 1 < len(cur) else left
+            nxt.append(merkle_node_hash(left, right))
+        levels.append(nxt)
+        cur = nxt
+    return levels
+
+
+def verify_merkle_proof(proof: dict[str, Any]) -> dict[str, Any]:
+    """Pure verifier for RFC 6962/9162 domain-separated inclusion proof."""
+    try:
+        cur = str(proof["leaf_hash"])
+        expected_root = str(proof["root"])
+        path = list(proof.get("path") or [])
+        tree_size = int(proof["tree_size"])
+        leaf_index = int(proof["leaf_index"])
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"valid": False, "error": f"Malformed proof: {exc}"}
+    if tree_size <= 0 or leaf_index < 0 or leaf_index >= tree_size:
+        return {"valid": False, "error": "leaf_index out of bounds for tree_size"}
+    steps: list[dict[str, str]] = []
+    for step in path:
+        side = str(step.get("side"))
+        sib = str(step.get("hash"))
+        nxt = merkle_node_hash(sib, cur) if side == "left" else merkle_node_hash(cur, sib)
+        steps.append({"side": side, "sibling": sib[:14], "result": nxt[:14]})
+        cur = nxt
+    ok = hmac.compare_digest(cur, expected_root)
+    return {
+        "valid": ok,
+        "recomputed_root": cur,
+        "expected_root": expected_root,
+        "steps": steps,
+    }
 
 
 def compute_brier_and_calibration(pairs: list[tuple[float, int]], n_bins: int = 5) -> dict[str, Any]:
@@ -83,6 +147,16 @@ class DecisionLedger:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS ledger_sth_snapshots (
+                    size INTEGER PRIMARY KEY,
+                    root TEXT NOT NULL,
+                    ts TEXT NOT NULL,
+                    sig TEXT NOT NULL
+                )
+                """
+            )
             conn.commit()
 
     @staticmethod
@@ -117,6 +191,82 @@ class DecisionLedger:
                 return {"height": len(rows), "ok": False, "first_broken": int(idx), "head_hash": rows[-1][6]}
             expected_prev = entry_hash
         return {"height": len(rows), "ok": True, "first_broken": None, "head_hash": expected_prev}
+
+    def _entry_hashes(self) -> list[str]:
+        with _LEDGER_LOCK, sqlite3.connect(str(self.db_path), check_same_thread=False) as conn:
+            rows = conn.execute("SELECT entry_hash FROM ledger_chain ORDER BY idx ASC").fetchall()
+        return [str(r[0]) for r in rows]
+
+    @staticmethod
+    def _sign_head(size: int, root: str, ts: str) -> str:
+        msg = f"{size}|{root}|{ts}".encode()
+        return hmac.new(_ledger_secret(), msg, hashlib.sha256).hexdigest()
+
+    def tree_head(self) -> dict[str, Any]:
+        """Return HMAC-signed Merkle tree head (RFC 6962/9162 domain separation)."""
+        entries = self._entry_hashes()
+        leaves = [merkle_leaf_hash(eh) for eh in entries]
+        levels = _build_merkle_levels(leaves)
+        root = levels[-1][0]
+        size = len(entries)
+        ts = datetime.now(UTC).isoformat()
+        sig = self._sign_head(size, root, ts)
+        if size > 0 and size % 100 == 0:
+            with _LEDGER_LOCK, sqlite3.connect(str(self.db_path), check_same_thread=False) as conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO ledger_sth_snapshots(size, root, ts, sig) VALUES (?, ?, ?, ?)",
+                    (size, root, ts, sig),
+                )
+                conn.commit()
+        return {"size": size, "root": root, "ts": ts, "sig": sig, "domain_separation": {"leaf": "0x01", "node": "0x02"}}
+
+    def inclusion_proof(self, index: int) -> dict[str, Any]:
+        """Build O(log N) Merkle inclusion proof for 0-based leaf index."""
+        entries = self._entry_hashes()
+        size = len(entries)
+        if size == 0 or index < 0 or index >= size:
+            raise IndexError(f"Leaf index {index} out of bounds for tree size {size}.")
+        leaves = [merkle_leaf_hash(eh) for eh in entries]
+        levels = _build_merkle_levels(leaves)
+        path: list[dict[str, str]] = []
+        pos = index
+        for lvl in levels[:-1]:
+            if pos % 2 == 0:
+                sib_idx = pos + 1 if pos + 1 < len(lvl) else pos
+                path.append({"side": "right", "hash": lvl[sib_idx]})
+            else:
+                sib_idx = pos - 1
+                path.append({"side": "left", "hash": lvl[sib_idx]})
+            pos //= 2
+        root = levels[-1][0]
+        ts = datetime.now(UTC).isoformat()
+        sig = self._sign_head(size, root, ts)
+        return {
+            "leaf_index": index,
+            "leaf_hash": leaves[index],
+            "entry_hash": entries[index],
+            "path": path,
+            "tree_size": size,
+            "root": root,
+            "ts": ts,
+            "sig": sig,
+        }
+
+    def consistency_pair(self, from_size: int | None = None, to_size: int | None = None) -> dict[str, Any]:
+        """Return STH snapshot pair for history-rewrite consistency auditing."""
+        head = self.tree_head()
+        with _LEDGER_LOCK, sqlite3.connect(str(self.db_path), check_same_thread=False) as conn:
+            snaps = [
+                {"size": int(r[0]), "root": r[1], "ts": r[2], "sig": r[3]}
+                for r in conn.execute("SELECT size, root, ts, sig FROM ledger_sth_snapshots ORDER BY size ASC").fetchall()
+            ]
+        return {
+            "from_size": from_size,
+            "to_size": to_size if to_size is not None else head["size"],
+            "current_head": head,
+            "snapshots": snaps,
+            "snapshot_interval": 100,
+        }
 
 
 def deep_health_pings() -> dict[str, Any]:
