@@ -1146,6 +1146,9 @@ body.director .verdict-word { font-size: 2.1rem; }
   .tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; gap: 0.16rem; }
   .tab { white-space: nowrap; padding: 0.3rem 0.44rem; font-size: 0.78rem; }
   main { padding: 0.7rem 4% 1.6rem 4%; }
+  .console-shell, .stage-panel, .verdict-panel, .rail-panel { min-width: 0; max-width: 100%; overflow-x: hidden; }
+  .stage-head { flex-wrap: wrap; gap: 0.4rem; }
+  .whatif-grid { grid-template-columns: 1fr; }
   .stage-svg-wrap { display: none; }
   .mobile-agent-list { display: flex; }
   .clients-strip { grid-template-columns: 1fr; }
