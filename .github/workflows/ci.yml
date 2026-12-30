@@ -84,3 +84,28 @@ jobs:
 
       - name: Lighthouse CI
         run: npx --yes @lhci/cli@0.14 autorun
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test Docker Compose stack
+        run: |
+          t0=$(date +%s)
+          docker compose up -d --build
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8000/api/health > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8000/api/health
+          curl -sf -X POST http://127.0.0.1:8000/api/live/attack/sim_swap | head -c 400
+          t1=$(date +%s)
+          echo ""
+          echo "COLD_TO_FIRST_VERDICT_SECONDS=$((t1 - t0))"
+          docker compose down -v

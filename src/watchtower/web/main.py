@@ -68,6 +68,11 @@ def root_p15_js() -> FileResponse:
     return FileResponse(STATIC_DIR / "p15.js", media_type="application/javascript")
 
 
+@app.get("/overdrive.js")
+def root_overdrive_js() -> FileResponse:
+    return FileResponse(STATIC_DIR / "overdrive.js", media_type="application/javascript")
+
+
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict[str, Any]:
     from watchtower.web.llm_explain import health_llm_info
@@ -473,6 +478,115 @@ def post_robustness_stability(payload: dict[str, Any] | None = None) -> dict[str
     body = payload or {}
     feats = body.get("features") if isinstance(body.get("features"), dict) else body
     return compute_verdict_stability(feats)
+
+
+# ContextCon Grand-Prize Overdrive Endpoints (B1-B9 & Phase C)
+@app.get("/api/overdrive/scenarios")
+def get_overdrive_scenarios() -> dict[str, Any]:
+    from watchtower.web.overdrive import run_overdrive_scenarios
+
+    items = run_overdrive_scenarios()
+    return {"count": len(items), "all_passed": all(i["passed"] for i in items), "scenarios": items}
+
+
+@app.post("/api/overdrive/scan-fields")
+def post_overdrive_scan_fields(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.overdrive import scan_event_free_text_fields
+
+    return scan_event_free_text_fields(payload, use_llm_guard=bool(payload.get("use_llm_guard", False)))
+
+
+@app.post("/api/decisions/{decision_id}/sar")
+def post_decision_sar(decision_id: str, payload: dict[str, Any] | None = None) -> JSONResponse:
+    from watchtower.web.agent_lab import find_decision_record
+    from watchtower.web.model_router import RouterConfigError, RouterUpstreamError
+    from watchtower.web.overdrive import generate_sar_dossier
+
+    body = payload or {}
+    bundle = find_decision_record(decision_id) or body.get("bundle") or body
+    if not isinstance(bundle, dict) or not bundle:
+        bundle = {"decision_id": decision_id, "verdict": "BLOCK", "amount": 0.0, "evidence_event_ids": []}
+    try:
+        res = generate_sar_dossier(decision_id, bundle)
+        return JSONResponse(status_code=200, content=res)
+    except (RouterConfigError, RouterUpstreamError) as exc:
+        return JSONResponse(status_code=502, content={"error": str(exc), "decision_id": decision_id})
+
+
+@app.get("/api/shadow/candidates")
+def get_shadow_candidates() -> dict[str, Any]:
+    from watchtower.web.overdrive import ShadowPromotionStore
+
+    items = ShadowPromotionStore().list_all()
+    return {"count": len(items), "candidates": items}
+
+
+@app.post("/api/shadow/candidates")
+def post_shadow_register(payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.overdrive import ShadowPromotionStore
+
+    cid = str(payload.get("candidate_id") or "").strip()
+    name = str(payload.get("name") or cid).strip()
+    if not cid:
+        raise HTTPException(status_code=422, detail="candidate_id is required")
+    return ShadowPromotionStore().register(cid, name)
+
+
+@app.post("/api/shadow/candidates/{candidate_id}/eval")
+def post_shadow_eval(candidate_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    from watchtower.web.overdrive import ShadowPromotionStore
+
+    try:
+        return ShadowPromotionStore().record_eval(
+            candidate_id,
+            predicted_fraud=bool(payload.get("predicted_fraud", True)),
+            actual_fraud=bool(payload.get("actual_fraud", True)),
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/shadow/candidates/{candidate_id}/promote")
+def post_shadow_promote(candidate_id: str) -> JSONResponse:
+    from watchtower.web.overdrive import ShadowPromotionError, ShadowPromotionStore
+
+    try:
+        res = ShadowPromotionStore().promote(candidate_id)
+        return JSONResponse(status_code=200, content=res)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ShadowPromotionError as exc:
+        return JSONResponse(status_code=409, content={"error": str(exc), "counters": exc.counters})
+
+
+@app.get("/api/benchmark/time-to-detect")
+def get_time_to_detect() -> dict[str, Any]:
+    from watchtower.web.overdrive import compute_time_to_detect
+
+    return compute_time_to_detect()
+
+
+@app.post("/api/decisions/{decision_id}/expected-loss")
+def post_decision_expected_loss(decision_id: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from watchtower.web.overdrive import compute_expected_loss
+
+    body = payload or {}
+    return compute_expected_loss(
+        decision_id=decision_id,
+        amount=float(body.get("amount", 2500.0)),
+        score=float(body.get("score", 0.9)),
+    )
+
+
+@app.get("/api/benchmark/evalue")
+def get_benchmark_evalue(
+    full_hits: int = Query(default=30, ge=0),
+    baseline_hits: int = Query(default=25, ge=0),
+    n_trials: int = Query(default=30, ge=1),
+) -> dict[str, Any]:
+    from watchtower.web.overdrive import compute_sequential_evalue
+
+    return compute_sequential_evalue(full_hits=full_hits, baseline_hits=baseline_hits, n_trials=n_trials)
 
 
 @app.get("/api/health/deep")

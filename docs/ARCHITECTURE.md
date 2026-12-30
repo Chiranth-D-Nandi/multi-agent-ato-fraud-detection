@@ -42,3 +42,9 @@ Source of truth: `out/perf/load_smoke.json` (reproduce with `PYTHONPATH=src pyth
 | **Ingest** | `50000` synthetic events (insert + index) | `3.654` | `13682.4` events/sec |
 | **Adjudicate** | `2000` contiguous Arm C events (`partial: true`) | `1.88` | `1063.6` decisions/sec |
 | **Memory Search** | `1000` calls (200 indexed memories, warm cache) |: | avg `5.077` ms / p95 `6.835` ms |
+
+## Durable HITL Thread Persistence (`DurableHitlStore`)
+- **Mechanism:** Interrupted `STEP_UP` workflows persist to a custom SQLite saver (`src/watchtower/web/durable_a2a.py`, default `data/hitl_checkpoints.db`) with two tables: `hitl_threads` (current thread status, `pending_verdict`, `final_verdict`, `reviewer_note`, serialized `state_json`) and `hitl_checkpoints` (ordered step snapshots: `sql_velocity` → `specialist_agents` → `hitl_interrupt` → optional `fork_resume`).
+- **`thread_id` scheme:** Caller-supplied `thread_id` (capped to 250 chars) or generated `thr_{account}_{8-hex}`.
+- **Restart & Time-Travel Semantics:** Every `interrupt_stepup`, `resume`, and `fork_thread` commits durably to SQLite. A fresh `DurableHitlStore` instance after process restart resumes paused threads identically (`test_durable_hitl_survives_restart`) and forks from any prior `checkpoint_id` via `POST /api/langgraph/fork/{thread_id}` without mutating the source thread.
+- **Generator truth:** `generate(seed=7).n_events == 2000` events per seed (deterministic synthetic stream).

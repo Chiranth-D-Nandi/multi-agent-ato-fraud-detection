@@ -20,6 +20,13 @@ from typing import Any
 
 DEVICE_DEGREE_CAP = int(os.getenv("RING_DEVICE_DEGREE_CAP", "25"))
 GEO_DEGREE_CAP = int(os.getenv("RING_GEO_DEGREE_CAP", "200"))
+BENEFICIARY_DEGREE_CAP = int(os.getenv("RING_BENEFICIARY_DEGREE_CAP", "50"))
+LINK_WEIGHTS: dict[str, float] = {
+    "beneficiary": 1.0,  # hard link (shared payout destination)
+    "sim": 0.95,         # hard link (shared SIM / phone)
+    "device": 0.55,      # soft link (shared handset/browser)
+    "geo": 0.25,         # soft link (coarse city/IP)
+}
 TRUST_RANK: dict[str, int] = {"operator": 3, "agent_signal": 2, "user_claim": 1}
 UNTRUSTED_TTL_HOURS = float(os.getenv("UNTRUSTED_CLAIM_TTL_HOURS", "24"))
 CONFIDENCE_EPSILON = 0.05
@@ -75,6 +82,9 @@ def detect_rings(
         sim = ev.get("sim") or ev.get("sim_id") or ev.get("phone")
         if sim:
             id_to_accounts.setdefault(("sim", str(sim)), set()).add(acct)
+        ben = ev.get("beneficiary") or ev.get("beneficiary_id")
+        if ben:
+            id_to_accounts.setdefault(("beneficiary", str(ben)), set()).add(acct)
         geo = ev.get("geo")
         if geo:
             id_to_accounts.setdefault(("geo", str(geo)), set()).add(acct)
@@ -84,7 +94,14 @@ def detect_rings(
     qualifying_links: list[tuple[str, str, set[str]]] = []
 
     for (id_type, id_val), accts in id_to_accounts.items():
-        cap = device_cap if id_type == "device" else (geo_cap if id_type == "geo" else 1000)
+        if id_type == "device":
+            cap = device_cap
+        elif id_type == "geo":
+            cap = geo_cap
+        elif id_type == "beneficiary":
+            cap = BENEFICIARY_DEGREE_CAP
+        else:
+            cap = 1000
         if len(accts) > cap:
             excluded_supernodes.append({"type": id_type, "id": id_val, "degree": len(accts), "cap": cap})
             continue
@@ -109,14 +126,15 @@ def detect_rings(
         for t, v, l_accts in qualifying_links:
             if l_accts & accts:
                 link_types.add(t)
-                shared_ids.append({"type": t, "id": v})
-                if t == "sim" and len(l_accts & accts) >= min_accounts:
+                shared_ids.append({"type": t, "id": v, "weight": LINK_WEIGHTS.get(t, 0.3)})
+                if t in ("sim", "beneficiary") and len(l_accts & accts) >= min_accounts:
                     has_hard_link = True
         qualifies = len(accts) >= min_accounts and (len(link_types) >= 2 or has_hard_link)
         if not qualifies:
             continue
         all_ts = [t for a in accts for t in account_meta.get(a, [])]
         burst_s = round((max(all_ts) - min(all_ts)).total_seconds(), 1) if len(all_ts) >= 2 else 0.0
+        weighted_score = round(sum(LINK_WEIGHTS.get(t, 0.3) for t in link_types), 3)
         rings.append(
             {
                 "ring_id": f"ring_{idx + 1:03d}",
@@ -124,6 +142,8 @@ def detect_rings(
                 "accounts": sorted(accts),
                 "link_types": sorted(link_types),
                 "hard_link_supernode": has_hard_link,
+                "weighted_link_score": weighted_score,
+                "link_weights": {t: LINK_WEIGHTS.get(t, 0.3) for t in sorted(link_types)},
                 "shared_identifiers": shared_ids[:10],
                 "burst_window_s": burst_s,
                 "signal": "DEVICE_RING",

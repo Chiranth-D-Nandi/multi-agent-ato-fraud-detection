@@ -92,6 +92,35 @@ class DeviceAgent:
             geos = {r.get("geo") for r in rows if r.get("geo")}
             # Check if account already has another anomalous channel signal (avoids benign travel FP)
             prior_channels = {s["agent"] for s in ctx.active_signals_by_account.get(aid, [])}
+            # Phase B2: Haversine impossible travel (> 900 km/h between consecutive geo events)
+            if len(rows) >= 2:
+                from watchtower.web.overdrive import compute_impossible_travel
+
+                prev_row = rows[-2] if rows[-1].get("event_id") == event.get("event_id") else rows[-1]
+                it = compute_impossible_travel(prev_row, event)
+                if it.get("flagged"):
+                    eids = [event["event_id"]]
+                    text = format_signal_text(
+                        kind="IMPOSSIBLE_TRAVEL",
+                        account_id=aid,
+                        human_fact=(
+                            f"impossible travel {it['from_geo']}->{it['to_geo']} "
+                            f"({it['distance_km']} km at {it['speed_kmh']} km/h > {it['threshold_kmh']} km/h)"
+                        ),
+                        event_ids=eids,
+                        window=f"{geo_win}m",
+                    )
+                    signals.append(
+                        Signal(
+                            kind="IMPOSSIBLE_TRAVEL",
+                            text=text,
+                            event_ids=eids,
+                            ts=ts,
+                            agent=self.name,
+                            account_id=aid,
+                            window=f"{geo_win}m",
+                        )
+                    )
             if len(geos) > 1 or prior_channels:
                 eids = [event["event_id"]]
                 text = format_signal_text(
