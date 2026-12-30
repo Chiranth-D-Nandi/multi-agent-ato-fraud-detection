@@ -373,7 +373,11 @@ def generate_sar_dossier(decision_id: str, bundle: dict[str, Any]) -> dict[str, 
         if settings.meko_mode == "cloud" and os.getenv("MEKO_API_KEY", "").strip():
             from watchtower.adapters.cloud_meko import CloudMekoAdapter
 
-            adapter = CloudMekoAdapter(settings)
+            adapter = CloudMekoAdapter(
+                mcp_url=settings.meko_mcp_url,
+                rest_url=settings.meko_rest_url,
+                api_key=os.getenv("MEKO_API_KEY", "").strip(),
+            )
             dp_id = os.getenv("MEKO_DATAPACK_PATTERNS_ID", "").strip() or "patterns"
             art_id = adapter.artifact_put(
                 datapack_id=dp_id,
@@ -530,7 +534,7 @@ def compute_time_to_detect(bench_path: Path | None = None, *, n_seeds: int = 10)
     """Compute per-arm detection-step distribution & monotonic CDF directly from real seeded streams."""
     from watchtower.core100x.domain_eval import generate_synthetic_ato_stream
 
-    # Disjoint measurement seeds (2000..2000+n_seeds-1) — never hardcoded step arrays
+    # Disjoint measurement seeds (2000..2000+n_seeds-1): never hardcoded step arrays
     arms_steps: dict[str, list[int]] = {"full": [], "vector": [], "stateless": []}
     total_attacks = 0
 
