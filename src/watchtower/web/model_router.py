@@ -47,6 +47,7 @@ MAX_TOKENS_BY_TASK: dict[str, int] = {
     "agent_turn": 180,
     "crew_task": 300,
     "investigator_reason": 300,
+    "sar_draft": 900,
     "langgraph_explain": 220,
     "cross_exam_a": 220,
     "cross_exam_b": 220,
@@ -124,7 +125,7 @@ def resolve_provider_config() -> dict[str, Any]:
 
 def select_model_chain(task: str) -> list[str]:
     m = current_routing_table()
-    if task in ("investigator_reason", "langgraph_explain", "cross_exam_a"):
+    if task in ("investigator_reason", "langgraph_explain", "cross_exam_a", "sar_draft"):
         return [m["reason"], m["vision"], m["fast"]]
     if task in ("second_opinion", "vision", "cross_exam_b"):
         return [m["vision"], m["reason"], m["fast"]]

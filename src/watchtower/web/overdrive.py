@@ -317,7 +317,7 @@ def generate_sar_dossier(decision_id: str, bundle: dict[str, Any]) -> dict[str, 
     )
 
     try:
-        res = routed_chat_completion(task="investigator_reason", system=sys_prompt, user=user_prompt, temperature=0.0)
+        res = routed_chat_completion(task="sar_draft", system=sys_prompt, user=user_prompt, temperature=0.0)
     except (RouterConfigError, RouterUpstreamError):
         raise
 
