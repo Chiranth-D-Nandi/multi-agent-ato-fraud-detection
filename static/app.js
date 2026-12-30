@@ -276,9 +276,9 @@
     const strip = document.getElementById("clients-strip");
     if (!strip) return;
     const rows = [
-      { fw: "langgraph", name: "Claude Code", role: "Login · LangGraph", agent: "login_agent" },
-      { fw: "autogen", name: "Cursor", role: "Device · AutoGen", agent: "device_agent" },
-      { fw: "crewai", name: "Watchtower", role: "Lead · CrewAI", agent: "lead_investigator" },
+      { fw: "langgraph", name: "Login MCP Client", role: "LangGraph · Groq", agent: "login_agent" },
+      { fw: "autogen", name: "Device MCP Client", role: "AutoGen · Groq", agent: "device_agent" },
+      { fw: "crewai", name: "Lead MCP Client", role: "CrewAI · Groq", agent: "lead_investigator" },
     ];
     strip.innerHTML = "";
     rows.forEach((r) => {
