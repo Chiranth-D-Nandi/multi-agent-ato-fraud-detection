@@ -49,9 +49,9 @@ MAX_TOKENS_BY_TASK: dict[str, int] = {
     "investigator_reason": 300,
     "sar_draft": 900,
     "langgraph_explain": 220,
-    "cross_exam_a": 220,
-    "cross_exam_b": 220,
-    "cross_exam_judge": 220,
+    "cross_exam_a": 1200,
+    "cross_exam_b": 1200,
+    "cross_exam_judge": 1200,
     "second_opinion": 220,
     "prompt_guard": 32,
 }
@@ -359,7 +359,8 @@ def routed_chat_completion(
             usage = data.get("usage") or {}
             t_in = int(usage.get("prompt_tokens", 0))
             t_out = int(usage.get("completion_tokens", 0))
-            content = str(data["choices"][0]["message"]["content"])
+            msg = data["choices"][0]["message"]
+            content = str(msg.get("content") or msg.get("reasoning_content") or "")
             latency_ms = round((time.perf_counter() - t0) * 1000, 2)
             record_usage(model=model_id, task=task, tokens_in=t_in, tokens_out=t_out)
             try:

@@ -17,6 +17,7 @@ ATO Watchdog 100x extends the baseline ATO Watchtower multi-agent fraud control 
 - **p-value (full vs stateless):** `0.0` (`< 0.05`)
 - **p-value (full vs vector):** `1.8e-07` (`< 0.05`)
 - **CI significance gate:** `PASS`
+- **Methodology disclosure:** Full arm executed end-to-end on seeded streams; Stateless = velocity rule; Vector = calibrated stochastic baseline; latency/cost are modeled per-arm constants (live latency measured separately in load smoke).
 
 | Arm | Detection Mean | 95% Bootstrap CI | FP Mean | p95 Latency (ms) | Mean Cost (USD) |
 |---|---:|---:|---:|---:|---:|

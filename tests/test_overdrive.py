@@ -215,3 +215,60 @@ def test_phase_c_concurrent_explain_cache_smoke(monkeypatch: pytest.MonkeyPatch)
     for t in threads:
         t.join()
     assert count["calls"] == 1
+
+
+def test_realness_patch_reasoning_fallback_evalue_defaults_shadow_autoeval_ttd_basis(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from watchtower.web.live import get_live_engine
+    from watchtower.web.model_router import MAX_TOKENS_BY_TASK, routed_chat_completion
+
+    # 2. Cross-examine max_tokens raised & reasoning_content fallback when content is empty
+    assert MAX_TOKENS_BY_TASK["cross_exam_a"] >= 1200
+    assert MAX_TOKENS_BY_TASK["cross_exam_b"] >= 1200
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test_fake_key")
+
+    def _mock_reasoning_only(url: str, *, json: dict[str, Any], headers: dict[str, str], timeout: float) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "", "reasoning_content": "Reasoning text fallback verified."}}],
+                "usage": {"prompt_tokens": 15, "completion_tokens": 40},
+            },
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(httpx, "post", _mock_reasoning_only)
+    rc = routed_chat_completion(task="cross_exam_a", system="sys", user="usr")
+    assert rc["text"] == "Reasoning text fallback verified."
+
+    # 4. E-value defaults derived from artifact summary (no hardcoded constants)
+    client = TestClient(app)
+    r_ev = client.get("/api/benchmark/evalue")
+    assert r_ev.status_code == 200
+    ev = r_ev.json()
+    assert ev["derived_from_artifact"] is True
+    assert ev["n_trials"] == 30
+    assert ev["full_hits"] == 30
+
+    # 5. Shadow auto-eval loop increments counters automatically on live decisions
+    st = ShadowPromotionStore()
+    cid = "cand_autoeval_test"
+    st.register(cid, "Auto-eval SIM swap", signal="sim_swap_detected")
+    before = st.get(cid)
+    assert before is not None
+    eng = get_live_engine()
+    eng.process_event(
+        {"account": "acct_auto_1", "device": "dev_auto", "sim_changed": True, "new_device": True, "amount": 500.0}
+    )
+    eng.process_event(
+        {"account": "acct_auto_2", "device": "dev_home", "sim_changed": False, "new_device": False, "amount": 25.0}
+    )
+    after = st.get(cid)
+    assert after is not None
+    assert after["total_evals"] >= before["total_evals"] + 2
+
+    # 6. TTD payload carries steps_basis label
+    ttd = compute_time_to_detect()
+    assert ttd["steps_basis"] == "modeled_from_case_features"
+

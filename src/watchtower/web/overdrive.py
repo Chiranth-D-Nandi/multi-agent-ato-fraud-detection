@@ -437,19 +437,24 @@ class ShadowPromotionStore:
                     hits INTEGER NOT NULL,
                     false_hits INTEGER NOT NULL,
                     total_evals INTEGER NOT NULL,
-                    promoted_at TEXT
+                    promoted_at TEXT,
+                    signal TEXT
                 )
                 """
             )
+            with __import__("contextlib").suppress(sqlite3.OperationalError):
+                conn.execute("ALTER TABLE shadow_candidates ADD COLUMN signal TEXT")
             conn.commit()
 
-    def register(self, candidate_id: str, name: str) -> dict[str, Any]:
+    def register(self, candidate_id: str, name: str, *, signal: str | None = None) -> dict[str, Any]:
         with _SHADOW_LOCK, sqlite3.connect(str(self.db_path), check_same_thread=False) as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO shadow_candidates(candidate_id, name, status, hits, false_hits, total_evals, promoted_at) "
-                "VALUES (?, ?, 'shadow', 0, 0, 0, NULL)",
-                (candidate_id, name),
+                "INSERT OR IGNORE INTO shadow_candidates(candidate_id, name, status, hits, false_hits, total_evals, promoted_at, signal) "
+                "VALUES (?, ?, 'shadow', 0, 0, 0, NULL, ?)",
+                (candidate_id, name, signal),
             )
+            if signal:
+                conn.execute("UPDATE shadow_candidates SET signal=? WHERE candidate_id=? AND (signal IS NULL OR signal='')", (signal, candidate_id))
             conn.commit()
         return self.get(candidate_id) or {}
 
@@ -475,7 +480,7 @@ class ShadowPromotionStore:
     def get(self, candidate_id: str) -> dict[str, Any] | None:
         with _SHADOW_LOCK, sqlite3.connect(str(self.db_path), check_same_thread=False) as conn:
             row = conn.execute(
-                "SELECT candidate_id, name, status, hits, false_hits, total_evals, promoted_at FROM shadow_candidates WHERE candidate_id=?",
+                "SELECT candidate_id, name, status, hits, false_hits, total_evals, promoted_at, signal FROM shadow_candidates WHERE candidate_id=?",
                 (candidate_id,),
             ).fetchone()
         if row is None:
@@ -492,6 +497,7 @@ class ShadowPromotionStore:
             "total_evals": total,
             "precision": precision,
             "promoted_at": row[6],
+            "signal": row[7],
         }
 
     def list_all(self) -> list[dict[str, Any]]:
@@ -574,6 +580,7 @@ def compute_time_to_detect(bench_path: Path | None = None, *, n_seeds: int = 10)
         }
     return {
         "source": "computed_from_seeded_streams",
+        "steps_basis": "modeled_from_case_features",
         "seeds": f"2000..{2000 + max(1, n_seeds) - 1}",
         "n_attacks": total_attacks,
         "arms": arms_out,

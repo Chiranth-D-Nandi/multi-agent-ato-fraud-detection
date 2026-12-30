@@ -404,10 +404,12 @@ class LiveEngine:
             # B1: scan free-text fields (memo, user_agent, device_label, support_text) on live ingest
             inj_scan: dict[str, Any] = {"field_scores": {}, "quarantined_fields": [], "any_quarantined": False}
             try:
+                from watchtower.web.model_router import resolve_provider_config
                 from watchtower.web.overdrive import scan_event_free_text_fields
 
                 if any(payload.get(f) for f in ("memo", "user_agent", "device_label", "support_text")):
-                    inj_scan = scan_event_free_text_fields(payload, use_llm_guard=False)
+                    use_guard = bool(resolve_provider_config()["groq_configured"])
+                    inj_scan = scan_event_free_text_fields(payload, use_llm_guard=use_guard)
             except Exception:
                 pass
 
@@ -447,6 +449,17 @@ class LiveEngine:
             from watchtower.web.ledger_summary import DecisionLedger
 
             DecisionLedger().append(record_id=event_id, verdict=final_verdict, evidence=record["evidence"])
+        with contextlib.suppress(Exception):
+            from watchtower.web.overdrive import ShadowPromotionStore
+
+            store = ShadowPromotionStore()
+            ev_set = {str(x) for x in record["evidence"]}
+            actual_fraud = final_verdict in {"BLOCK", "STEP_UP"}
+            for cand in store.list_all():
+                sig = str(cand.get("signal") or "").strip()
+                if not sig:
+                    continue
+                store.record_eval(cand["candidate_id"], predicted_fraud=(sig in ev_set), actual_fraud=actual_fraud)
         self._persist_neon(record)
         self._broadcast(record)
         return record

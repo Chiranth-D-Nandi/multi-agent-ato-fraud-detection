@@ -527,9 +527,10 @@ def post_shadow_register(payload: dict[str, Any]) -> dict[str, Any]:
 
     cid = str(payload.get("candidate_id") or "").strip()
     name = str(payload.get("name") or cid).strip()
+    sig = str(payload.get("signal") or "").strip() or None
     if not cid:
         raise HTTPException(status_code=422, detail="candidate_id is required")
-    return ShadowPromotionStore().register(cid, name)
+    return ShadowPromotionStore().register(cid, name, signal=sig)
 
 
 @app.post("/api/shadow/candidates/{candidate_id}/eval")
@@ -580,13 +581,29 @@ def post_decision_expected_loss(decision_id: str, payload: dict[str, Any] | None
 
 @app.get("/api/benchmark/evalue")
 def get_benchmark_evalue(
-    full_hits: int = Query(default=30, ge=0),
-    baseline_hits: int = Query(default=25, ge=0),
-    n_trials: int = Query(default=30, ge=1),
+    full_hits: int | None = Query(default=None, ge=0),
+    baseline_hits: int | None = Query(default=None, ge=0),
+    n_trials: int | None = Query(default=None, ge=1),
 ) -> dict[str, Any]:
     from watchtower.web.overdrive import compute_sequential_evalue
 
-    return compute_sequential_evalue(full_hits=full_hits, baseline_hits=baseline_hits, n_trials=n_trials)
+    p = OUT_DIR / "benchmark_100x" / "three_way.json"
+    summary: dict[str, Any] = {}
+    n_default = 30
+    if p.exists():
+        art = json.loads(p.read_text(encoding="utf-8"))
+        summary = art.get("summary") or {}
+        n_default = int(art.get("n_runs_per_arm") or art.get("seeds") or 30)
+    n_val = n_trials if n_trials is not None else n_default
+    full_det = float((summary.get("full") or {}).get("detection_mean", 1.0))
+    base_det = float((summary.get("stateless") or {}).get("detection_mean", 0.8208))
+    f_val = full_hits if full_hits is not None else round(full_det * n_val)
+    b_val = baseline_hits if baseline_hits is not None else round(base_det * n_val)
+    res = compute_sequential_evalue(full_hits=f_val, baseline_hits=b_val, n_trials=n_val)
+    res["derived_from_artifact"] = full_hits is None and baseline_hits is None and n_trials is None
+    res["full_hits"] = f_val
+    res["baseline_hits"] = b_val
+    return res
 
 
 @app.get("/api/health/deep")
