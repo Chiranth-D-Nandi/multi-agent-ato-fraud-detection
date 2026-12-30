@@ -40,8 +40,15 @@
       const r = await fetch(`${API_BASE}/api/graph/case/${encodeURIComponent(account || "acct_0001")}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const g = await r.json();
-      const nodes = g.nodes || [];
+      const rawNodes = g.nodes || [];
       const edges = g.edges || [];
+      // Cap memory nodes to 8 with a single "+N more" summary node
+      const memNodes = rawNodes.filter((n) => n.type === "memory");
+      const otherNodes = rawNodes.filter((n) => n.type !== "memory");
+      let nodes = [...otherNodes, ...memNodes.slice(0, 8)];
+      if (memNodes.length > 8) {
+        nodes.push({ id: "mem:__more__", type: "memory", label: `+${memNodes.length - 8} more`, col: 3, records: memNodes.slice(8) });
+      }
       const byCol = {};
       nodes.forEach((n) => {
         const c = n.col || 0;
@@ -62,6 +69,7 @@
       svg.setAttribute("role", "group");
       svg.setAttribute("aria-label", `Attack-chain graph for ${g.account}`);
 
+      const ringEdges = edges.filter((e) => /ring|beneficiary|sim/i.test(String(e.type || "") + String(e.evidence || "")));
       edges.slice(0, 60).forEach((e) => {
         const a = coords[e.source];
         const b = coords[e.target];
@@ -71,18 +79,33 @@
         ln.setAttribute("y1", String(a.y));
         ln.setAttribute("x2", String(b.x - 50));
         ln.setAttribute("y2", String(b.y));
-        ln.setAttribute("class", "cg-edge");
+        const isRing = /ring|beneficiary|sim/i.test(String(e.type || "") + String(e.evidence || ""));
+        ln.setAttribute("class", isRing ? "cg-edge-ring" : "cg-edge");
         const title = document.createElementNS(ns, "title");
         title.textContent = `${e.type}: ${e.evidence}`;
         ln.appendChild(title);
         svg.appendChild(ln);
       });
 
+      function shortLabel(n) {
+        const raw = String(n.label || "");
+        if (n.type === "decision") {
+          const vMatch = raw.match(/BLOCK|STEP_UP|ALLOW|QUARANTINED/i);
+          const vWord = vMatch ? vMatch[0].toUpperCase() : "DEC";
+          const tail = raw.replace(/[^a-zA-Z0-9]/g, "").slice(-4);
+          return `${vWord} · ..${tail}`;
+        }
+        return raw.length > 14 ? `${raw.slice(0, 12)}..` : raw;
+      }
+
       nodes.slice(0, 30).forEach((n) => {
         const c = coords[n.id];
         const grp = document.createElementNS(ns, "g");
         grp.style.cursor = "pointer";
         grp.addEventListener("click", () => showDrawer(`Node: ${n.label}`, n));
+        const tip = document.createElementNS(ns, "title");
+        tip.textContent = String(n.label || n.id);
+        grp.appendChild(tip);
         const rect = document.createElementNS(ns, "rect");
         rect.setAttribute("x", String(c.x - 54));
         rect.setAttribute("y", String(c.y - 18));
@@ -95,13 +118,22 @@
         txt.setAttribute("y", String(c.y + 4));
         txt.setAttribute("text-anchor", "middle");
         txt.setAttribute("class", "st-sub");
-        txt.textContent = String(n.label).slice(0, 15);
+        txt.textContent = shortLabel(n);
         grp.appendChild(rect);
         grp.appendChild(txt);
         svg.appendChild(grp);
       });
 
+      const legend = document.createElement("div");
+      legend.className = "cg-legend";
+      legend.innerHTML =
+        '<span class="cg-leg-item"><span class="cg-leg-dot acct"></span>Account</span>' +
+        '<span class="cg-leg-item"><span class="cg-leg-dot agent"></span>Agent</span>' +
+        '<span class="cg-leg-item"><span class="cg-leg-dot mem"></span>Memory</span>' +
+        '<span class="cg-leg-item"><span class="cg-leg-dot dec"></span>Decision</span>' +
+        (ringEdges.length ? '<span class="cg-ring-chip">Ring link highlighted</span>' : "");
       wrap.innerHTML = "";
+      wrap.appendChild(legend);
       wrap.appendChild(svg);
     } catch (err) {
       wrap.textContent = `Graph error: ${String(err)}`;

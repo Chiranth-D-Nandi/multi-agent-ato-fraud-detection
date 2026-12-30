@@ -13,7 +13,7 @@
     <div class="topbar-left">
       <a class="brand-link" href="#replay">
         <h1>ATO Watchtower: Multi-Step Account Takeover Detection</h1>
-        <p class="subtitle">Five fraud agents share one memory across logins, devices, and resets, connect the clues, and explain every decision in one sentence.</p>
+        <p class="subtitle">Five agents, one shared memory. Every verdict explained in one sentence.</p>
       </a>
       <div class="header-metrics" aria-label="Live runtime counters">
         <span class="hdr-pill"><span id="live-dot" class="status-dot"></span><span id="live-status">Connecting...</span></span>
@@ -221,6 +221,10 @@
               <button id="btn-verdict-evidence" type="button">See evidence</button>
               <button id="btn-verdict-rerun" type="button">Run again</button>
             </div>
+            <details class="advanced-box" id="prove-decision-group">
+              <summary>Prove this decision</summary>
+              <div id="prove-actions-body" class="verdict-actions" style="margin-top:0.35rem;"></div>
+            </details>
             <details class="advanced-box" id="whatif-box">
               <summary>What-if lab</summary>
               <div class="whatif-grid">

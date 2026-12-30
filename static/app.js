@@ -276,19 +276,16 @@
     const strip = document.getElementById("clients-strip");
     if (!strip) return;
     const rows = [
-      { fw: "langgraph", name: "Claude Code", role: "Login · LangGraph" },
-      { fw: "autogen", name: "Cursor", role: "Device · AutoGen" },
-      { fw: "crewai", name: "Watchtower", role: "Lead · CrewAI" },
+      { fw: "langgraph", name: "Claude Code", role: "Login · LangGraph", agent: "login_agent" },
+      { fw: "autogen", name: "Cursor", role: "Device · AutoGen", agent: "device_agent" },
+      { fw: "crewai", name: "Watchtower", role: "Lead · CrewAI", agent: "lead_investigator" },
     ];
     strip.innerHTML = "";
     rows.forEach((r) => {
       const latest = (state.executions[r.fw] || [])[0];
-      let tel = "No run yet - press Run";
+      let tel = "Not run yet this session";
       if (latest && latest.executed) {
-        const sid = latest.mcp_session_id ? latest.mcp_session_id.slice(0, 8) : "no-sid";
-        const memCount = (latest.memory_ids || []).length;
-        const tok = latest.usage ? `${(latest.usage.tokens_in || 0) + (latest.usage.tokens_out || 0)}t` : `${latest.duration_ms}ms`;
-        tel = `sid:${sid} · ${memCount}m · ${tok}`;
+        tel = `Ran in ${latest.duration_ms}ms · session started`;
       } else if (state.execErrors[r.fw]) {
         tel = "Error - inspect Federation";
       }
@@ -296,6 +293,13 @@
         el("div", { className: "client-chip" }, [
           el("div", { className: "cc-top" }, [
             el("span", { className: "cc-name", textContent: r.name }),
+            el("button", {
+              type: "button",
+              className: "cc-run-btn",
+              textContent: "Run",
+              title: `Run ${r.agent} (${r.fw})`,
+              onClick: () => runAgentAlone(r.agent),
+            }),
           ]),
           el("span", { className: "cc-fw", textContent: r.role }),
           el("span", { className: "cc-tel", textContent: tel }),
@@ -388,9 +392,34 @@
     });
   }
 
+  function setVerdictActionsEnabled(hasDecision) {
+    window.__wtHasDecision = Boolean(hasDecision);
+    const ids = [
+      "btn-verdict-explain",
+      "btn-verdict-crossexam",
+      "btn-verdict-fork",
+      "btn-verdict-evidence",
+      "btn-verdict-rerun",
+      "btn-p15-shapley",
+      "btn-p15-merkle",
+      "btn-od-sar",
+      "btn-od-loss",
+      "btn-od-scenarios",
+    ];
+    ids.forEach((id) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.disabled = !hasDecision;
+      if (!hasDecision) b.title = "Run the demo or an attack first";
+      else b.removeAttribute("title");
+    });
+  }
+  window.setVerdictActionsEnabled = setVerdictActionsEnabled;
+
   function updateVerdictPanel(ev) {
     if (!ev) return;
     state.lastLiveEvent = ev;
+    setVerdictActionsEnabled(true);
     const panel = document.getElementById("verdict-panel");
     const wordEl = document.getElementById("verdict-word");
     const sentEl = document.getElementById("verdict-sentence");
@@ -989,7 +1018,12 @@
       updateHeaderCounters(snap);
       (snap.recent_events || []).slice(0, 8).reverse().forEach(appendLiveFeed);
       if (snap.recent_events && snap.recent_events.length > 0) updateVerdictPanel(snap.recent_events[0]);
+      else setVerdictActionsEnabled(false);
       refreshAgents();
+      const refreshHeaderState = () =>
+        fetch(`${API_BASE}/api/live/state`)
+          .then((r) => (r.ok ? r.json().then(updateHeaderCounters) : null))
+          .catch(() => {});
       if (typeof EventSource !== "undefined") {
         liveEventSource = new EventSource(`${API_BASE}/api/live/stream`);
         liveEventSource.onmessage = (msg) => {
@@ -1000,9 +1034,16 @@
               appendLiveFeed(parsed.event);
               updateVerdictPanel(parsed.event);
               refreshAgents();
+              refreshHeaderState();
             }
           } catch (_) {}
         };
+      } else {
+        const pollId = setInterval(() => {
+          const panel = document.getElementById("tab-replay");
+          if (panel && !panel.classList.contains("hidden")) refreshHeaderState();
+        }, 5000);
+        window.addEventListener("pagehide", () => clearInterval(pollId), { once: true });
       }
     } catch (_) {
       statusEl.textContent = "Waking API";
@@ -1072,6 +1113,11 @@
     } finally {
       state.demoPlaying = false;
       if (btn) btn.textContent = "Run 60s demo";
+      if (!isStaticHost()) {
+        fetch(`${API_BASE}/api/live/state`)
+          .then((r) => (r.ok ? r.json().then(updateHeaderCounters) : null))
+          .catch(() => {});
+      }
     }
   }
 

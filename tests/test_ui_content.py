@@ -64,7 +64,7 @@ def test_titles_not_duplicated() -> None:
     sub_m = re.search(r'<p class="subtitle">([^<]+)</p>', html)
     assert sub_m, "Missing header subtitle"
     subtitle = sub_m.group(1).strip()
-    assert subtitle == "Five fraud agents share one memory across logins, devices, and resets, connect the clues, and explain every decision in one sentence."
+    assert subtitle == "Five agents, one shared memory. Every verdict explained in one sentence."
     assert html.count(subtitle) == 1
 
     h2_m = re.search(r'<h2 id="heading-home">([^<]+)</h2>', html)

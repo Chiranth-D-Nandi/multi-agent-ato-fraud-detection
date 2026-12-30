@@ -19,12 +19,12 @@
   function wireP15() {
     if (isStaticHost()) return;
 
-    // 1. Add compact proof-grade rigor buttons in the Verdict actions (below existing buttons)
-    const va = document.querySelector(".verdict-actions");
+    // 1. Group proof-grade rigor buttons under #prove-actions-body
+    const va = document.getElementById("prove-actions-body") || document.querySelector(".verdict-actions");
     if (va && !document.getElementById("btn-p15-shapley")) {
       const btnShap = document.createElement("button");
       btnShap.id = "btn-p15-shapley";
-      btnShap.className = "btn btn-sm";
+      btnShap.type = "button";
       btnShap.textContent = "Shapley proof";
       btnShap.addEventListener("click", async () => {
         const verdict = document.getElementById("verdict-word")?.textContent || "BLOCK";
@@ -42,8 +42,8 @@
 
       const btnMerkle = document.createElement("button");
       btnMerkle.id = "btn-p15-merkle";
-      btnMerkle.className = "btn btn-sm";
-      btnMerkle.textContent = "Prove this decision";
+      btnMerkle.type = "button";
+      btnMerkle.textContent = "Verify ledger proof";
       btnMerkle.addEventListener("click", async () => {
         const headR = await fetch(`${API_BASE}/api/ledger/tree-head`);
         const head = await headR.json();
@@ -65,6 +65,9 @@
         showDrawer("Merkle Inclusion Proof (RFC 9162)", { proof, verification: await vrR.json() });
       });
       va.appendChild(btnMerkle);
+      if (typeof window.setVerdictActionsEnabled === "function") {
+        window.setVerdictActionsEnabled(Boolean(window.__wtHasDecision));
+      }
     }
 
     // 2. Inject Conformal, Stability, Evasion & Capability Token buttons inside What-if box
