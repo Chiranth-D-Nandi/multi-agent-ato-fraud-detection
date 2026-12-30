@@ -401,6 +401,16 @@ class LiveEngine:
             if final_verdict == "BLOCK":
                 self.stopped_amount_usd = round(self.stopped_amount_usd + amount, 2)
 
+            # B1: scan free-text fields (memo, user_agent, device_label, support_text) on live ingest
+            inj_scan: dict[str, Any] = {"field_scores": {}, "quarantined_fields": [], "any_quarantined": False}
+            try:
+                from watchtower.web.overdrive import scan_event_free_text_fields
+
+                if any(payload.get(f) for f in ("memo", "user_agent", "device_label", "support_text")):
+                    inj_scan = scan_event_free_text_fields(payload, use_llm_guard=False)
+            except Exception:
+                pass
+
             record = {
                 "id": event_id,
                 "ts": now_iso,
@@ -418,6 +428,7 @@ class LiveEngine:
                 "score": det["score"],
                 "evidence": det["evidence"],
                 "human_evidence": human_evidence,
+                "injection_scan": inj_scan,
                 "caught_by": caught_by or ["Lead Investigator"],
                 "agent_steps": steps,
                 "framework_trace": lg,

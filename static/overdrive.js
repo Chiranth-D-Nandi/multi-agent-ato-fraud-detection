@@ -27,24 +27,53 @@
       btnSar.className = "btn btn-sm";
       btnSar.textContent = "SAR dossier";
       btnSar.addEventListener("click", async () => {
-        const amtText = document.getElementById("v-amount")?.textContent || "2500";
-        const amt = Number(String(amtText).replace(/[^0-9.]/g, "")) || 2500;
-        const verdict = document.getElementById("verdict-word")?.textContent || "BLOCK";
-        const r = await fetch(`${API_BASE}/api/decisions/live_latest/sar`, {
+        let bundle = {
+          decision_id: "live_latest",
+          verdict: document.getElementById("verdict-word")?.textContent || "BLOCK",
+          amount: Number(String(document.getElementById("v-amount")?.textContent || "0").replace(/[^0-9.]/g, "")) || 0,
+          account: "acct_unknown",
+          evidence_event_ids: [],
+          agents: ["lead_investigator"],
+        };
+        try {
+          const sr = await fetch(`${API_BASE}/api/live/state`);
+          if (sr.ok) {
+            const st = await sr.json();
+            const last = (st.recent_events || [])[0];
+            if (last) {
+              bundle = {
+                decision_id: String(last.id || "live_latest"),
+                verdict: String(last.verdict || bundle.verdict),
+                amount: Number(last.amount || bundle.amount),
+                account: String(last.account || "acct_unknown"),
+                evidence_event_ids: [String(last.id || "live_evt")],
+                agents: Array.isArray(last.caught_by) && last.caught_by.length ? last.caught_by : ["lead_investigator"],
+              };
+            }
+          }
+        } catch (_) {}
+        const r = await fetch(`${API_BASE}/api/decisions/${encodeURIComponent(bundle.decision_id)}/sar`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            verdict: verdict === "READY" ? "BLOCK" : verdict,
-            amount: amt,
-            account: "acct_0001",
-            evidence_event_ids: ["evt_sim_01"],
-            agents: ["login_agent", "device_agent", "lead_investigator"],
-          }),
+          body: JSON.stringify(bundle),
         });
         const d = await r.json();
-        showDrawer(r.ok ? "Grounded SAR Dossier" : `SAR HTTP ${r.status}`, r.ok ? d.markdown : d);
+        showDrawer(
+          r.ok ? `Grounded SAR (${bundle.decision_id})` : `SAR HTTP ${r.status}`,
+          r.ok ? d.markdown : d
+        );
       });
       va.appendChild(btnSar);
+
+      const btnScen = document.createElement("button");
+      btnScen.id = "btn-od-scenarios";
+      btnScen.className = "btn btn-sm";
+      btnScen.textContent = "Run S11-S14";
+      btnScen.addEventListener("click", async () => {
+        const r = await fetch(`${API_BASE}/api/overdrive/scenarios`);
+        showDrawer("Overdrive Scenarios (S11-S14)", await r.json());
+      });
+      va.appendChild(btnScen);
 
       const btnLoss = document.createElement("button");
       btnLoss.id = "btn-od-loss";

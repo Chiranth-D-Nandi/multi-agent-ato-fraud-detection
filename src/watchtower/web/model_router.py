@@ -362,6 +362,20 @@ def routed_chat_completion(
             content = str(data["choices"][0]["message"]["content"])
             latency_ms = round((time.perf_counter() - t0) * 1000, 2)
             record_usage(model=model_id, task=task, tokens_in=t_in, tokens_out=t_out)
+            try:
+                from watchtower.web.otel_export import emit_genai_span
+
+                emit_genai_span(
+                    name=f"llm.{task}",
+                    kind="llm",
+                    model=model_id,
+                    tokens_in=t_in,
+                    tokens_out=t_out,
+                    duration_ms=latency_ms,
+                    attributes={"task": task, "provider": cfg["provider"]},
+                )
+            except Exception:
+                pass
             return {
                 "model": model_id,
                 "task": task,
