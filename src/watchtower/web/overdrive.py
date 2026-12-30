@@ -379,25 +379,15 @@ def generate_sar_dossier(decision_id: str, bundle: dict[str, Any]) -> dict[str, 
                 api_key=os.getenv("MEKO_API_KEY", "").strip(),
             )
             dp_id = os.getenv("MEKO_DATAPACK_PATTERNS_ID", "").strip() or "patterns"
-            art_id = adapter.artifact_put(
-                datapack_id=dp_id,
-                name=f"sar_{decision_id}.md",
-                content="\n".join(md_lines),
-                metadata={"decision_id": decision_id, "account": account, "verdict": verdict, "grounding_ok": grounding_ok},
-            )
-            artifact_info = {"stored": True, "backend": "cloud_meko", "artifact_id": str(art_id)}
+            ref = adapter.artifact_put(dp_id, f"sar_{decision_id}.md", "\n".join(md_lines).encode("utf-8"))
+            artifact_info = {"stored": True, "backend": "cloud_meko", "artifact_id": str(ref.artifact_id), "sha256": str(ref.sha256)}
         else:
             local_dir = REPO_ROOT / "data" / "sar_artifacts"
             adapter = LocalMekoAdapter(local_dir)
             try:
                 dp_id = adapter.datapack_create("patterns")
-                art_id = adapter.artifact_put(
-                    datapack_id=dp_id,
-                    name=f"sar_{decision_id}.md",
-                    content="\n".join(md_lines),
-                    metadata={"decision_id": decision_id, "account": account, "verdict": verdict, "grounding_ok": grounding_ok},
-                )
-                artifact_info = {"stored": True, "backend": "local_meko", "artifact_id": str(art_id)}
+                ref = adapter.artifact_put(dp_id, f"sar_{decision_id}.md", "\n".join(md_lines).encode("utf-8"))
+                artifact_info = {"stored": True, "backend": "local_meko", "artifact_id": str(ref.artifact_id), "sha256": str(ref.sha256)}
             finally:
                 adapter.close()
     except Exception as exc:
